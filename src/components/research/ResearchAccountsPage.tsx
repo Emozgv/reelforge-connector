@@ -51,7 +51,6 @@ import { DownloadConnectorButton } from "./DownloadConnectorButton";
 import { CommentsPanel } from "./CommentsPanel";
 import { ProfilBuehne } from "./ProfilBuehne";
 import { panelStil } from "../../lib/panelLook";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 // Local, page-scoped copy of DashboardPage.tsx's PANEL/PANEL_STYLE —
 // byte-identical values, duplicated rather than imported so that frozen
@@ -561,6 +560,9 @@ function QuellenWahl({ sitzung }: { sitzung: { sessionId: string; sessionSecret:
   );
 }
 
+// Rohe Datenbank-Meldungen gehoeren nicht ins Speichern-Fenster (26.11.2026).
+const CREATE_FAILED = "Couldn't create that collection — please try again.";
+
 export function ResearchAccountsPage({
   creators,
   creatorsError,
@@ -716,25 +718,45 @@ export function ResearchAccountsPage({
   //
   // Mit Verzoegerung, weil der Connector den Eintrag erst anlegen muss --
   // vorher faende die Funktion nichts.
+  //
+  // Seit 29.11.2026: drei statt vier Sekunden (Emre), und das Weiterwischen
+  // bricht die Sicherung NICHT mehr ab. Vorher wurde der Auftrag beim
+  // naechsten Reel verworfen, das Reel aber trotzdem als gesichert gemerkt
+  // -- wer schneller als vier Sekunden wischte, bekam nie eine Kopie (am
+  // 26.11. 255 von 348 Reels).
   useEffect(() => {
     const reel = liveSession.currentReel;
     if (!reel || bereitsGesichert.current.has(reel.id)) return;
     bereitsGesichert.current.add(reel.id);
-    const t = window.setTimeout(() => {
-      void supabase.functions.invoke("cache-research-thumbnail", { body: { item_id: reel.id } }).catch(() => {});
-    }, 4000);
-    return () => window.clearTimeout(t);
+    window.setTimeout(() => sichereEinen(reel.id), 3000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveSession.currentReel?.id]);
+
+  // Als gesichert gilt ein Reel erst, wenn die Kopie wirklich angelegt ist.
+  // Schlaegt es fehl (z. B. Eintrag noch nicht da), darf der naechste Anlauf
+  // -- Archiv oeffnen oder der Nachhol-Lauf im Hintergrund -- es erneut
+  // versuchen.
+  function sichereEinen(id: string) {
+    bereitsGesichert.current.add(id);
+    void supabase.functions
+      .invoke("cache-research-thumbnail", { body: { item_id: id } })
+      .then(({ error }) => {
+        if (error) bereitsGesichert.current.delete(id);
+      })
+      .catch(() => bereitsGesichert.current.delete(id));
+  }
 
   function sichereThumbnails(rows: ResearchFeedItemRow[]) {
     const offen = rows
       .filter((r) => r.thumbnail_url && !r.thumbnail_url.includes("/client-os-research-thumbnails/"))
+      // Schon abgelaufene Instagram-Adressen gibt Instagram nicht mehr her
+      // (403). Sie zu versuchen erzeugte bei jedem Oeffnen zwoelf Fehler und
+      // belegte die zwoelf Plaetze, die noch rettbare Bilder gebraucht
+      // haetten (29.11.2026).
+      .filter((r) => !instagramAbgelaufen(r.thumbnail_url!))
       .filter((r) => !bereitsGesichert.current.has(r.id))
       .slice(0, 12);
-    for (const r of offen) {
-      bereitsGesichert.current.add(r.id);
-      void supabase.functions.invoke("cache-research-thumbnail", { body: { item_id: r.id } }).catch(() => {});
-    }
+    for (const r of offen) sichereEinen(r.id);
   }
 
   async function loadFeed(accountId: string) {
@@ -951,24 +973,9 @@ export function ResearchAccountsPage({
     // Seite -- beim Beenden wieder zurueck. (Am 10.10.2026 von Emre
     // bemerkt.) Die Spaltenbreiten selbst sind fest, die waren es nicht.
     <div className="relative h-full overflow-y-auto" style={{ background: "#020203", scrollbarGutter: "stable" }}>
-      {/* Scoped, stronger than the shared .dashboard-starfield-boost (which
-          stays untouched for the frozen Dashboard) — this page gets its
-          own bump on top of it, same pattern as Creativity Hub. */}
-      <style>{`
-        .rf-research-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-research-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
-      `}</style>
       {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen Schlag
           dazustehen -- derselbe Auftritt wie auf Billing (11.10.2026). */}
       <Auftritt className="relative max-w-[1560px] xl:max-w-[1820px] 2xl:max-w-[2100px] mx-auto px-8 xl:px-10 2xl:px-14 pt-8 pb-8">
-        {/* Confined to the header/hero band only — not the whole scrollable
-            page — same as how Dashboard/Creativity Hub scope their
-            starfield to just the hero, not every panel below it. */}
-        <div className="dashboard-starfield-boost rf-research-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-          <StarfieldBackground starCount={110} />
-        </div>
         <div className="relative flex items-start justify-between gap-6">
           <div>
             <span className={KOPF_KUERZEL}>Research Accounts</span>
@@ -1559,38 +1566,45 @@ export function ResearchAccountsPage({
         defaultCreatorId={selectedCreator.id}
         collections={collectionsStore.collections}
         onClose={() => setSavePanelVideo(null)}
-        onQuickSave={(note, creatorOverrideId) => {
-          if (!savePanelVideo || !currentAccount) return;
-          markSaved(savePanelVideo.id);
+        onQuickSave={async (note, creatorOverrideId) => {
+          if (!savePanelVideo || !currentAccount) return { ok: false };
+          const video = savePanelVideo;
           const targetCreatorId = creatorOverrideId ?? selectedCreator.id;
           const quickSaves = collectionsStore.collections.find(
             (c) => c.creatorId === targetCreatorId && c.name === "Quick Saves"
           );
           const label = sourceLabelFor(currentAccount);
-          if (quickSaves) {
-            void collectionsStore.addVideoToCollection(quickSaves.id, savePanelVideo, note, undefined, label);
-          } else {
-            void collectionsStore.createCollection("Quick Saves", targetCreatorId, "", savePanelVideo, note, undefined, label);
-          }
+          const result = quickSaves
+            ? await collectionsStore.addVideoToCollection(quickSaves.id, video, note, undefined, label)
+            : await collectionsStore
+                .createCollection("Quick Saves", targetCreatorId, "", video, note, undefined, label)
+                .then((r) => ({ ok: !!r.id && !r.error, error: r.id ? r.error ?? undefined : CREATE_FAILED }));
+          if (result.ok) markSaved(video.id);
+          return result;
         }}
-        onSaveToCollection={(collectionId, note) => {
-          if (!savePanelVideo || !currentAccount) return;
-          markSaved(savePanelVideo.id);
-          void collectionsStore.addVideoToCollection(collectionId, savePanelVideo, note, undefined, sourceLabelFor(currentAccount));
+        onSaveToCollection={async (collectionId, note) => {
+          if (!savePanelVideo || !currentAccount) return { ok: false };
+          const video = savePanelVideo;
+          const result = await collectionsStore.addVideoToCollection(collectionId, video, note, undefined, sourceLabelFor(currentAccount));
+          if (result.ok) markSaved(video.id);
+          return result;
         }}
-        onCreateCollection={(name, note, creatorOverrideId) => {
-          if (!savePanelVideo || !currentAccount) return;
-          markSaved(savePanelVideo.id);
+        onCreateCollection={async (name, note, creatorOverrideId) => {
+          if (!savePanelVideo || !currentAccount) return { ok: false };
+          const video = savePanelVideo;
           const targetCreatorId = creatorOverrideId ?? selectedCreator.id;
-          void collectionsStore.createCollection(
+          const r = await collectionsStore.createCollection(
             name,
             targetCreatorId,
             "",
-            savePanelVideo,
+            video,
             note,
             undefined,
             sourceLabelFor(currentAccount)
           );
+          const ok = !!r.id && !r.error;
+          if (ok) markSaved(video.id);
+          return { ok, error: r.id ? r.error ?? undefined : CREATE_FAILED };
         }}
       />
 
@@ -1627,4 +1641,13 @@ export function ResearchAccountsPage({
       />
     </div>
   );
+}
+
+// Instagram schreibt das Ablaufdatum in die Bildadresse (oe=, Sekunden als
+// Hexzahl). Ohne diese Angabe (z. B. TikTok) gilt die Adresse als gueltig --
+// dann wird wie bisher versucht.
+function instagramAbgelaufen(url: string): boolean {
+  const m = /[?&]oe=([0-9a-fA-F]+)/.exec(url);
+  if (!m) return false;
+  return parseInt(m[1], 16) * 1000 < Date.now();
 }

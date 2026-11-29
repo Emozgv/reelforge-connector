@@ -8,7 +8,6 @@ import type { CollectionsStore } from "../../state/useCollectionsStore";
 import { CreatorSelector } from "./CreatorSelector";
 import { FilterDrawer } from "./FilterDrawer";
 import { HeroReelRails } from "./HeroReelRail";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 import { RotatingMicrocopy } from "./RotatingMicrocopy";
 import { SavedCollectionsPopover } from "./SavedCollectionsPopover";
 import { SavePanel } from "./SavePanel";
@@ -119,6 +118,9 @@ const DISCOVERY_BATCH_SIZE = 24;
 // outcome once this cap is hit rather than forcing more requests.
 const MAX_FRESHNESS_ROUNDS = 2;
 
+// Rohe Datenbank-Meldungen gehoeren nicht ins Speichern-Fenster (26.11.2026).
+const CREATE_FAILED = "Couldn't create that collection — please try again.";
+
 export function CreativityHubPage({
   creators,
   creatorsError,
@@ -171,6 +173,7 @@ export function CreativityHubPage({
   const [filters, setFilters] = useState<HubFilters>(DEFAULT_FILTERS);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [savePanelVideo, setSavePanelVideo] = useState<ReelVideo | null>(null);
+  const quickSavingIdsRef = useRef<Set<string>>(new Set());
   const [savedPopoverOpen, setSavedPopoverOpen] = useState(false);
   const [detailVideoId, setDetailVideoId] = useState<string | null>(null);
   // Ids already shown this session, per "platform:query" key — lets a fresh
@@ -561,15 +564,27 @@ export function CreativityHubPage({
   // One-click save straight into the selected creator's "Quick Saves"
   // collection — no picker. Same target collection the SavePanel's own
   // Quick Save button writes to, just without a UI in between.
-  function quickSaveVideo(video: ReelVideo) {
-    markSaved(video.id);
-    const quickSaves = collectionsStore.collections.find(
-      (c) => c.creatorId === selectedCreator?.id && c.name === "Quick Saves"
-    );
-    if (quickSaves) {
-      void collectionsStore.addVideoToCollection(quickSaves.id, video, undefined, undefined, "Creativity Hub");
-    } else if (selectedCreator) {
-      void collectionsStore.createCollection("Quick Saves", selectedCreator.id, "", video, undefined, undefined, "Creativity Hub");
+  // 26.11.2026: "Saved" erst nach bestaetigtem Speichern; ein zweiter Klick,
+  // waehrend das Speichern noch laeuft, wird ignoriert. Scheitert es, bleibt
+  // der Knopf auf "Save" (der Fehler steht in der Collections-Ansicht, wie
+  // bei jedem Speicherfehler).
+  async function quickSaveVideo(video: ReelVideo) {
+    if (quickSavingIdsRef.current.has(video.id)) return;
+    quickSavingIdsRef.current.add(video.id);
+    try {
+      const quickSaves = collectionsStore.collections.find(
+        (c) => c.creatorId === selectedCreator?.id && c.name === "Quick Saves"
+      );
+      let ok = false;
+      if (quickSaves) {
+        ok = (await collectionsStore.addVideoToCollection(quickSaves.id, video, undefined, undefined, "Creativity Hub")).ok;
+      } else if (selectedCreator) {
+        const r = await collectionsStore.createCollection("Quick Saves", selectedCreator.id, "", video, undefined, undefined, "Creativity Hub");
+        ok = !!r.id && !r.error;
+      }
+      if (ok) markSaved(video.id);
+    } finally {
+      quickSavingIdsRef.current.delete(video.id);
     }
   }
 
@@ -579,7 +594,7 @@ export function CreativityHubPage({
     if (video.saved) {
       handleSaveClick(video);
     } else {
-      quickSaveVideo(video);
+      void quickSaveVideo(video);
     }
   }
 
@@ -612,28 +627,6 @@ export function CreativityHubPage({
       <Auftritt>
       {/* hero */}
       <div className="relative overflow-hidden px-10 xl:px-16 2xl:px-24 pt-14 pb-10">
-        {/* Scoped, stronger than the shared .dashboard-starfield-boost (which
-            stays untouched for the frozen Dashboard) — this page gets its
-            own bump on top of it. */}
-        <style>{`
-          .rf-hub-starfield .star-twinkle { opacity: 0.68 !important; box-shadow: 0 0 4px rgba(255,250,240,0.5) !important; }
-          @media (prefers-reduced-motion: no-preference) {
-            .rf-hub-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-          }
-        `}</style>
-        {/* Masked out toward the far left/right — that's exactly where the
-            reel rails sit, and their own fade-to-transparent edges were
-            letting bright stars show through/over them, which read as stars
-            layered on top of the reels rather than safely behind them. */}
-        <div
-          className="dashboard-starfield-boost rf-hub-starfield absolute inset-0"
-          style={{
-            WebkitMaskImage: "linear-gradient(90deg, transparent, black 18%, black 82%, transparent)",
-            maskImage: "linear-gradient(90deg, transparent, black 18%, black 82%, transparent)",
-          }}
-        >
-          <StarfieldBackground starCount={260} />
-        </div>
         <HeroReelRails />
         {/* Dims the decorative reel rails into calm ambient texture instead of
             a competing photo collage — keeps the atmosphere without it
@@ -958,29 +951,36 @@ export function CreativityHubPage({
         defaultCreatorId={selectedCreator.id}
         collections={collectionsStore.collections}
         onClose={() => setSavePanelVideo(null)}
-        onQuickSave={(note, creatorOverrideId) => {
-          if (!savePanelVideo) return;
-          markSaved(savePanelVideo.id);
+        onQuickSave={async (note, creatorOverrideId) => {
+          if (!savePanelVideo) return { ok: false };
+          const video = savePanelVideo;
           const targetCreatorId = creatorOverrideId ?? selectedCreator.id;
           const quickSaves = collectionsStore.collections.find(
             (c) => c.creatorId === targetCreatorId && c.name === "Quick Saves"
           );
-          if (quickSaves) {
-            void collectionsStore.addVideoToCollection(quickSaves.id, savePanelVideo, note, undefined, "Creativity Hub");
-          } else {
-            void collectionsStore.createCollection("Quick Saves", targetCreatorId, "", savePanelVideo, note, undefined, "Creativity Hub");
-          }
+          const result = quickSaves
+            ? await collectionsStore.addVideoToCollection(quickSaves.id, video, note, undefined, "Creativity Hub")
+            : await collectionsStore
+                .createCollection("Quick Saves", targetCreatorId, "", video, note, undefined, "Creativity Hub")
+                .then((r) => ({ ok: !!r.id && !r.error, error: r.id ? r.error ?? undefined : CREATE_FAILED }));
+          if (result.ok) markSaved(video.id);
+          return result;
         }}
-        onSaveToCollection={(collectionId, note) => {
-          if (!savePanelVideo) return;
-          markSaved(savePanelVideo.id);
-          void collectionsStore.addVideoToCollection(collectionId, savePanelVideo, note, undefined, "Creativity Hub");
+        onSaveToCollection={async (collectionId, note) => {
+          if (!savePanelVideo) return { ok: false };
+          const video = savePanelVideo;
+          const result = await collectionsStore.addVideoToCollection(collectionId, video, note, undefined, "Creativity Hub");
+          if (result.ok) markSaved(video.id);
+          return result;
         }}
-        onCreateCollection={(name, note, creatorOverrideId) => {
-          if (!savePanelVideo) return;
-          markSaved(savePanelVideo.id);
+        onCreateCollection={async (name, note, creatorOverrideId) => {
+          if (!savePanelVideo) return { ok: false };
+          const video = savePanelVideo;
           const targetCreatorId = creatorOverrideId ?? selectedCreator.id;
-          void collectionsStore.createCollection(name, targetCreatorId, "", savePanelVideo, note, undefined, "Creativity Hub");
+          const r = await collectionsStore.createCollection(name, targetCreatorId, "", video, note, undefined, "Creativity Hub");
+          const ok = !!r.id && !r.error;
+          if (ok) markSaved(video.id);
+          return { ok, error: r.id ? r.error ?? undefined : CREATE_FAILED };
         }}
       />
 

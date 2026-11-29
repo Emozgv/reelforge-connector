@@ -10,7 +10,7 @@ import {
   regenerationRequestFromRow,
   type RegenerationRequestRow,
 } from "../lib/regenerationMapping";
-import { formatTimestamp } from "../lib/dateFormat";
+import { formatTimestamp, formatTimestampFromIso } from "../lib/dateFormat";
 import { collectionBaseName, collectionFamily, nextCollectionName } from "../lib/collectionNaming";
 import type { CollectionPriority, Collection, CollectionStatus, ConceptStatus, ReelVideo, RegenerationReason } from "../types";
 
@@ -91,6 +91,10 @@ export function useCollectionsStore(workspaceId: string | undefined) {
   // two "New version" clicks (or any other double-fire) both reading the same
   // not-yet-updated collections list and computing the same next number.
   const pendingVersionKeysRef = useRef<Set<string>>(new Set());
+  // Offener Sendeversuch je Collection (siehe sendSubmission): dieselbe
+  // Kennung, bis ein Senden bestaetigt ist -- auch ueber Schliessen und
+  // Wiederoeffnen des Sende-Fensters hinweg.
+  const pendingSendIdsRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (!workspaceId) {
@@ -148,7 +152,9 @@ export function useCollectionsStore(workspaceId: string | undefined) {
         supabase
           .schema("client_os")
           .from("syd_submissions")
-          .select("*")
+          // Nur die Spalten, die der Workspace lesen darf. Interne Sydney-
+          // Felder (wer zugeteilt ist, wer angelegt hat) bleiben gesperrt.
+          .select("id, collection_id, workspace_id, note, status, delivery_url, created_at, updated_at")
           .eq("workspace_id", workspaceId)
           .order("created_at", { ascending: true }),
       ]);
@@ -232,7 +238,7 @@ export function useCollectionsStore(workspaceId: string | undefined) {
         list.push({
           id: row.id,
           collectionId: row.collection_id,
-          sentAt: row.created_at,
+          sentAt: formatTimestampFromIso(row.created_at),
           status: row.status ?? "Sent",
           note: row.note ?? undefined,
           deliveryUrl: row.delivery_url ?? undefined,
@@ -338,22 +344,35 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     notes?: string,
     creatorId?: string,
     sourceLabel?: string
-  ) {
+  ): Promise<{ ok: boolean; error?: string }> {
+    // 26.11.2026: meldet jetzt zurueck, ob wirklich gespeichert wurde. Hub und
+    // Research zeigten "Saved" bisher sofort beim Klick, auch wenn das
+    // Speichern danach scheiterte. "Schon in dieser Collection" zaehlt als
+    // gespeichert (stimmt ja).
+    const failed = "Couldn't save that concept — please try again.";
     const target = collectionsRef.current.find((c) => c.id === collectionId);
-    if (!target || !workspaceId) return;
-    if (target.concepts.some((k) => k.video.sourceUrl && k.video.sourceUrl === video.sourceUrl)) return;
+    if (!target || !workspaceId) return { ok: false, error: failed };
+    if (target.concepts.some((k) => k.video.sourceUrl && k.video.sourceUrl === video.sourceUrl)) return { ok: true };
 
-    const { data, error: insertError } = await supabase
-      .schema("client_os")
-      .from("concepts")
-      .insert(conceptToInsertRow(video, collectionId, workspaceId, notes, creatorId, sourceLabel))
-      .select()
-      .single();
+    let data: unknown = null;
+    let insertError: { code?: string; message?: string } | null = null;
+    try {
+      const result = await supabase
+        .schema("client_os")
+        .from("concepts")
+        .insert(conceptToInsertRow(video, collectionId, workspaceId, notes, creatorId, sourceLabel))
+        .select()
+        .single();
+      data = result.data;
+      insertError = result.error;
+    } catch {
+      insertError = { message: "network" };
+    }
 
     if (insertError || !data) {
-      if (isUniqueViolation(insertError)) return; // already saved into this collection — quiet no-op
-      setSaveError("Couldn't save that concept — please try again.");
-      return;
+      if (isUniqueViolation(insertError)) return { ok: true }; // already saved into this collection
+      setSaveError(failed);
+      return { ok: false, error: failed };
     }
 
     const concept = conceptFromRow(data as ConceptRow);
@@ -373,6 +392,7 @@ export function useCollectionsStore(workspaceId: string | undefined) {
         )
       );
     }
+    return { ok: true };
   }
 
   async function createCollection(
@@ -400,13 +420,25 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     const meta = collectionMetaFromRow(data as CollectionRow);
     let concepts: Collection["concepts"] = [];
 
+    // 26.11.2026: scheitert das erste Konzept, kommt das jetzt als Fehler
+    // zurueck (die Collection selbst existiert dann schon und bleibt).
+    let conceptError: string | null = null;
     if (initialVideo) {
-      const { data: conceptRow } = await supabase
-        .schema("client_os")
-        .from("concepts")
-        .insert(conceptToInsertRow(initialVideo, meta.id, workspaceId, conceptNotes, conceptCreatorId, sourceLabel))
-        .select()
-        .single();
+      let conceptRow: unknown = null;
+      try {
+        const result = await supabase
+          .schema("client_os")
+          .from("concepts")
+          .insert(conceptToInsertRow(initialVideo, meta.id, workspaceId, conceptNotes, conceptCreatorId, sourceLabel))
+          .select()
+          .single();
+        conceptRow = result.data;
+      } catch {
+        conceptRow = null;
+      }
+      if (!conceptRow) {
+        conceptError = `Created "${name}", but the reel couldn't be saved into it — pick "${name}" in the list to try again.`;
+      }
       if (conceptRow) {
         concepts = [conceptFromRow(conceptRow as ConceptRow)];
         cacheThumbnailInBackground(concepts[0].video.id, concepts[0].video.thumbnailUrl);
@@ -428,7 +460,7 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     const created: Collection = { ...meta, concepts, submissions: [], history: [], regenerationRequests: [] };
     setCollections((prev) => [created, ...prev]);
     void logActivity(meta.id, "collection_created", "Collection created");
-    return { id: created.id, error: null };
+    return { id: created.id, error: conceptError };
   }
 
   // A DB trigger auto-creates every creator's "Quick Saves" collection the
@@ -576,45 +608,66 @@ export function useCollectionsStore(workspaceId: string | undefined) {
   // billing-adjacent status/activity updates run, how a partial link
   // failure is handled -- is unchanged from before; the only difference is
   // reporting the outcome instead of swallowing it.
+  // 26.11.2026: Uebergabe und Konzepte entstehen jetzt in EINEM Schritt
+  // (client_os.create_submission). Vorher waren es zwei Anfragen: lehnte die
+  // Kontingent-Pruefung die Konzepte ab oder brach das Netz dazwischen ab,
+  // blieb eine leere Uebergabe stehen, die Collection sprang trotzdem auf
+  // "Sent" und die Produktion sah einen leeren Auftrag. Jetzt gilt: entweder
+  // alles oder nichts. Die Kennung des Sendeversuchs bleibt bei jedem
+  // Wiederholungsversuch gleich, bis ein Senden bestaetigt ist -- ein zweiter
+  // Versuch nach einem Netzabbruch legt deshalb nie eine zweite Uebergabe an. Status "Sent",
+  // Verlauf und lokale Liste werden erst nach bestaetigtem Erfolg gesetzt.
   async function sendSubmission(collectionId: string, note: string): Promise<{ ok: boolean; error?: string }> {
     const target = collectionsRef.current.find((c) => c.id === collectionId);
     if (!target || !workspaceId) return { ok: false, error: "No active workspace." };
     const included = target.concepts.filter((k) => k.status !== "Rejected");
     if (included.length === 0) return { ok: false, error: "Nothing to send." };
 
-    const { data: submissionRow, error: insertError } = await supabase
-      .schema("client_os")
-      .from("submissions")
-      .insert({ workspace_id: workspaceId, collection_id: collectionId, note: note || null })
-      .select()
-      .single();
+    const requestId = (pendingSendIdsRef.current[collectionId] ??= crypto.randomUUID());
+    let submissionRow: unknown = null;
+    let rpcError: { message?: string } | null = null;
+    try {
+      const result = await supabase.schema("client_os").rpc("create_submission", {
+        p_request_id: requestId,
+        p_collection_id: collectionId,
+        p_note: note || null,
+        p_concept_ids: included.map((k) => k.video.id),
+      });
+      submissionRow = result.data;
+      rpcError = result.error;
+    } catch {
+      rpcError = { message: "" };
+    }
 
-    if (insertError || !submissionRow) {
-      const message = "Couldn't send to ReelForge — please try again.";
+    if (rpcError || !submissionRow) {
+      // Die Kontingent- und Paket-Meldungen der Datenbank sind fuer den Kunden
+      // geschrieben und werden unveraendert gezeigt; alles andere (auch ein
+      // Netzabbruch) bekommt den allgemeinen Text. Nichts wurde angelegt
+      // oder es war schon angelegt -- ein erneuter Versuch ist in beiden
+      // Faellen sicher.
+      const raw = rpcError?.message ?? "";
+      const message = /allowance|subscription has ended/i.test(raw)
+        ? raw
+        : "Couldn't send to ReelForge — please try again. Trying again won't send it twice.";
       setSaveError(message);
       return { ok: false, error: message };
     }
 
+    delete pendingSendIdsRef.current[collectionId];
     const row = submissionRow as SubmissionRow;
-    const { error: linkError } = await supabase
-      .schema("client_os")
-      .from("submission_concepts")
-      .insert(included.map((k) => ({ submission_id: row.id, concept_id: k.video.id })));
-
-    let resultError: string | undefined;
-    if (linkError) {
-      resultError = "Submission was sent but not all concepts could be attached — please refresh and check before resending.";
-      setSaveError(resultError);
+    const alreadyKnown = collectionsRef.current
+      .find((c) => c.id === collectionId)
+      ?.submissions.some((s) => s.id === row.id);
+    if (!alreadyKnown) {
+      const submission = submissionFromRow(row, included.map((k) => k.video.id));
+      setCollections((prev) =>
+        prev.map((c) => (c.id === collectionId ? { ...c, submissions: [...c.submissions, submission] } : c))
+      );
+      void applyMetaUpdate(collectionId, { status: "Sent" }, { status: "Sent" });
+      void logActivity(collectionId, "submission_created", `Submission #${row.index} sent to ReelForge`, row.id);
     }
 
-    const submission = submissionFromRow(row, included.map((k) => k.video.id));
-    setCollections((prev) =>
-      prev.map((c) => (c.id === collectionId ? { ...c, submissions: [...c.submissions, submission] } : c))
-    );
-    void applyMetaUpdate(collectionId, { status: "Sent" }, { status: "Sent" });
-    void logActivity(collectionId, "submission_created", `Submission #${row.index} sent to ReelForge`, row.id);
-
-    return resultError ? { ok: false, error: resultError } : { ok: true };
+    return { ok: true };
   }
 
   // Client-side upload of the actual delivered video for one reel, so the
@@ -764,7 +817,11 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     if (updateError) {
       setCollections(previous);
       setSaveError("Couldn't approve that — please try again.");
+      return false;
     }
+    // Erfolg zurueckmelden, damit das Dashboard einen Fehler an Ort und
+    // Stelle zeigen kann. Die Library ignoriert den Wert wie bisher.
+    return true;
   }
 
   function updateNotes(collectionId: string, notes: string) {

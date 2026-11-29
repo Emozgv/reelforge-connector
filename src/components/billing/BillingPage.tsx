@@ -37,7 +37,6 @@ import { useCreatorBillingSummaries, type CreatorBillingSummary, type PlanChange
 import { usePlanCatalog, type PlanCatalogEntry } from "../../lib/planCatalog";
 import { startStripeCheckout, manageStripeSubscription } from "../../lib/stripe";
 import { useTeamMembers, MAX_ADDITIONAL_MEMBERS } from "../../state/useTeamMembers";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 import { KOPF_ABSTAND, KOPF_KUERZEL, KOPF_TITEL, KOPF_UNTERZEILE } from "../../lib/pageHeader";
 import {
   AbschnittKopf,
@@ -649,22 +648,6 @@ export function BillingPage({
           Flaeche, nicht in den Inhaltsrahmen. Dort endete er vor dem
           rechten Rand und hinterliess einen schwarzen Streifen (Emre,
           11.10.2026). Rein dekorativ, faengt keine Klicks ab. */}
-      {/* Sterne im Kopf. Jeder einzelne Stern sieht aus wie auf Collections,
-          Library und Research -- dieselbe Grundhelligkeit, derselbe feine
-          Schein, dieselbe Groesse. Der Unterschied ist allein die ANZAHL:
-          52 statt 110. Vorher war das Feld zusaetzlich auf 50 % gedimmt,
-          dadurch wirkten die Sterne matter als auf den anderen Seiten
-          (Emre, 11.10.2026). Die Sternschnuppen kommen in unregelmaessigen
-          Abstaenden von selbst. */}
-      <style>{`
-        .rf-billing-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-billing-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
-      `}</style>
-      <div className="dashboard-starfield-boost rf-billing-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-        <StarfieldBackground starCount={52} />
-      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[200px]"

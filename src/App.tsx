@@ -260,16 +260,23 @@ function App() {
             {page === "dashboard" && (
               <DashboardPage
                 userName={displayName}
+                workspaceId={workspace?.id}
                 creators={creatorsStore.creators}
                 collections={collectionsStore.collections}
+                alleCollections={collectionsStore.alleCollections}
                 activity={activity}
                 onOpenHub={() => setPage("hub")}
                 onOpenResearch={() => setPage("research")}
                 onOpenCollection={navigateToCollection}
                 onOpenCollections={() => setPage("collections")}
                 onOpenCreators={() => setPage("creators")}
+                onOpenCreator={navigateToCreator}
                 onOpenProduction={() => setPage("production")}
+                onOpenLibrary={() => setPage("library")}
+                onOpenBilling={() => setPage("billing")}
                 onOpenSettings={() => setPage("settings")}
+                onApprove={collectionsStore.approveSubmission}
+                collectionsError={collectionsStore.error}
               />
             )}
             {page === "collections" && (

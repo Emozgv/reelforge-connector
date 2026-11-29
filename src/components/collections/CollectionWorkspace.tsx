@@ -58,7 +58,6 @@ import { effectiveCollectionStatus } from "./CollectionRow";
 import { CollectionVersionMenu } from "./CollectionVersionMenu";
 import { DeadlineKalender, deadlineAnzeige, deadlineKurz } from "./DeadlineKalender";
 import { ReelDetailModal } from "../hub/ReelDetailModal";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 import { V3_KARTE, V3_KARTE_STIL, V3_KACHEL, V3_KACHEL_STIL, ZeichenFeld, GoldKnopf, RahmenKnopf, Auftritt, Zahl } from "../shared/v3";
 
 // ===========================================================================
@@ -449,9 +448,6 @@ export function CollectionWorkspace({
 
   return (
     <div className="relative h-full overflow-y-auto" style={{ background: "#020203" }}>
-      <style>{`
-        .rf-collection-detail-starfield .star-twinkle { opacity: 0.55 !important; box-shadow: 0 0 4px rgba(255,250,240,0.4) !important; transform: scale(0.85); }
-      `}</style>
       {/* Das Aufblenden sitzt INNEN, nicht auf der scrollenden Flaeche.
           Die Bewegung dieser Einblendung bleibt danach als Zustand am
           Element haengen -- und ein Element mit Bewegung wird zum Bezugs-
@@ -460,10 +456,6 @@ export function CollectionWorkspace({
           der Seite festgehalten: wer weit unten ein Reel anklickte, musste
           erst nach oben scrollen, um ihn zu sehen (Emre, 28.10.2026). */}
       <div className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8 animate-fade-in">
-        <div className="dashboard-starfield-boost rf-collection-detail-starfield pointer-events-none absolute inset-x-0 top-0 h-[180px] overflow-hidden">
-          <StarfieldBackground starCount={90} />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(2,2,3,0) 0%, rgba(2,2,3,0.6) 70%, #020203 100%)" }} />
-        </div>
 
         <div className="relative">
           <button

@@ -21,6 +21,9 @@ export interface ActivityFeedItem {
 export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
   const [items, setItems] = useState<ActivityFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Ob das Laden scheiterte. Vorher wurde ein Fehler still als "nichts
+  // passiert" angezeigt.
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!workspaceId) {
@@ -33,7 +36,7 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
     setLoading(true);
 
     (async () => {
-      const { data } = await supabase
+      const { data, error: e } = await supabase
         .schema("client_os")
         .from("activity_events")
         .select("id, message, collection_id, event_type, created_at")
@@ -42,6 +45,7 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
         .limit(limit);
 
       if (!active) return;
+      setError(e ? e.message : null);
       setItems(
         (data ?? []).map((row) => ({
           id: row.id as string,
@@ -60,5 +64,5 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
     };
   }, [workspaceId, limit]);
 
-  return { items, loading };
+  return { items, loading, error };
 }

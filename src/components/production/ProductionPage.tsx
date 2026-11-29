@@ -5,7 +5,6 @@ import { Activity, AlertTriangle, Ban, CheckCircle2, ChevronDown, Circle, Clappe
 import type { Collection, Creator, SubmissionStatus } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { panelStil, PANEL_FUELLUNG, PANEL_RAND, KARTE_FUELLUNG } from "../../lib/panelLook";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 // Alle Zahlen und Farben hier stammen aus dem Figma-Knoten 3373:623 (dem
 // Durchlauf, bei dem die Umwandlung echte Ebenen erzeugt hat) -- nicht
@@ -156,7 +155,7 @@ export function ProductionPage({
               return {
                 submissionId: s.id,
                 index: i + 1,
-                status: (s.status === "Finished" ? "Finished" : s.status === "Cancelled" ? "Cancelled" : "In Production") as SubmissionStatus,
+                status: (s.status === "Finished" ? "Finished" : s.status === "Cancelled" ? "Cancelled" : "In Progress") as SubmissionStatus,
                 sentAt: s.sentAt,
                 conceptCount: c.concepts.filter((k) => k.status !== "Rejected").length,
                 deliveryUrl: s.deliveryUrl,
@@ -202,10 +201,6 @@ export function ProductionPage({
       <style>{`
         .rf-chiprolle { scrollbar-width: none; -ms-overflow-style: none; }
         .rf-chiprolle::-webkit-scrollbar { display: none; }
-        .rf-production-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-production-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
       `}</style>
 
       {/* Derselbe Container wie in Library: bei 1509 Punkten Fensterbreite --
@@ -216,13 +211,6 @@ export function ProductionPage({
       {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen Schlag
           dazustehen -- derselbe Auftritt wie auf Billing (11.10.2026). */}
       <Auftritt className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8">
-        {/* Wortgleich der Sternenhimmel aus Collections: 160 hoch, 110
-            Sterne, kein Verlauf darueber. Vorher 190 mit 130 Sternen und
-            einem Verlauf aus dem Entwurf -- damit sah er anders aus als auf
-            den anderen Seiten. */}
-        <div className="dashboard-starfield-boost rf-production-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-          <StarfieldBackground starCount={110} />
-        </div>
 
         {/* Kopf — Figma 3373:625 */}
         {/* Kopf: Text links, Knopf rechts -- nebeneinander in einer Zeile

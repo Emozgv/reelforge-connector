@@ -11,7 +11,6 @@ import { CollectionCard } from "./CollectionCard";
 import { CollectionWorkspace } from "./CollectionWorkspace";
 import { NewCollectionPanel } from "./NewCollectionPanel";
 import { panelStil } from "../../lib/panelLook";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 // Dasselbe Panel wie in ResearchAccountsPage (und dort wiederum aus dem
 // Dashboard uebernommen). Der Nutzer war dort ausdruecklich: das Panel des
@@ -194,15 +193,6 @@ export function CollectionsPage({
 
   return (
     <div className="relative h-full overflow-y-auto" style={{ background: "#020203" }}>
-      {/* Same scoped starfield boost Research Accounts uses for its own hero —
-          the shared .dashboard-starfield-boost stays untouched for the frozen
-          Dashboard. */}
-      <style>{`
-        .rf-collections-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-collections-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
-      `}</style>
       {/* Container and spacing taken from ResearchAccountsPage so both pages
           sit at the same scale — the Figma frame was drawn at a much larger
           zoom than the rest of the app. */}
@@ -214,11 +204,6 @@ export function CollectionsPage({
       {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen Schlag
           dazustehen -- derselbe Auftritt wie auf Billing (11.10.2026). */}
       <Auftritt className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8">
-        {/* Confined to the header band only, never the whole scrollable page —
-            same scoping as Research Accounts / Dashboard / Creativity Hub. */}
-        <div className="dashboard-starfield-boost rf-collections-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-          <StarfieldBackground starCount={110} />
-        </div>
 
         <div className="relative flex items-start justify-between gap-6 flex-wrap">
           <div>

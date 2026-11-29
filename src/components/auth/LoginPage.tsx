@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 export function LoginPage({
   onSignIn,
@@ -28,7 +27,6 @@ export function LoginPage({
 
   return (
     <div className="relative flex h-screen w-screen items-center justify-center bg-[#020508] overflow-hidden">
-      <StarfieldBackground starCount={68} />
       <div
         className="pointer-events-none fixed inset-0"
         style={{

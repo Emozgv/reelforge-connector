@@ -1,0 +1,52 @@
+/* Seitenleiste nach Entwurf 18 (29.11.2026). Werte 1:1 aus
+   design/preview/entwurf-18/index.html (.rail, .brand, .group-label,
+   .nav, .rail-foot, .me). Nur Darstellung -- Ziele und Sichtbarkeit
+   regelt weiter Sidebar.tsx. */
+.rf-rail {
+  position: relative;
+  z-index: 20;
+  width: 232px;
+  flex: none;
+  height: 100%;
+  /* Kein eigenes Scrollen: das Testkonto-Menue klappt breiter als die Leiste auf und wuerde sonst abgeschnitten. */
+  display: flex;
+  flex-direction: column;
+  padding: 18px 12px 12px;
+  background: #050506;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f2f1ee;
+  letter-spacing: -0.004em;
+  -webkit-font-smoothing: antialiased;
+}
+.rf-rail .brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 22px; }
+.rf-rail .brand img { width: 26px; height: 20px; flex: none; }
+.rf-rail .brand span { font-family: "Manrope", sans-serif; font-weight: 200; font-size: 17px; letter-spacing: 0.14em; text-transform: uppercase; color: #f2f1ee; }
+.rf-rail .group-label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #80808a; padding: 16px 10px 6px; }
+.rf-rail .group-label.first { padding-top: 0; }
+.rf-rail .nav { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; color: #a3a3ab; font-size: 13px; font-weight: 450; text-align: left; transition: background-color 120ms, color 120ms; }
+.rf-rail .nav svg { width: 16px; height: 16px; flex: none; color: #6e6e77; transition: color 120ms; }
+.rf-rail .nav:hover { background: rgba(255, 255, 255, 0.04); color: #f2f1ee; }
+.rf-rail .nav:hover svg { color: #a3a3ab; }
+.rf-rail .nav:active { background: rgba(255, 255, 255, 0.06); }
+.rf-rail .nav.active { background: rgba(255, 255, 255, 0.07); color: #f2f1ee; font-weight: 500; }
+.rf-rail .nav.active svg { color: #d9a863; }
+.rf-rail .nav.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 2px; border-radius: 0 2px 2px 0; background: #d39448; }
+.rf-rail .nav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-rail .nav:focus-visible,
+.rf-rail .abmelden:focus-visible { outline: 2px solid #eac088; outline-offset: 2px; }
+.rf-rail .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 16px; }
+.rf-rail .me { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 10px 4px; border-top: 1px solid rgba(255, 255, 255, 0.075); }
+.rf-rail .avatar-me { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #1c1206; background: linear-gradient(113.9deg, #eac088, #d39448); flex: none; }
+.rf-rail .me-text { min-width: 0; }
+.rf-rail .me b { display: block; font-size: 13px; font-weight: 500; color: #f2f1ee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-rail .me small { display: block; font-size: 11.5px; color: #8b8984; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-rail .me .side { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+/* Abmelden gibt es im Entwurf nicht, die Funktion bleibt aber: leise
+   neben dem Testkonto, erscheint beim Darueberfahren. Deckkraft statt
+   display, damit die Zeile nicht springt. */
+.rf-rail .abmelden { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: #8b8984; opacity: 0; transition: opacity 120ms, background-color 120ms, color 120ms; }
+.rf-rail .me:hover .abmelden,
+.rf-rail .abmelden:focus-visible { opacity: 1; }
+.rf-rail .abmelden:hover { background: rgba(255, 255, 255, 0.05); color: #f2f1ee; }

@@ -12,11 +12,11 @@ import {
   ShieldCheck,
   Building2,
   UserCog,
-  ChevronRight,
 } from "lucide-react";
 import type { Creator, CreatorPackage } from "../../types";
 import { canViewBilling } from "../../lib/permissions";
 import { TestAccountButton } from "./TestAccountButton";
+import "./seitenleiste.css";
 
 export type Page =
   | "dashboard"
@@ -49,7 +49,7 @@ type NavEintrag = {
   sichtbar?: (b: { role?: string; isPlatformAdmin?: boolean; hasSydAccess?: boolean }) => boolean;
 };
 
-const ICON = { size: 15, strokeWidth: 1.6 } as const;
+const ICON = { size: 16, strokeWidth: 1.6 } as const;
 
 const NAV_GRUPPEN: { label: string; items: NavEintrag[] }[] = [
   {
@@ -125,174 +125,68 @@ export function Sidebar({
   // falling back to email.
   const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : userEmail;
 
-  return (
-    <aside
-      className="relative z-20 w-[223px] shrink-0 h-full border-r border-[#111113] bg-[#030304] flex flex-col"
-      style={{ boxShadow: "inset -14px 0 22px -20px rgba(0,0,0,0.85), inset 0 1px 0 rgba(0,0,0,0.6)" }}
-    >
-      <span className="rf-kante" aria-hidden="true" />
+  // Seit 29.11.2026 nach Entwurf 18: aktiver Punkt = helle Flaeche plus
+  // goldener Strich am linken Rand, keine Trennlinien zwischen den
+  // Gruppen, kein Pfeil. Ziele und Sichtbarkeit unveraendert.
+  const knopf = (id: Page, label: string, icon: React.ReactNode) => {
+    const active = id === page;
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => onNavigate(id)}
+        className={active ? "nav active" : "nav"}
+        aria-current={active ? "page" : undefined}
+      >
+        {icon}
+        <span>{label}</span>
+      </button>
+    );
+  };
 
-      {/* Die Glocke stand hier bis zum 14.10.2026. Sie sitzt jetzt oben
-          rechts im Dashboard, wo ohnehin schon eine war -- siehe
-          shared/Benachrichtigungen. Das Zeichen und der Schriftzug nehmen
-          den frei gewordenen Platz auf. */}
-      <div className="flex items-center justify-center gap-[10px] px-[16px] pt-[25px] pb-[17px]">
-        <img src="/rf-logo-lockup.svg" alt="" className="h-[23px] w-[30px] shrink-0" />
-        <span className="font-mn truncate text-[17.5px] font-extralight uppercase tracking-[2.1px] text-[#ede5d6]">
-          ReelForge
-        </span>
+  let ersteGruppe = true;
+
+  return (
+    <aside className="rf-rail" aria-label="Main navigation">
+      <div className="brand">
+        <img src="/rf-logo-lockup.svg" alt="" />
+        <span>ReelForge</span>
       </div>
 
-      {/* Die Gruppen stehen oben in ihrem natuerlichen Abstand. Unser
-          Fenster ist hoeher als die Vorlage -- die Luecke darunter bleibt
-          bewusst stehen, statt die Zeilen auseinanderzuziehen (Emre,
-          12.10.2026). Der Nutzerbereich haengt dafuer unten fest. */}
-      <nav className="flex-1 min-h-0 flex flex-col px-[12px] pb-[6px]">
-        {NAV_GRUPPEN.map((gruppe, i) => {
-          const sichtbare = gruppe.items.filter((item) => !item.sichtbar || item.sichtbar({ role, isPlatformAdmin, hasSydAccess }));
-          // Eine Gruppe, aus der alles weggefiltert wurde, hinterlaesst
-          // weder Beschriftung noch Trennlinie.
-          if (!sichtbare.length) return null;
-          return (
-            <div key={gruppe.label}>
-              {i > 0 && <div className="mx-[8px] my-[13px] border-t border-[#161619]" />}
-              <p className="px-[13px] pb-[8px] text-[9px] font-medium uppercase tracking-[1.8px] text-[#6e6a64]">
-                {gruppe.label}
-              </p>
-              <div className="flex flex-col gap-[2px]">
-                {sichtbare.map((item) => {
-                  const active = item.id === page;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => onNavigate(item.id)}
-                      className={[
-                        "press-feedback relative w-full flex items-center gap-[12px] h-[37px] pl-[13px] pr-[10px] rounded-[9px] text-[12px] border transition-colors duration-150",
-                        active
-                          ? "border-[#3a2a17] text-[#eab97c]"
-                          : "border-transparent text-[#dcd7ce] hover:text-neutral-50 hover:bg-white/[0.035]",
-                      ].join(" ")}
-                      style={
-                        active
-                          ? {
-                              background: "linear-gradient(90deg, #271c10, #16110c)",
-                              boxShadow: "0 0 14px -4px rgba(211,148,72,0.28)",
-                            }
-                          : undefined
-                      }
-                    >
-                      {active && (
-                        <span
-                          className="absolute left-0 top-[7px] bottom-[7px] w-[3px] rounded-full bg-[#D39448]"
-                          style={{ boxShadow: "0 0 7px rgba(211,148,72,0.65)" }}
-                        />
-                      )}
-                      <span className={active ? "shrink-0 text-[#EAC088]" : "shrink-0 text-[#b9b4ab]"}>{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                      {active && <ChevronRight size={14} strokeWidth={1.6} className="ml-auto shrink-0 text-[#D39448]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </nav>
+      {NAV_GRUPPEN.map((gruppe) => {
+        const sichtbare = gruppe.items.filter((item) => !item.sichtbar || item.sichtbar({ role, isPlatformAdmin, hasSydAccess }));
+        // Eine Gruppe, aus der alles weggefiltert wurde, hinterlaesst
+        // keine Beschriftung.
+        if (!sichtbare.length) return null;
+        const first = ersteGruppe;
+        ersteGruppe = false;
+        return (
+          <div key={gruppe.label}>
+            <div className={first ? "group-label first" : "group-label"}>{gruppe.label}</div>
+            {sichtbare.map((item) => knopf(item.id, item.label, item.icon))}
+          </div>
+        );
+      })}
 
-      {/* Unten, direkt ueber dem Namen: Admin Dashboard und Sydney Studio
-          ausgeschrieben, in derselben Machart wie die Eintraege oben
-          (Emre, 12.10.2026). Sie stehen bewusst hier statt in der Gruppe
-          SYSTEM -- oben bleibt es dadurch ruhig.
-
+      {/* Admin Dashboard und Sydney Studio unten, direkt ueber dem Namen.
           Wer sie sieht, entscheiden dieselben beiden Bedingungen wie
-          vorher; an Zielen und Berechtigungen aendert sich nichts. */}
-      <div className="px-[12px] pb-[14px]">
-        {(isPlatformAdmin || hasSydAccess) && (
-          <div className="flex flex-col gap-[2px] pb-[10px]">
-            {isPlatformAdmin && (
-              <button
-                onClick={() => onNavigate("admin")}
-                className={[
-                  "press-feedback relative w-full flex items-center gap-[12px] h-[37px] pl-[13px] pr-[10px] rounded-[9px] text-[12px] border transition-colors duration-150",
-                  page === "admin"
-                    ? "border-[#3a2a17] text-[#eab97c]"
-                    : "border-transparent text-[#dcd7ce] hover:text-neutral-50 hover:bg-white/[0.035]",
-                ].join(" ")}
-                style={
-                  page === "admin"
-                    ? { background: "linear-gradient(90deg, #271c10, #16110c)", boxShadow: "0 0 14px -4px rgba(211,148,72,0.28)" }
-                    : undefined
-                }
-              >
-                {page === "admin" && (
-                  <span
-                    className="absolute left-0 top-[7px] bottom-[7px] w-[3px] rounded-full bg-[#D39448]"
-                    style={{ boxShadow: "0 0 7px rgba(211,148,72,0.65)" }}
-                  />
-                )}
-                <span className={page === "admin" ? "shrink-0 text-[#EAC088]" : "shrink-0 text-[#b9b4ab]"}>
-                  <ShieldCheck {...ICON} />
-                </span>
-                <span className="truncate">Admin Dashboard</span>
-                {page === "admin" && <ChevronRight size={14} strokeWidth={1.6} className="ml-auto shrink-0 text-[#D39448]" />}
-              </button>
-            )}
-            {hasSydAccess && (
-              <button
-                onClick={() => onNavigate("syd")}
-                className={[
-                  "press-feedback relative w-full flex items-center gap-[12px] h-[37px] pl-[13px] pr-[10px] rounded-[9px] text-[12px] border transition-colors duration-150",
-                  page === "syd"
-                    ? "border-[#3a2a17] text-[#eab97c]"
-                    : "border-transparent text-[#dcd7ce] hover:text-neutral-50 hover:bg-white/[0.035]",
-                ].join(" ")}
-                style={
-                  page === "syd"
-                    ? { background: "linear-gradient(90deg, #271c10, #16110c)", boxShadow: "0 0 14px -4px rgba(211,148,72,0.28)" }
-                    : undefined
-                }
-              >
-                {page === "syd" && (
-                  <span
-                    className="absolute left-0 top-[7px] bottom-[7px] w-[3px] rounded-full bg-[#D39448]"
-                    style={{ boxShadow: "0 0 7px rgba(211,148,72,0.65)" }}
-                  />
-                )}
-                <span className={page === "syd" ? "shrink-0 text-[#EAC088]" : "shrink-0 text-[#b9b4ab]"}>
-                  <Building2 {...ICON} />
-                </span>
-                <span className="truncate">Sydney Studio</span>
-                {page === "syd" && <ChevronRight size={14} strokeWidth={1.6} className="ml-auto shrink-0 text-[#D39448]" />}
-              </button>
-            )}
-          </div>
-        )}
+          vorher. */}
+      <div className="rail-foot">
+        {isPlatformAdmin && knopf("admin", "Admin Dashboard", <ShieldCheck {...ICON} />)}
+        {hasSydAccess && knopf("syd", "Sydney Studio", <Building2 {...ICON} />)}
 
-        <div className="group flex items-center gap-[10px] border-t border-[#161619] pt-[11px] pb-[2px] px-[6px]">
-          <div className="w-[32px] h-[32px] rounded-full bg-gradient-to-br from-[#EAC088] to-[#C08A45] flex items-center justify-center text-[10px] font-medium text-[#1a1208] shrink-0">
-            {initials}
+        <div className="me">
+          <div className="avatar-me" aria-hidden="true">{initials}</div>
+          <div className="me-text">
+            <b>{displayName || workspaceName || "Client workspace"}</b>
+            <small>{roleLabel ?? "Emre"}</small>
           </div>
-          <div className="flex flex-col gap-[2px] leading-tight min-w-0">
-            <span className="text-[11.5px] text-[#e7e2d8] truncate">{displayName || workspaceName || "Client workspace"}</span>
-            <span className="text-[10px] text-[#8b857b] truncate">{roleLabel ?? "Emre"}</span>
-          </div>
-          {/* Die Testflasche sitzt seit dem 12.10.2026 direkt neben dem
-              Namen und ist dauerhaft sichtbar, statt am rechten Rand zu
-              haengen und erst beim Darueberfahren zu erscheinen (Emre).
-              Sie erscheint ohnehin nur fuer Plattform-Admins. */}
-          <div className="shrink-0">
+          <div className="side">
+            {/* Die Testflasche erscheint ohnehin nur fuer Plattform-Admins. */}
             <TestAccountButton workspaceId={workspaceId} canManage={Boolean(isPlatformAdmin)} />
-          </div>
-          {/* Das Abmelden blendet ueber die Deckkraft ein und aus, nie
-              ueber display -- sonst springt die Zeile. */}
-          <div className="ml-auto flex items-center gap-[2px] shrink-0">
             {onSignOut && (
-              <button
-                onClick={onSignOut}
-                title="Sign out"
-                className="shrink-0 w-[24px] h-[24px] rounded-[7px] flex items-center justify-center text-[#6e6a64] opacity-0 group-hover:opacity-100 hover:text-neutral-50 hover:bg-white/[0.06] transition-all duration-150"
-              >
-                <LogOut size={12} />
+              <button type="button" onClick={onSignOut} title="Sign out" aria-label="Sign out" className="abmelden">
+                <LogOut size={13} strokeWidth={1.6} />
               </button>
             )}
           </div>

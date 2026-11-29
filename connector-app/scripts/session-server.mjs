@@ -4279,9 +4279,10 @@ class Session {
         // 25 + 3 angeheftete + Luft fuer die Reels der letzten drei Tage.
         // Reicht das nicht, verlaengert der spaetere volle Durchgang.
         await this.profilFolgeLaden(hilfsSeite, laeuftNoch, BASIS_ANZAHL + BASIS_ANGEHEFTET + 8, 20);
-        // Noch NICHT einzeln nachfragen: die ersten Runden im Raster liefern
-        // das Datum der meisten Reels ohnehin, gleich danach.
-        if (laeuftNoch()) await this.profilBasisVersuchen(hilfsSeite, name, laeuftNoch, false);
+        // SCHNELLER (29.11.2026): gleich einzeln nachfragen statt erst das
+        // Raster abzuwarten -- bei bimiau brachte das Raster kein einziges
+        // Datum, alle 28 wurden danach ohnehin einzeln gefragt (3,5 s Umweg).
+        if (laeuftNoch()) await this.profilBasisVersuchen(hilfsSeite, name, laeuftNoch, true);
         if (laeuftNoch()) console.log(`[basis] ${name}: Reels-Liste nach ${((Date.now() - t0) / 1000).toFixed(1)} s -- ${this.profilFolge.length} Reels, ${this.profilBasis ? "festgelegt" : this.profilBasisGrund}.`);
       }
 
@@ -5311,14 +5312,17 @@ class Session {
     await this.profilFolgeLesen(seite, laeuftNoch);
     let leer = 0;
     for (let r = 0; r < maxRunden && laeuftNoch() && this.profilFolge.length < ziel; r++) {
-      await seite
-        .evaluate(async () => {
-          window.scrollTo(0, document.body.scrollHeight);
-          await new Promise((f) => setTimeout(f, 1200));
-        })
-        .catch(() => {});
-      await sleep(600);
-      const neu = await this.profilFolgeLesen(seite, laeuftNoch);
+      await seite.evaluate(() => window.scrollTo(0, document.body.scrollHeight)).catch(() => {});
+      // SCHNELLER (29.11.2026): nicht mehr fest 1,8 s je Runde warten, sondern
+      // nur bis die neuen Kacheln da sind. Instagram antwortet meist in
+      // 0,3 s. Hoechstens 1,8 s wie bisher -- so bleibt "keine neuen Reels
+      // = Ende erreicht" genauso streng wie vorher.
+      let neu = 0;
+      for (const bis = Date.now() + 1800; Date.now() < bis && laeuftNoch(); ) {
+        await sleep(250);
+        neu = await this.profilFolgeLesen(seite, laeuftNoch);
+        if (neu > 0) break;
+      }
       if (!laeuftNoch()) return;
       leer = neu > 0 ? 0 : leer + 1;
       if (leer >= 3) {

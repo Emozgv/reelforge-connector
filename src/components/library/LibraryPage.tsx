@@ -23,7 +23,6 @@ import { FinishedBatchView } from "./FinishedBatchView";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { GOLD_AUSWAHL_RAND, GOLD_AUSWAHL_SCHATTEN } from "../../lib/goldRing";
 import { panelStil, KARTE_FUELLUNG, PANEL_RAND } from "../../lib/panelLook";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 // Umsetzung des Referenzbildes (Figma 3378:3 traegt nur dieses Bild, keine
 // Ebenen -- die Masse sind also am Bild abgelesen und auf den Massstab der
@@ -349,12 +348,6 @@ export function LibraryPage({
 
   return (
     <div className="relative h-full overflow-y-auto" style={{ background: "#020203" }}>
-      <style>{`
-        .rf-library-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-library-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
-      `}</style>
 
       {/* Im Entwurf laeuft der Inhalt von 252 bis 1648, also mit rund 14
           Punkten Abstand zur Seitenleiste statt der 40, die Collections und
@@ -366,9 +359,6 @@ export function LibraryPage({
           Schlag dazustehen -- derselbe Auftritt wie auf Billing
           (Emre, 11.10.2026). */}
       <Auftritt className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8">
-        <div className="dashboard-starfield-boost rf-library-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-          <StarfieldBackground starCount={110} />
-        </div>
 
         {/* Kopf — wie Collections und Production: 34px Ueberschrift,
             13px Unterzeile, Hauptknopf rechts im festgelegten Gold. */}

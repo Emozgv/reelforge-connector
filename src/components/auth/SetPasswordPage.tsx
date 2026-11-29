@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 
 // Shown exactly once, right after a fresh invite turns into a real
 // membership (see useWorkspace's justJoined) — Supabase's invite link signs
@@ -36,7 +35,6 @@ export function SetPasswordPage({
 
   return (
     <div className="relative flex h-screen w-screen items-center justify-center bg-[#020508] overflow-hidden">
-      <StarfieldBackground starCount={68} />
       <div
         className="pointer-events-none fixed inset-0"
         style={{

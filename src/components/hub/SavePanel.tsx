@@ -4,6 +4,8 @@ import type { Collection, Creator, ReelVideo } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { groupCollectionsByFamily } from "../../lib/collectionNaming";
 
+export type SaveResult = { ok: boolean; error?: string };
+
 export function SavePanel({
   open,
   video,
@@ -21,9 +23,9 @@ export function SavePanel({
   defaultCreatorId: string;
   collections: Collection[];
   onClose: () => void;
-  onQuickSave: (note: string, creatorOverrideId: string | undefined) => void;
-  onSaveToCollection: (collectionId: string, note: string, creatorOverrideId: string | undefined) => void;
-  onCreateCollection: (name: string, note: string, creatorOverrideId: string | undefined) => void;
+  onQuickSave: (note: string, creatorOverrideId: string | undefined) => Promise<SaveResult>;
+  onSaveToCollection: (collectionId: string, note: string, creatorOverrideId: string | undefined) => Promise<SaveResult>;
+  onCreateCollection: (name: string, note: string, creatorOverrideId: string | undefined) => Promise<SaveResult>;
 }) {
   const [note, setNote] = useState("");
   const [creating, setCreating] = useState(false);
@@ -32,6 +34,11 @@ export function SavePanel({
   const [assigneeId, setAssigneeId] = useState(defaultCreatorId);
   const [assigneeMenuOpen, setAssigneeMenuOpen] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  // 26.11.2026: Die Bestaetigung erscheint erst, wenn das Speichern wirklich
+  // geklappt hat. Waehrend des Speicherns sind alle Speicher-Knoepfe gesperrt
+  // (kein Doppelklick); scheitert es, bleibt das Fenster offen und sagt es.
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // CSS background-image never fires an error event on its own element, so a
   // dead thumbnail URL here would otherwise just render as blank forever
@@ -53,6 +60,8 @@ export function SavePanel({
       setConfirmedLabel(null);
       setAssigneeId(defaultCreatorId);
       setAssigneeMenuOpen(false);
+      setSaving(false);
+      setSaveError(null);
     }
   }, [open, video?.id, defaultCreatorId]);
 
@@ -75,6 +84,21 @@ export function SavePanel({
   function finish(label: string) {
     setConfirmedLabel(label);
     setTimeout(onClose, 750);
+  }
+
+  async function save(action: () => Promise<SaveResult>, label: string) {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(null);
+    let result: SaveResult;
+    try {
+      result = await action();
+    } catch {
+      result = { ok: false };
+    }
+    setSaving(false);
+    if (result.ok) finish(label);
+    else setSaveError(result.error ?? "Couldn't save that concept — please try again.");
   }
 
   if (!open || !video) return null;
@@ -169,14 +193,12 @@ export function SavePanel({
 
               <div className="px-5 pt-4">
                 <button
-                  onClick={() => {
-                    onQuickSave(note, overrideId);
-                    finish("Saved to Quick Saves");
-                  }}
-                  className="w-full h-10 rounded-lg flex items-center justify-center gap-2 bg-[#D39448] text-[#020508] text-[13px] font-medium hover:bg-[#e2b57c] transition-colors press-feedback"
+                  disabled={saving}
+                  onClick={() => void save(() => onQuickSave(note, overrideId), "Saved to Quick Saves")}
+                  className="w-full h-10 rounded-lg flex items-center justify-center gap-2 bg-[#D39448] text-[#020508] text-[13px] font-medium hover:bg-[#e2b57c] transition-colors press-feedback disabled:opacity-40"
                 >
                   <Zap size={14} fill="currentColor" />
-                  Quick Save
+                  {saving ? "Saving…" : "Quick Save"}
                 </button>
                 <p className="mt-1.5 text-[10.5px] text-neutral-600 text-center">
                   Saves into {creatorName}'s "Quick Saves" collection
@@ -197,11 +219,9 @@ export function SavePanel({
                 {collectionsForAssignee.map((c) => (
                   <button
                     key={c.id}
-                    onClick={() => {
-                      onSaveToCollection(c.id, note, overrideId);
-                      finish(`Saved to ${c.name}`);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-white/[0.05] transition-colors"
+                    disabled={saving}
+                    onClick={() => void save(() => onSaveToCollection(c.id, note, overrideId), `Saved to ${c.name}`)}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-white/[0.05] transition-colors disabled:opacity-40"
                   >
                     <span className="text-[12.5px] text-neutral-200 truncate">{c.name}</span>
                     <span className="text-[11px] text-neutral-500 shrink-0 tabular-nums">
@@ -219,19 +239,19 @@ export function SavePanel({
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && newName.trim()) {
-                          onCreateCollection(newName.trim(), note, overrideId);
-                          finish(`Created "${newName.trim()}" and saved`);
+                        if (e.key === "Enter" && newName.trim() && !saving) {
+                          const name = newName.trim();
+                          void save(() => onCreateCollection(name, note, overrideId), `Created "${name}" and saved`);
                         }
                       }}
                       placeholder="New collection name"
                       className="flex-1 h-9 rounded-lg surface-field px-3 text-[12.5px] text-neutral-100 placeholder:text-neutral-600 outline-none focus-glow"
                     />
                     <button
-                      disabled={!newName.trim()}
+                      disabled={!newName.trim() || saving}
                       onClick={() => {
-                        onCreateCollection(newName.trim(), note, overrideId);
-                        finish(`Created "${newName.trim()}" and saved`);
+                        const name = newName.trim();
+                        void save(() => onCreateCollection(name, note, overrideId), `Created "${name}" and saved`);
                       }}
                       className="h-9 px-3 rounded-lg bg-[#D39448] text-[#020508] text-[12px] font-medium disabled:opacity-40 hover:bg-[#e2b57c] transition-colors press-feedback"
                     >
@@ -257,6 +277,9 @@ export function SavePanel({
                   placeholder="Add a short note (optional)"
                   className="w-full resize-none rounded-lg surface-field px-3 py-2 text-[12px] text-neutral-300 placeholder:text-neutral-600 outline-none focus-glow"
                 />
+                {saveError && (
+                  <p role="alert" className="mt-2 text-[11px] text-rose-300/80">{saveError}</p>
+                )}
               </div>
             </>
           )}

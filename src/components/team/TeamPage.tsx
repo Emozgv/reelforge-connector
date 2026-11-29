@@ -47,7 +47,6 @@ import {
 } from "../../lib/permissions";
 import { useTeamMembers, MAX_ADDITIONAL_MEMBERS, type TeamMember } from "../../state/useTeamMembers";
 import { supabase } from "../../lib/supabase";
-import { StarfieldBackground } from "../shared/StarfieldBackground";
 import {
   FARBE,
   Namenszeichen,
@@ -163,18 +162,6 @@ export function TeamPage({
 
   return (
     <div className="relative">
-      {/* Derselbe Sternenhimmel und derselbe warme Schein wie oben auf
-          Billing -- ohne sie wirkte der Kopfbereich leer im Vergleich
-          (Emre, 13.10.2026). Werte eins zu eins von dort. */}
-      <style>{`
-        .rf-team-starfield .star-twinkle { opacity: 0.6 !important; box-shadow: 0 0 4px rgba(255,250,240,0.45) !important; transform: scale(0.85); }
-        @media (prefers-reduced-motion: no-preference) {
-          .rf-team-starfield .star-twinkle { animation-name: star-twinkle-boosted !important; }
-        }
-      `}</style>
-      <div className="dashboard-starfield-boost rf-team-starfield pointer-events-none absolute inset-x-0 top-0 h-[160px] overflow-hidden">
-        <StarfieldBackground starCount={52} />
-      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[200px]"
