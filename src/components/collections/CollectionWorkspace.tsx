@@ -316,6 +316,9 @@ export function CollectionWorkspace({
   const [detailConceptId, setDetailConceptId] = useState<string | null>(null);
   const [detailVideo, setDetailVideo] = useState<ReelVideo | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  // Welches Reel zuletzt angefordert wurde. Schliesst man waehrend des Ladens
+  // (Escape) oder springt weiter, darf eine spaete Antwort nichts mehr oeffnen.
+  const detailAnfrage = useRef<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const creator = creators.find((c) => c.id === collection.creatorId);
   const family = collectionFamily(collection.name, [
@@ -340,6 +343,7 @@ export function CollectionWorkspace({
   }
 
   async function openConceptDetail(concept: CollectionConcept) {
+    detailAnfrage.current = concept.video.id;
     setDetailConceptId(concept.video.id);
     setDetailVideo(null);
     setDetailError(null);
@@ -352,6 +356,7 @@ export function CollectionWorkspace({
     }
     setDetailLoading(true);
     const { results, error } = await resolveReelVideo(concept.video.platform, concept.video.sourceUrl);
+    if (detailAnfrage.current !== concept.video.id) return;
     setDetailLoading(false);
     if (error || results.length === 0) {
       // Kein Video zu bekommen: statt der rohen Anbietermeldung die
@@ -376,7 +381,20 @@ export function CollectionWorkspace({
     });
   }
 
+  // Escape schliesst auch die Lade-Anzeige (vorher nur die fertige Reel-Ansicht).
+  const ladeAnzeigeOffen = !!detailConceptId && !detailVideo;
+  useEffect(() => {
+    if (!ladeAnzeigeOffen) return;
+    const taste = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeConceptDetail();
+    };
+    window.addEventListener("keydown", taste);
+    return () => window.removeEventListener("keydown", taste);
+  }, [ladeAnzeigeOffen]);
+
   function closeConceptDetail() {
+    detailAnfrage.current = null;
+    setDetailLoading(false);
     setDetailConceptId(null);
     setDetailVideo(null);
     setDetailError(null);

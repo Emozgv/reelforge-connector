@@ -143,11 +143,23 @@ export function ConceptCard({
       setMenuLage(null);
       return;
     }
-    const rect = menuButtonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const breite = 196;
-    const left = Math.min(Math.max(8, rect.right - breite), window.innerWidth - breite - 8);
-    setMenuLage({ top: rect.bottom + 4, left });
+    // Das Menue liegt fest im Fenster (Portal). Beim Scrollen und bei
+    // Groessenaenderung laeuft es deshalb dem Knopf nach -- vorher blieb es
+    // stehen und schwebte ueber fremden Karten (04.12.2026, Emre).
+    function ausrichten() {
+      const rect = menuButtonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const breite = 196;
+      const left = Math.min(Math.max(8, rect.right - breite), window.innerWidth - breite - 8);
+      setMenuLage({ top: rect.bottom + 4, left });
+    }
+    ausrichten();
+    window.addEventListener("scroll", ausrichten, true);
+    window.addEventListener("resize", ausrichten);
+    return () => {
+      window.removeEventListener("scroll", ausrichten, true);
+      window.removeEventListener("resize", ausrichten);
+    };
   }, [menuOpen]);
 
   useEffect(() => {

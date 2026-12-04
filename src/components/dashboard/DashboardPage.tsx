@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -10,7 +10,6 @@ import {
   ClockAlert,
   FolderOpen,
   FolderPlus,
-  Image as ImageIcon,
   MessageCircleQuestion,
   PackageCheck,
   Pencil,
@@ -71,12 +70,14 @@ const STAGE_COLOR: Record<Stage, string> = {
   Cancelled: "var(--cancelled)",
 };
 
+/** Was eine Stufe fuer die Agentur bedeutet -- leise rechts neben der Stufe
+ *  im Collections-Bereich (Texte 04.12.2026). */
 const STAGE_SUB: Record<Stage, string> = {
-  Saved: "drafts",
-  "In Review": "sent, not started",
-  "In Production": "in progress",
-  Delivered: "completed",
-  Cancelled: "stopped",
+  Saved: "Still with you",
+  "In Review": "Sent, waiting to start",
+  "In Production": "Being made",
+  Delivered: "Finished and back with you",
+  Cancelled: "Stopped",
 };
 
 // Reihenfolge der Gruppen in der Liste: was laeuft, steht oben.
@@ -224,6 +225,83 @@ type Ereignis = {
   collectionId: string | null;
   t: number;
 };
+
+/** Auswahl "All creators" / eine Creatorin fuer den Collections-Bereich. */
+function CreatorWahl({
+  creators,
+  wert,
+  onWahl,
+}: {
+  creators: Creator[];
+  wert: string | null;
+  onWahl: (id: string | null) => void;
+}) {
+  const [offen, setOffen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!offen) return;
+    const klick = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOffen(false);
+    };
+    const taste = (e: KeyboardEvent) => e.key === "Escape" && setOffen(false);
+    document.addEventListener("mousedown", klick);
+    document.addEventListener("keydown", taste);
+    return () => {
+      document.removeEventListener("mousedown", klick);
+      document.removeEventListener("keydown", taste);
+    };
+  }, [offen]);
+  const gewaehlt = creators.find((c) => c.id === wert);
+  const eintraege: { id: string | null; name: string; creator?: Creator }[] = [
+    { id: null, name: "All creators" },
+    ...creators.map((c) => ({ id: c.id, name: c.name, creator: c })),
+  ];
+  return (
+    <div className="cwahl" ref={ref}>
+      <button
+        type="button"
+        className={`cwahl-knopf${gewaehlt ? " an" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={offen}
+        onClick={() => setOffen((o) => !o)}
+      >
+        {gewaehlt && <Avatar creator={gewaehlt} className="cw-bild" />}
+        <span>{gewaehlt?.name ?? "All creators"}</span>
+        <ChevronDown />
+      </button>
+      {offen && (
+        <div className="cwahl-menue" role="listbox" aria-label="Show collections of">
+          {eintraege.map((e) => {
+            const an = e.id === (gewaehlt?.id ?? null);
+            return (
+              <button
+                key={e.id ?? "alle"}
+                type="button"
+                role="option"
+                aria-selected={an}
+                className={`cwahl-option${an ? " an" : ""}${e.id === null ? " alle" : ""}`}
+                onClick={() => {
+                  onWahl(e.id);
+                  setOffen(false);
+                }}
+              >
+                {e.creator ? (
+                  <Avatar creator={e.creator} className="cw-bild" />
+                ) : (
+                  <span className="cw-bild cw-alle" aria-hidden="true">
+                    <Users />
+                  </span>
+                )}
+                <span className="cw-name">{e.name}</span>
+                <span className="cw-haken">{an && <Check />}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Avatar({ creator, className }: { creator?: Creator; className: string }) {
   if (creator?.profileImage) return <img className={className} src={creator.profileImage} alt="" />;
@@ -490,6 +568,9 @@ export function DashboardPage({
   const SCHRITTE_SICHTBAR = 5;
   const nichtsWartet = schritte.length === 0 && warten.geplant.length === 0;
   const [alleSchritteOffen, setAlleSchritteOffen] = useState(false);
+  // Collections-Bereich: nur eine Creatorin zeigen (null = alle).
+  const [sammlungCreator, setSammlungCreator] = useState<string | null>(null);
+  // Probe 04.12.: Collections-Bereich in vier Fassungen (A = jetzige Stufen-Liste). Umschalter nur lokal.
   useEffect(() => {
     if (!alleSchritteOffen) return;
     const taste = (e: KeyboardEvent) => e.key === "Escape" && setAlleSchritteOffen(false);
@@ -690,11 +771,17 @@ export function DashboardPage({
   const sichtbareKarten = creatorKarten.slice(0, 5);
   const weitereKarten = creatorKarten.length - sichtbareKarten.length;
 
-  // Alle offenen Collections fuer die Kartenliste unten, laufende zuerst.
-  const sammlungsKarten = pipeline.gruppen.flatMap((g) => g.zeilen);
-  const leereQuick = pipeline.gruppen.flatMap((g) => g.leer);
-  const SAMMLUNGEN_SICHTBAR = 8;
-  const stufenGesamt = STAGE_ORDER.reduce((n, s) => n + pipeline.zaehler[s], 0);
+  // Stufen in ihrer Reihenfolge; Cancelled nur, wenn es etwas Abgebrochenes gibt.
+  // Mit gewaehlter Creatorin zaehlt und zeigt jede Stufe nur deren Collections.
+  const filterCreator = sammlungCreator && creators.some((c) => c.id === sammlungCreator) ? sammlungCreator : null;
+  const stufenListe = STAGE_ORDER.map((st) => {
+    const g = pipeline.gruppen.find((x) => x.stufe === st) ?? { stufe: st, zeilen: [], leer: [] };
+    if (!filterCreator) return { ...g, anzahl: pipeline.zaehler[st] };
+    const zeilen = [...g.zeilen, ...g.leer].filter((r) => r.c.creatorId === filterCreator).sort((x, y) => (y.t ?? 0) - (x.t ?? 0));
+    return { stufe: st, zeilen, leer: [] as typeof zeilen, anzahl: zeilen.length };
+  }).filter((g) => g.stufe !== "Cancelled" || g.anzahl > 0);
+  const sichtbarGesamt = stufenListe.reduce((n, g) => n + g.anzahl, 0);
+  const festgefahrenSichtbar = filterCreator ? pipeline.festgefahren.filter((r) => r.c.creatorId === filterCreator) : pipeline.festgefahren;
 
   /** Zehn Striche bis zum Senden -- dieselbe Anzeige wie in der Collection. */
   function bereitMeter(n: number) {
@@ -710,6 +797,46 @@ export function DashboardPage({
   function bildVon(k: CollectionConcept) {
     return k.video.thumbnailUrl ? <img src={k.video.thumbnailUrl} alt="" /> : <span style={{ background: k.video.thumbGradient ?? "var(--raise)" }} />;
   }
+
+  // ---- Collections-Bereich: Bausteine der Tabelle ----
+  type SammlungZeile = (typeof pipeline.gruppen)[number]["zeilen"][number];
+  function sammlungZeit(r: SammlungZeile): string {
+    if (r.haengt != null) return `${plural(r.haengt, "day")} overdue`;
+    if (r.t == null) return "";
+    if (r.stufe === "In Production" || r.stufe === "In Review") return `Sent ${wann(r.t)}`;
+    if (r.stufe === "Delivered") return `Delivered ${datumKurz(r.t)}`;
+    return `Updated ${wann(r.t)}`;
+  }
+  function konzeptText(r: SammlungZeile): string {
+    return [r.c.concepts.length === 0 ? "No concepts yet" : plural(r.c.concepts.length, "concept"), r.unter].filter(Boolean).join(" · ");
+  }
+  function stapel(r: SammlungZeile) {
+    const blaetter = r.c.concepts.filter((k) => k.status !== "Rejected").slice(0, 3);
+    return (
+      <span className={`sz-stapel${blaetter.length === 0 ? " leer" : ""}`} aria-hidden="true">
+        {blaetter.length === 0 ? <span /> : blaetter.map((k) => <span key={k.video.id}>{bildVon(k)}</span>)}
+      </span>
+    );
+  }
+  /** Der Weg einer Collection als vier Schritte; der aktuelle leuchtet. */
+  const WEG: Stage[] = ["Saved", "In Review", "In Production", "Delivered"];
+  function wegAnzeige(stufe: Stage) {
+    const pos = WEG.indexOf(stufe);
+    return (
+      <span className={`weg${stufe === "Cancelled" ? " gestoppt" : ""}`} title={STAGE_SUB[stufe]}>
+        <span className="weg-striche" aria-hidden="true">
+          {WEG.map((s, i) => (
+            <i key={s} className={i < pos ? "durch" : i === pos ? "hier" : undefined} style={i <= pos ? { background: STAGE_COLOR[stufe] } : undefined} />
+          ))}
+        </span>
+        <span className="weg-name">{stufe}</span>
+      </span>
+    );
+  }
+  // Flache Liste fuer die Tabelle: laufende zuerst, dann nach Zeit.
+  const flachZeilen = LEDGER_ORDER.flatMap((st) => stufenListe.find((g) => g.stufe === st)?.zeilen ?? []);
+  const leereQuickSaves = stufenListe.flatMap((g) => g.leer);
+  const TABELLE_SICHTBAR = 8;
 
   return (
     <div className="e18">
@@ -1057,119 +1184,102 @@ export function DashboardPage({
           <div className="pipe">
             <div className="area-head">
               <h2>Collections</h2>
-              <span className="sub">Where everything stands</span>
-              <button type="button" className="more right" onClick={onOpenCollections}>
+              <span className="sub">From first save to finished reels</span>
+              {creators.length > 1 && (
+                <CreatorWahl creators={creators} wert={filterCreator} onWahl={setSammlungCreator} />
+              )}
+              <button type="button" className={`more${creators.length > 1 ? " neben-wahl" : " right"}`} onClick={onOpenCollections}>
                 All collections
                 <ArrowRight />
               </button>
             </div>
 
-            {/* Ein Balken statt fuenf Kaesten: man sieht auf einen Blick, wie sich
-                die Collections verteilen, ohne eine Reihe Nullen. */}
-            {stufenGesamt > 0 && (
-              <div className="verteilung">
-                <div className="balken" role="img" aria-label="Collections by stage">
-                  {STAGE_ORDER.filter((s) => pipeline.zaehler[s] > 0).map((s) => (
-                    <span key={s} style={{ flexGrow: pipeline.zaehler[s], background: STAGE_COLOR[s] }} />
-                  ))}
-                </div>
-                <div className="legende">
-                  {STAGE_ORDER.map((s) => {
-                    const n = pipeline.zaehler[s];
-                    return (
-                      <span key={s} className={n === 0 ? "null" : undefined} title={STAGE_SUB[s]}>
-                        <i style={{ background: STAGE_COLOR[s] }} />
-                        {s}
-                        <b className="num">{n}</b>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {pipeline.festgefahren.length > 0 && (
+            {festgefahrenSichtbar.length > 0 && (
               <p className="flow-note warn">
                 <ClockAlert />
-                {pipeline.festgefahren.length === 1
-                  ? `1 batch is stuck: deadline passed ${plural(pipeline.festgefahren[0].haengt ?? 1, "day")} ago.`
-                  : `${pipeline.festgefahren.length} batches are stuck: deadline passed, nothing delivered.`}
+                {festgefahrenSichtbar.length === 1
+                  ? `1 collection is ${plural(festgefahrenSichtbar[0].haengt ?? 1, "day")} past its deadline and nothing has come back yet.`
+                  : `${festgefahrenSichtbar.length} collections are past their deadline and nothing has come back yet.`}
               </p>
             )}
 
-            {sammlungsKarten.length + leereQuick.length === 0 ? (
-              <div className="empty">
-                <p>No collections yet.</p>
-              </div>
-            ) : (
-              <div className="ckarten">
-                {sammlungsKarten.slice(0, SAMMLUNGEN_SICHTBAR).map((r) => {
-                  const creator = creatorById.get(r.c.creatorId);
-                  const laeuft = r.stufe === "In Production" || r.stufe === "In Review";
-                  const blaetter = r.c.concepts.filter((k) => k.status !== "Rejected").slice(0, 3);
-                  return (
+            {/* Tabelle: Zusammenfassung je Stufe oben, darunter jede Collection mit ihrem Weg in vier Schritten. */}
+            {sichtbarGesamt > 0 && (
+              <>
+                <div className="st-summe">
+                  {stufenListe.map((g) => (
+                    <span key={g.stufe} className={g.anzahl === 0 ? "null" : undefined} title={STAGE_SUB[g.stufe]}>
+                      <i style={{ background: STAGE_COLOR[g.stufe] }} />
+                      {g.stufe}
+                      <b className="num">{g.anzahl}</b>
+                    </span>
+                  ))}
+                </div>
+                <div className={`tabelle${filterCreator ? " eine-creatorin" : ""}`}>
+                  <div className="tb-kopf">
+                    <span>Collection</span>
+                    <span className="tb-wer">Creator</span>
+                    <span>Progress</span>
+                    <span className="tb-zeit r">Last activity</span>
+                    <span />
+                  </div>
+                  {flachZeilen.slice(0, TABELLE_SICHTBAR).map((r) => (
                     <button
                       key={r.c.id}
                       type="button"
-                      className={`ckarte${r.haengt != null ? " stuck" : ""}`}
+                      className={`tb-zeile${r.haengt != null ? " stuck" : ""}`}
                       onClick={() => onOpenCollection(r.c.id)}
                     >
-                      <span className={`facher${blaetter.length === 0 ? " leer" : ""}`} aria-hidden="true">
-                        {blaetter.length === 0 ? (
-                          <ImageIcon />
-                        ) : (
-                          blaetter.map((k) => <span key={k.video.id}>{bildVon(k)}</span>)
-                        )}
-                      </span>
-                      <span className="ckarte-text">
-                        <b>{r.c.name}</b>
-                        <small>
-                          <span className="nm">
-                            {[creator?.name ?? "No creator", plural(r.c.concepts.length, "concept")].join(" · ")}
-                          </span>
-                        </small>
-                        <span className="stufe">
-                          <i style={{ background: STAGE_COLOR[r.stufe] }} />
-                          {r.stufe}
-                          {r.unter ? ` · ${r.unter}` : ""}
-                          <span className="when">
-                            {r.haengt != null
-                              ? `stuck · ${plural(r.haengt, "day")}`
-                              : laeuft
-                                ? `sent ${wann(r.t)}`
-                                : r.stufe === "Delivered" && r.t != null
-                                  ? datumKurz(r.t)
-                                  : wann(r.t)}
-                          </span>
+                      <span className="sz-coll">
+                        {stapel(r)}
+                        <span className="sz-text">
+                          <b>{r.c.name}</b>
+                          <small>{konzeptText(r)}</small>
                         </span>
                       </span>
+                      <span className="tb-wer">{creatorById.get(r.c.creatorId)?.name ?? "—"}</span>
+                      <span className="tb-stufe">{wegAnzeige(r.stufe)}</span>
+                      <span className="tb-zeit">{sammlungZeit(r)}</span>
+                      <ArrowRight className="sz-pfeil" aria-hidden="true" />
                     </button>
-                  );
-                })}
-                {leereQuick.length > 0 && (
-                  <button type="button" className="ckarte quiet" onClick={onOpenCollections}>
-                    <span className="facher leer" aria-hidden="true">
-                      <ImageIcon />
-                    </span>
-                    <span className="ckarte-text">
-                      <b>{leereQuick.length} empty Quick Saves</b>
-                      <small>
-                        <span className="nm">
-                          {leereQuick
-                            .map((r) => creatorById.get(r.c.creatorId)?.name)
-                            .filter(Boolean)
-                            .join(", ")}
+                  ))}
+                  {leereQuickSaves.length > 0 && (
+                    <button type="button" className="tb-zeile quiet" onClick={onOpenCollections}>
+                      <span className="sz-coll">
+                        <span className="sz-stapel leer" aria-hidden="true">
+                          <span />
                         </span>
-                      </small>
-                      <span className="stufe leise">Fill up as you save reels</span>
-                    </span>
+                        <span className="sz-text">
+                          <b>{plural(leereQuickSaves.length, "empty Quick Save")}</b>
+                          <small>
+                            {leereQuickSaves
+                              .map((r) => creatorById.get(r.c.creatorId)?.name)
+                              .filter(Boolean)
+                              .join(", ")}
+                          </small>
+                        </span>
+                      </span>
+                      <span className="tb-wer">{plural(leereQuickSaves.length, "creator")}</span>
+                      <span className="tb-stufe">{wegAnzeige("Saved")}</span>
+                      <span className="tb-zeit">Fill up as you save</span>
+                      <ArrowRight className="sz-pfeil" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {flachZeilen.length > TABELLE_SICHTBAR && (
+                  <button type="button" className="sz-mehr tb-mehr" onClick={onOpenCollections}>
+                    See {flachZeilen.length - TABELLE_SICHTBAR} more
                   </button>
                 )}
-              </div>
+              </>
             )}
-            {sammlungsKarten.length > SAMMLUNGEN_SICHTBAR && (
-              <button type="button" className="lg-more" onClick={onOpenCollections}>
-                + {sammlungsKarten.length - SAMMLUNGEN_SICHTBAR} more in Collections
-              </button>
+
+            {sichtbarGesamt === 0 && (
+              <p className="stufen-hinweis">
+                {filterCreator
+                  ? `${creators.find((c) => c.id === filterCreator)?.name ?? "This creator"} has no collections yet.`
+                  : "Nothing here yet. Save your first reel and it lands in Saved."}
+              </p>
             )}
           </div>
 

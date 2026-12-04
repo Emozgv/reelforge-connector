@@ -11,7 +11,9 @@
   /* Kein eigenes Scrollen: das Testkonto-Menue klappt breiter als die Leiste auf und wuerde sonst abgeschnitten. */
   display: flex;
   flex-direction: column;
-  padding: 18px 12px 12px;
+  /* Rechts 4 statt 12: bis zur Flaeche daneben (8px Rand) bleiben dann 12,
+     genau wie links zwischen goldenem Strich und Reiter (Emre 04.12.2026). */
+  padding: 18px 4px 12px 12px;
   background: #050506;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 13px;
@@ -50,3 +52,12 @@
 .rf-rail .me:hover .abmelden,
 .rf-rail .abmelden:focus-visible { opacity: 1; }
 .rf-rail .abmelden:hover { background: rgba(255, 255, 255, 0.05); color: #f2f1ee; }
+
+/* Reiter bis an den linken Rand wie bei Emres Vorlage (Substy, 04.12.2026):
+   die Flaeche beginnt am Rand, wo der goldene Strich sitzt; Symbol und Text
+   bleiben an ihrem Platz (buendig mit Logo und Gruppen-Titeln). */
+.rf-rail .nav { margin-left: -12px; width: calc(100% + 12px); padding-left: 22px; border-radius: 0 8px 8px 0; }
+.rf-rail .nav.active::before { left: 0; }
+.rf-rail .nav:focus-visible { outline-offset: -2px; }
+/* Logo mittig in der Leiste (Emre 04.12.2026). */
+.rf-rail .brand { justify-content: center; padding-left: 0; padding-right: 0; }

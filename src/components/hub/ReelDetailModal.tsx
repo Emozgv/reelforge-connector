@@ -92,6 +92,9 @@ export function ReelDetailModal({
 }) {
   const [videoError, setVideoError] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  // Grosse Briefing-Ansicht: Zahlen-Spalte weg, Briefing breit. Bleibt beim
+  // Blaettern zum naechsten Reel stehen.
+  const [briefingGross, setBriefingGross] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -164,8 +167,17 @@ export function ReelDetailModal({
               1280 Pixel bliebe fuer drei Spalten kein Platz; dort faellt
               die Notiz weg, statt das Video zu quetschen. */}
           {notizen && (
-            <div className="hidden min-[1280px]:flex w-[340px] shrink-0 h-[min(85vh,720px)] flex-col border-r border-white/[0.07]">
-              <ReelNotiz reelId={reelSchluessel(video)} workspaceId={workspaceId} />
+            <div
+              className={`hidden min-[1280px]:flex shrink-0 h-[min(85vh,720px)] flex-col border-r border-white/[0.07] ${
+                briefingGross ? "w-[min(720px,calc(100vw-420px-min(85vh,720px)*0.5625))]" : "w-[340px]"
+              }`}
+            >
+              <ReelNotiz
+                reelId={reelSchluessel(video)}
+                workspaceId={workspaceId}
+                gross={briefingGross}
+                onGross={() => setBriefingGross((v) => !v)}
+              />
             </div>
           )}
 
@@ -232,7 +244,7 @@ export function ReelDetailModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`Open on ${platformLabel}`}
-                className="absolute top-3 right-3 flex items-center gap-1 text-[10px] text-white/75 bg-black/45 backdrop-blur-md border border-white/10 rounded-full px-2 py-[3px] font-medium hover:text-white hover:bg-black/60 transition-colors pointer-events-auto"
+                className={`absolute top-3 ${notizen && briefingGross ? "right-14" : "right-3"} flex items-center gap-1 text-[10px] text-white/75 bg-black/45 backdrop-blur-md border border-white/10 rounded-full px-2 py-[3px] font-medium hover:text-white hover:bg-black/60 transition-colors pointer-events-auto`}
               >
                 <ExternalLink size={9.5} />
                 {platformLabel}
@@ -241,7 +253,11 @@ export function ReelDetailModal({
           </div>
 
           {/* info panel */}
-          <div className="w-[360px] shrink-0 h-[min(85vh,720px)] overflow-y-auto flex flex-col">
+          <div
+            className={`w-[360px] shrink-0 h-[min(85vh,720px)] overflow-y-auto flex-col ${
+              notizen && briefingGross ? "hidden max-[1279px]:flex" : "flex"
+            }`}
+          >
             <div className="px-5 pt-5 pb-4 border-b border-white/[0.07]">
               <div className="flex items-center gap-2">
                 <span className="text-[14px] font-semibold tracking-[-0.1px] text-neutral-50 truncate">

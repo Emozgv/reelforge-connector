@@ -558,7 +558,8 @@
    Kopfzeile laeuft ueber Reel + Leiste (345 + 12 + 56 = 413 px). */
 .rf-fam .raster-probe > .flex-col > .panel { padding: 16px; }
 .rf-fam .raster-probe .w-\[464px\] > .panel { width: 100%; padding: 16px; align-items: flex-start; }
-.rf-fam .raster-probe .w-\[464px\] > .panel > .max-w-\[345px\] { max-width: 413px; }
+/* Seit 04.12.2026 ist das Reel genau 9:16 und bis 364 breit; die Kopfzeile laeuft weiter ueber Reel + Leiste (+12 +56). */
+.rf-fam .raster-probe .w-\[464px\] > .panel > .max-w-\[345px\] { max-width: calc(min(364px, min(83vh, 720px) * 0.5625) + 68px); }
 /* Probe: die feine Linie ueber "Current Reel" im selben Grau wie das Raster,
    sonst stehen in einer Spalte zwei verschiedene Linien uebereinander. */
 .rf-fam .raster-probe .border-t.border-white\/\[0\.05\] { border-top-color: var(--line); }

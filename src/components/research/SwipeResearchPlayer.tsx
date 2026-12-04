@@ -804,7 +804,7 @@ export function SwipeResearchPlayer({
           else if (delta < -SWIPE_THRESHOLD) goPrev();
           touchStartY.current = null;
         }}
-        className="relative w-[345px] h-[min(76vh,670px)] rounded-2xl overflow-hidden border border-white/[0.08]"
+        className="relative w-[min(364px,calc(min(83vh,720px)*0.5625))] aspect-[9/16] rounded-2xl overflow-hidden border border-white/[0.08]"
       >
         {liveAnsicht && sitzung ? (
           // V2: was hier laeuft, ist Instagram selbst. Die Bedienelemente

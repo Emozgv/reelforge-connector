@@ -41,12 +41,22 @@ export function AssignCreatorPopover({
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
 
   useLayoutEffect(() => {
-    const rect = anchorRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    // Right-align to the button like before, just clamped to stay on-screen
-    // now that clipping isn't doing that for us implicitly.
-    const left = Math.min(Math.max(8, rect.right - POPOVER_WIDTH), window.innerWidth - POPOVER_WIDTH - 8);
-    setPosition({ top: rect.bottom + 4, left });
+    function ausrichten() {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      // Right-align to the button like before, just clamped to stay on-screen
+      // now that clipping isn't doing that for us implicitly.
+      const left = Math.min(Math.max(8, rect.right - POPOVER_WIDTH), window.innerWidth - POPOVER_WIDTH - 8);
+      setPosition({ top: rect.bottom + 4, left });
+    }
+    ausrichten();
+    // Beim Scrollen dem Knopf nachlaufen statt stehen zu bleiben (04.12.2026).
+    window.addEventListener("scroll", ausrichten, true);
+    window.addEventListener("resize", ausrichten);
+    return () => {
+      window.removeEventListener("scroll", ausrichten, true);
+      window.removeEventListener("resize", ausrichten);
+    };
   }, [anchorRef]);
 
   const otherCreators = creators.filter((c) => c.id !== currentCreatorId);

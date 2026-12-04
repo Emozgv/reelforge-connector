@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Loader2, Heart, ChevronDown, Check, AlertTriangle, Smile, NotebookPen, Bold, Italic, Underline, List, ListOrdered, CheckSquare, Quote, Minus } from "lucide-react";
+import { MessageCircle, Loader2, Heart, ChevronDown, Check, AlertTriangle, Smile, NotebookPen, Bold, Italic, Underline, List, ListOrdered, CheckSquare, Quote, Minus, Maximize2, Minimize2 } from "lucide-react";
 import type { ReelVideo } from "../../types";
 import type { LiveComment, KommentarSortierung } from "../../state/useLiveResearchSession";
 import { supabase } from "../../lib/supabase";
@@ -237,6 +237,8 @@ export function ReelNotiz({
   reelId,
   frueherSchluessel,
   workspaceId,
+  gross = false,
+  onGross,
 }: {
   /** Woran die Notiz haengt -- siehe reelSchluessel: das Reel, nicht die
    *  Stelle, an der es gerade steht. */
@@ -247,6 +249,10 @@ export function ReelNotiz({
    *  von selbst auf die neue Kennung. */
   frueherSchluessel?: string | null;
   workspaceId?: string;
+  /** Grosse Schreibansicht fuer lange Briefings (nur im Reel-Player der
+   *  Collections). Ohne onGross gibt es den Knopf nicht. */
+  gross?: boolean;
+  onGross?: () => void;
 }) {
   const feldRef = useRef<HTMLDivElement>(null);
   const [geladen, setGeladen] = useState(false);
@@ -361,6 +367,17 @@ export function ReelNotiz({
             <span className="text-[11px] text-neutral-400">
               {stand === "speichert" ? "Saving…" : stand === "fehler" ? "Not saved" : "Autosaved"}
             </span>
+            {onGross && (
+              <button
+                type="button"
+                onClick={onGross}
+                title={gross ? "Smaller" : "Expand briefing"}
+                aria-label={gross ? "Make briefing smaller" : "Expand briefing"}
+                className="ml-1.5 w-7 h-7 rounded-[7px] flex items-center justify-center text-neutral-400 hover:text-[#f5f5f5] hover:bg-white/[0.06] transition-colors duration-150"
+              >
+                {gross ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              </button>
+            )}
           </span>
         </div>
 
@@ -415,7 +432,7 @@ export function ReelNotiz({
         </div>
 
         {/* Die Schreibflaeche. */}
-        <div className="flex-1 min-h-0 mx-3 mb-3 rounded-[10px] border border-white/[0.06] bg-[#0a0a0c] overflow-y-auto">
+        <div className="rf-notiz-scroll flex-1 min-h-0 mx-3 mb-3 rounded-[10px] border border-white/[0.06] bg-[#0a0a0c] overflow-y-auto">
           {start !== null && (
             <div
               key={reelId}
@@ -426,7 +443,7 @@ export function ReelNotiz({
               onInput={sichern}
               onBlur={sichern}
               dangerouslySetInnerHTML={{ __html: start }}
-              className="rf-notiz min-h-full px-3.5 py-2.5 text-[12px] leading-[1.5] text-neutral-200 outline-none"
+              className={`rf-notiz min-h-full text-neutral-200 outline-none ${gross ? "px-6 py-5 text-[13.5px] leading-[1.65]" : "px-3.5 py-2.5 text-[12px] leading-[1.5]"}`}
             />
           )}
         </div>
