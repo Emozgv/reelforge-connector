@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 const RAIL_GRADIENTS = [
   "linear-gradient(160deg,#3a3140,#221d29)",
@@ -15,7 +15,8 @@ const RAIL_GRADIENTS = [
 // Mirrored into our own Storage (hero-rail-images bucket) instead of
 // linking provider CDN URLs directly, since those expire (TikTok in hours,
 // Instagram in a couple of days) — these public Storage URLs don't.
-const RAIL_IMAGES = [
+// Auch von den Karten im leeren Hub genutzt (03.12.2026).
+export const RAIL_IMAGES = [
   "https://vbnilccvnygeedkdfbvd.supabase.co/storage/v1/object/public/hero-rail-images/rail-0.jpg",
   "https://vbnilccvnygeedkdfbvd.supabase.co/storage/v1/object/public/hero-rail-images/rail-1.jpg",
   "https://vbnilccvnygeedkdfbvd.supabase.co/storage/v1/object/public/hero-rail-images/rail-2.jpg",
@@ -80,49 +81,85 @@ const RAIL_IMAGES = [
   "https://vbnilccvnygeedkdfbvd.supabase.co/storage/v1/object/public/hero-rail-images/rail-62.jpg",
 ];
 
+// Bahnen ohne Ruckeln (03.12.2026). Vorher gab es drei Stoerungen:
+//  1. Die zweite Haelfte jeder Bahn zeigte ANDERE Bilder als die erste --
+//     beim Zuruecksetzen der Schleife sprangen die Bilder sichtbar um.
+//  2. Der Abstand zwischen den Kacheln liess die Schleife um einen halben
+//     Abstand springen.
+//  3. Beim Wechsel zurueck in den Hub fing jede Bahn wieder von vorne an,
+//     weil ein ausgeblendeter Reiter seine CSS-Animation verliert.
+// Jetzt: jede Bahn wiederholt exakt dieselbe zufaellige Bildfolge, jede
+// Kachel traegt ihren Abstand selbst, und die Bewegung laeuft ueber die
+// Animationsschnittstelle des Browsers -- die laeuft auch weiter, waehrend
+// der Hub ausgeblendet ist, also geht es beim Zurueckkommen nahtlos weiter.
+const KACHELN_JE_BAHN = 9;
+
+function mischen<T>(liste: T[]): T[] {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function Column({
-  offset,
-  imageOffset,
+  bilder,
+  verlaeufe,
   duration,
   reverse,
 }: {
-  offset: number;
-  imageOffset: number;
+  bilder: string[];
+  verlaeufe: string[];
   duration: number;
   reverse?: boolean;
 }) {
-  const tiles = [...RAIL_GRADIENTS.slice(offset), ...RAIL_GRADIENTS.slice(0, offset)];
-  const loop = [...tiles, ...tiles];
+  const spurRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const spur = spurRef.current;
+    if (!spur || typeof spur.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const lauf = spur.animate(
+      [{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-50%,0)" }],
+      { duration: duration * 1000, iterations: Infinity, easing: "linear", direction: reverse ? "reverse" : "normal" }
+    );
+    // Zufaelliger Einstieg, damit nicht alle Bahnen gleich beginnen.
+    lauf.currentTime = Math.random() * duration * 1000;
+    // Im Hintergrund-Tab anhalten, beim Zurueckkommen an derselben Stelle weiter.
+    const sichtbarkeit = () => (document.hidden ? lauf.pause() : lauf.play());
+    document.addEventListener("visibilitychange", sichtbarkeit);
+    return () => {
+      document.removeEventListener("visibilitychange", sichtbarkeit);
+      lauf.cancel();
+    };
+  }, [duration, reverse]);
+
+  // Zweimal exakt dieselbe Folge -- dann ist -50% genau eine Folge, ohne Sprung.
+  const folge = [...bilder, ...bilder];
 
   return (
     <div className="relative w-11 h-full overflow-hidden">
-      <div
-        className="rail-track absolute inset-x-0 top-0 flex flex-col gap-3"
-        style={{
-          animation: `rail-scroll ${duration}s linear infinite`,
-          animationDirection: reverse ? "reverse" : "normal",
-        }}
-      >
-        {loop.map((g, i) => {
-          const src = RAIL_IMAGES[(imageOffset + i) % RAIL_IMAGES.length];
-          return (
+      <div ref={spurRef} className="absolute inset-x-0 top-0 flex flex-col will-change-transform">
+        {folge.map((src, i) => (
+          <div key={i} className="pb-3 shrink-0">
             <div
-              key={i}
-              className="w-11 aspect-[9/16] rounded-lg border border-white/[0.06] shrink-0 overflow-hidden"
-              style={{ background: g }}
+              className="w-11 aspect-[9/16] rounded-lg border border-white/[0.06] overflow-hidden"
+              style={{ background: verlaeufe[i % verlaeufe.length] }}
             >
               <img
                 src={src}
                 alt=""
-                loading="lazy"
+                decoding="async"
+                draggable={false}
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
                 }}
               />
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -140,15 +177,16 @@ export function HeroReelRails() {
     maskImage: "radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 85%)",
   };
 
-  // A fresh random starting point each time the Hub mounts — the six
-  // columns' relative offsets from each other stay the same (so they still
-  // don't all show the same image at once), but which images/gradients that
-  // whole group starts on shifts every visit instead of always opening on
-  // the same fixed frame.
-  const spin = useMemo(() => Math.floor(Math.random() * RAIL_IMAGES.length), []);
-  const gradSpin = useMemo(() => Math.floor(Math.random() * RAIL_GRADIENTS.length), []);
-  const img = (n: number) => (n + spin) % RAIL_IMAGES.length;
-  const grad = (n: number) => (n + gradSpin) % RAIL_GRADIENTS.length;
+  // Einmal je Hub-Besuch zufaellig gemischt und auf die sechs Bahnen
+  // verteilt -- keine Bahn zeigt ein Bild doppelt, keine zwei Bahnen dasselbe.
+  const bahnen = useMemo(() => {
+    const alle = mischen(RAIL_IMAGES);
+    const verlaeufe = mischen(RAIL_GRADIENTS);
+    return Array.from({ length: 6 }, (_, b) => ({
+      bilder: Array.from({ length: KACHELN_JE_BAHN }, (_, k) => alle[(b * KACHELN_JE_BAHN + k) % alle.length]),
+      verlaeufe: [...verlaeufe.slice(b % verlaeufe.length), ...verlaeufe.slice(0, b % verlaeufe.length)],
+    }));
+  }, []);
 
   return (
     <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
@@ -156,10 +194,10 @@ export function HeroReelRails() {
         className="absolute left-2 xl:left-6 2xl:left-10 top-0 bottom-0 flex items-center gap-3 xl:gap-4 opacity-[0.55]"
         style={maskStyle}
       >
-        <Column offset={grad(0)} imageOffset={img(0)} duration={36} />
-        <Column offset={grad(2)} imageOffset={img(21)} duration={44} reverse />
+        <Column {...bahnen[0]} duration={36} />
+        <Column {...bahnen[1]} duration={44} reverse />
         <div className="hidden 2xl:block">
-          <Column offset={grad(3)} imageOffset={img(41)} duration={38} />
+          <Column {...bahnen[2]} duration={38} />
         </div>
       </div>
       <div
@@ -167,10 +205,10 @@ export function HeroReelRails() {
         style={maskStyle}
       >
         <div className="hidden 2xl:block">
-          <Column offset={grad(5)} imageOffset={img(52)} duration={42} reverse />
+          <Column {...bahnen[3]} duration={42} reverse />
         </div>
-        <Column offset={grad(4)} imageOffset={img(31)} duration={40} reverse />
-        <Column offset={grad(1)} imageOffset={img(10)} duration={32} />
+        <Column {...bahnen[4]} duration={40} reverse />
+        <Column {...bahnen[5]} duration={32} />
       </div>
     </div>
   );

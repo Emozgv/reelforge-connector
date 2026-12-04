@@ -117,7 +117,7 @@ export function VideoGrid({
       <SearchingPanel
         spacious={spacious}
         headline={loadingLabel}
-        hint="Good research can take a few seconds — hang tight."
+        hint="Good research can take a few seconds. Hang tight."
         onCancel={onCancelLoading}
       />
     );

@@ -176,7 +176,7 @@ function Kommentar({ c, klein = false }: { c: LiveComment; klein?: boolean }) {
 // Editor formatierten Text traegt: die Ueberschrift in Gold, die
 // Beschriftungen als eigene Zeilen, dazwischen Platz zum Schreiben.
 const NOTIZ_VORLAGE = [
-  '<p class="rf-notiz-titel">REEL NOTE</p>',
+  '<p class="rf-notiz-titel">BRIEFING</p>',
   '<p class="rf-notiz-feld">Research focus:</p><p data-hinweis="e.g. hook style, editing pattern, audience, topic…"></p>',
   '<p class="rf-notiz-feld">Pattern:</p><p><br></p>',
   '<p class="rf-notiz-feld">Why it works:</p><p><br></p>',
@@ -348,7 +348,7 @@ export function ReelNotiz({
             <span className="w-[22px] h-[22px] rounded-[6px] border border-[#D39448]/35 flex items-center justify-center shrink-0">
               <NotebookPen size={12} className="text-[#D39448]" />
             </span>
-            <span className="text-[13.5px] font-semibold tracking-[-0.1px] text-[#f5f5f5]">Reel note</span>
+            <span className="text-[13.5px] font-semibold tracking-[-0.1px] text-[#f5f5f5]">Briefing</span>
           </span>
           <span className="flex items-center gap-1.5 shrink-0">
             <span
@@ -733,13 +733,14 @@ export function CommentsPanel({
           type="button"
           onClick={() => setReiter("notizen")}
           className={
-            "flex-1 flex items-center justify-center gap-2 h-11 text-[12.5px] font-medium " +
+            "flex-1 flex items-center justify-center gap-1.5 h-11 text-[12.5px] font-medium " +
             (reiter === "notizen"
               ? "text-[#D39448] border-b-2 border-[#D39448]"
               : "text-neutral-300")
           }
         >
-          Notes
+          <NotebookPen size={13} />
+          Briefing
         </button>
       </div>
 

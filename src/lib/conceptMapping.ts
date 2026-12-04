@@ -46,6 +46,8 @@ interface ConceptAiMetadata {
   likes?: number | null;
   comments?: number | null;
   likesVerborgen?: boolean;
+  // Geplanter Tag im Kalender (03.12.2026), "YYYY-MM-DD".
+  plannedOn?: string;
 }
 
 function formatViews(raw: number): string {
@@ -108,6 +110,8 @@ export function conceptFromRow(row: ConceptRow): CollectionConcept {
     creatorId: row.creator_id ?? undefined,
     finishedVideoUrl: row.finished_video_url ?? undefined,
     sourceLabel: row.source_label ?? undefined,
+    savedAt: row.created_at ?? undefined,
+    plannedOn: typeof meta.plannedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.plannedOn) ? meta.plannedOn : undefined,
   };
 }
 

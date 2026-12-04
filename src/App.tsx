@@ -284,6 +284,7 @@ function App() {
                 workspaceId={workspace?.id}
                 creators={creatorsStore.creators}
                 onReorderCreators={(ids: string[]) => creatorsStore.reihenfolgeSetzen(ids, "collections")}
+                onReorderCollections={(creatorId: string, keys: string[]) => creatorsStore.collectionReihenfolgeSetzen(creatorId, keys)}
                 collectionsStore={collectionsStore}
                 openCollectionId={openCollectionId}
                 onOpenCollectionIdChange={setOpenCollectionId}

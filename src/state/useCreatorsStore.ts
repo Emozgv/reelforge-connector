@@ -229,10 +229,25 @@ export function useCreatorsStore(workspaceId: string | undefined) {
     }
   }
 
+  // Die gezogene Reihenfolge der Collections einer Creatorin festschreiben.
+  // Gespeichert beim Creator, nicht an den Collections: an den Collections
+  // setzt jede Aenderung "zuletzt bearbeitet" neu, und nach einem Zug
+  // stuende dann ueberall "Edited just now". Anzeige springt sofort um.
+  async function collectionReihenfolgeSetzen(creatorId: string, ids: string[]) {
+    setCreators((bisher) => bisher.map((c) => (c.id === creatorId ? { ...c, collectionOrder: ids } : c)));
+    const { error: err } = await supabase
+      .schema("client_os")
+      .from("creators")
+      .update({ collection_order: ids })
+      .eq("id", creatorId);
+    if (err) setSaveError(err.message);
+  }
+
   return {
     creators,
     loading,
     reihenfolgeSetzen,
+    collectionReihenfolgeSetzen,
     error,
     saveError,
     updateTraits,

@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
   ChevronDown,
+  CalendarDays,
   CircleCheck,
-  CircleHelp,
   Clapperboard,
+  CircleHelp,
   ClockAlert,
   FolderOpen,
   FolderPlus,
@@ -14,21 +14,24 @@ import {
   MessageCircleQuestion,
   PackageCheck,
   Pencil,
+  Play,
   Plus,
   Radar,
   RefreshCw,
   Send,
   Sun,
   TriangleAlert,
+  X,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { useActivityFeed, type ActivityFeedItem } from "../../state/useActivityFeed";
 import type { ActivityEventType } from "../../lib/activityMapping";
-import { useCreatorBillingSummaries, type CreatorBillingSummary } from "../../state/useCreatorBillingSummaries";
+import { useCreatorBillingSummaries } from "../../state/useCreatorBillingSummaries";
 import { collectionBaseName, groupCollectionsByFamily } from "../../lib/collectionNaming";
-import type { Collection, Creator, Submission } from "../../types";
+import type { Collection, CollectionConcept, Creator, Submission } from "../../types";
 import { Benachrichtigungen } from "../shared/Benachrichtigungen";
+import { formatCompactNumber } from "../../lib/formatCount";
 import "./entwurf18.css";
 
 // =====================================================================
@@ -78,7 +81,8 @@ const STAGE_SUB: Record<Stage, string> = {
 
 // Reihenfolge der Gruppen in der Liste: was laeuft, steht oben.
 const LEDGER_ORDER: Stage[] = ["In Production", "In Review", "Saved", "Delivered", "Cancelled"];
-const ROWS_PER_GROUP = 6;
+// Ab so vielen Konzepten kann eine Collection an ReelForge gehen (wie in der Collection selbst).
+const MIN_SEND_COUNT = 10;
 
 const ZEITRAEUME = [
   { tage: 7, label: "Last 7 days" },
@@ -121,6 +125,17 @@ function wann(t: number | null): string {
 
 const MONATSNAMEN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** Kurz wie bei Instagram: "today", "3d", "14w" -- fuer schmale Karten. */
+function wannKurz(t: number | null): string {
+  if (t == null) return "";
+  const tage = Math.round((tagesBeginn(Date.now()) - tagesBeginn(t)) / TAG_MS);
+  if (tage <= 0) return "today";
+  if (tage < 7) return `${tage}d`;
+  const wochen = Math.floor(tage / 7);
+  if (wochen < 27) return `${wochen}w`;
+  return datumKurz(t);
+}
+
 function datumKurz(t: number): string {
   const d = new Date(t);
   return `${d.getDate()} ${MONATSNAMEN[d.getMonth()]}`;
@@ -139,10 +154,6 @@ function greeting(): string {
 
 function plural(n: number, wort: string): string {
   return `${n} ${wort}${n === 1 ? "" : "s"}`;
-}
-
-function batches(n: number): string {
-  return `${n} ${n === 1 ? "batch" : "batches"}`;
 }
 
 function initialen(name: string): string {
@@ -227,16 +238,6 @@ function Avatar({ creator, className }: { creator?: Creator; className: string }
   );
 }
 
-function Daumen({ c, klasse = "thumb" }: { c: Collection; klasse?: string }) {
-  const bild = c.concepts.find((k) => k.status !== "Rejected")?.video.thumbnailUrl ?? c.concepts[0]?.video.thumbnailUrl;
-  if (bild) return <img className={klasse} src={bild} alt="" />;
-  return (
-    <span className={klasse}>
-      <ImageIcon />
-    </span>
-  );
-}
-
 export function DashboardPage({
   userName,
   workspaceId,
@@ -251,7 +252,6 @@ export function DashboardPage({
   onOpenCreator,
   onOpenProduction,
   onOpenLibrary,
-  onOpenBilling,
   onOpenSettings,
   onApprove,
   collectionsError,
@@ -312,16 +312,18 @@ export function DashboardPage({
     return { rfLaufend, sydLaufend, achtung, geliefert, gespeichert };
   }, [collections]);
 
+  // Die drei Produktionszahlen (zurueck auf Emres Wunsch, 04.12.2026).
   const inProduktion = z.rfLaufend.length + z.sydLaufend.length;
   const produktionFuss =
     inProduktion === 0
-      ? "0 moving forward"
+      ? "Nothing in production right now"
       : [
-          z.rfLaufend.length > 0 ? `${batches(z.rfLaufend.length)} at ReelForge` : null,
-          z.sydLaufend.length > 0 ? `${batches(z.sydLaufend.length)} at Sydney` : null,
+          z.rfLaufend.length > 0 ? `${z.rfLaufend.length} at ReelForge` : null,
+          z.sydLaufend.length > 0 ? `${z.sydLaufend.length} at Sydney` : null,
         ]
           .filter(Boolean)
           .join(" · ");
+
 
   // ---- Stufen und Liste ----
   const pipeline = useMemo(() => {
@@ -370,52 +372,256 @@ export function DashboardPage({
       .flatMap((c) => c.submissions.filter((s) => s.status === "Finished" && !s.approvedAt).map((s) => ({ c, s })))
       .sort((a, b) => (zeitVon(b.s.sentAt) ?? 0) - (zeitVon(a.s.sentAt) ?? 0))
       .slice(0, 3);
+    // Quick Saves mit Inhalt: Reels, die noch in keine richtige Collection
+    // einsortiert sind. Das ist ein echter naechster Schritt.
+    const quick = offen
+      .filter((c) => c.name === "Quick Saves" && c.concepts.length > 0)
+      .sort((a, b) => (zeitVon(b.updatedAt) ?? 0) - (zeitVon(a.updatedAt) ?? 0))
+      .slice(0, 2);
+    // Entwuerfe: Collections, die noch nicht gesendet sind -- auch leere,
+    // denn auch die warten darauf, gefuellt zu werden.
     const entwuerfe = offen
-      .filter((c) => c.name !== "Quick Saves" && c.concepts.length > 0 && collectionStage(c) === "Saved")
+      .filter((c) => c.name !== "Quick Saves" && collectionStage(c) === "Saved")
       .sort((a, b) => (zeitVon(b.updatedAt) ?? 0) - (zeitVon(a.updatedAt) ?? 0))
       .slice(0, 3);
-    return { fragen, freigeben, entwuerfe };
+    // Diese Woche geplant (Kalender im Timeline-Reiter).
+    const heute = tagesBeginn(Date.now());
+    const bis = heute + 7 * TAG_MS;
+    const schonDa = new Set<string>();
+    const geplant = offen
+      .flatMap((c) =>
+        c.concepts
+          .filter((k) => k.plannedOn && k.status !== "Rejected")
+          .map((k) => ({ k, c, t: new Date(`${k.plannedOn}T00:00:00`).getTime() }))
+      )
+      .filter((x) => !Number.isNaN(x.t) && x.t >= heute && x.t < bis)
+      .filter((x) => {
+        const schluessel = `${x.k.video.id}|${x.t}`;
+        if (schonDa.has(schluessel)) return false;
+        schonDa.add(schluessel);
+        return true;
+      })
+      .sort((a, b) => a.t - b.t)
+      .slice(0, 7);
+    return { fragen, freigeben, quick, entwuerfe, geplant };
   }, [collections, bestand, offen]);
-  const nichtsWartet = warten.fragen.length + warten.freigeben.length + warten.entwuerfe.length === 0;
-
-  // ---- Recent Concepts ----
-  const letzteKonzepte = useMemo(
-    () =>
-      [...collections]
-        .sort((a, b) => (zeitVon(b.updatedAt) ?? 0) - (zeitVon(a.updatedAt) ?? 0))
-        .flatMap((c) => c.concepts.map((k) => ({ konzept: k, sammlung: c })))
-        .slice(0, 4),
-    [collections]
-  );
-
-  // ---- Creators im laufenden Abrechnungszeitraum ----
-  const creatorZeilen = useMemo(() => {
-    const mitPlan: { creator: Creator; b: CreatorBillingSummary; gesendet: number; geliefert: number; syd: number }[] = [];
-    const ohnePlan: Creator[] = [];
-    const sortiert = [...creators].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    for (const creator of sortiert) {
-      const b = billing.summaries.get(creator.id);
-      if (!b || !b.hasPlan || b.status === "cancelled") {
-        ohnePlan.push(creator);
+  // ---- Up next fuer den Inhaber (Leitfaden 04.12.2026, Richtung B "Agenda") ----
+  // Eine Liste nach Dringlichkeit. Jede Zeile: Gesicht der Creatorin, Titel,
+  // ein Satz zum Zustand und rechts der Termin bzw. was zu tun ist. Keine
+  // Knoepfe ausser "Approve" (das gibt tatsaechlich frei). Zu spaet = die
+  // ganze Zeile leicht rot. Auf dem Dashboard hoechstens fuenf, der Rest im
+  // Fenster "View all", dort nach Gruppen.
+  type Schritt = {
+    key: string;
+    art: "frage" | "freigabe" | "ueber" | "kommt" | "liegt" | "sortieren" | "entwurf";
+    c: Collection;
+    s?: Submission;
+    titel: string;
+    unter: string;
+    rechts: string;
+  };
+  const schritte = useMemo(() => {
+    const liste: Schritt[] = [];
+    const tagKurz = (t: number) => {
+      const tage = Math.round((tagesBeginn(t) - tagesBeginn(Date.now())) / TAG_MS);
+      if (tage === 0) return "Today";
+      if (tage === 1) return "Tomorrow";
+      if (tage > 1 && tage < 7) return new Date(t).toLocaleDateString("en-GB", { weekday: "short" });
+      return datumKurz(t);
+    };
+    for (const { c, s } of warten.fragen) {
+      liste.push({ key: `f-${s.id}`, art: "frage", c, s, titel: c.name, unter: "Question from production", rechts: "Answer" });
+    }
+    for (const { c, s } of warten.freigeben) {
+      liste.push({ key: `a-${s.id}`, art: "freigabe", c, s, titel: `${c.name} · Batch #${s.index}`, unter: `${plural(s.conceptIds.length, "reel")} delivered`, rechts: "Approve" });
+    }
+    // Unterwegs: an ReelForge oder Sydney gesendet und noch nicht geliefert.
+    const unterwegs = offen
+      .map((c) => ({ c, stufe: collectionStage(c) }))
+      .filter(({ stufe }) => stufe === "In Review" || stufe === "In Production")
+      .map(({ c, stufe }) => {
+        const rf = [...c.submissions].filter(RF_LAUFEND).sort((a, b) => (zeitVon(b.sentAt) ?? 0) - (zeitVon(a.sentAt) ?? 0))[0];
+        const frist = c.deadline ? new Date(`${c.deadline}T00:00:00`).getTime() : null;
+        return { c, stufe, rf, frist: frist != null && !Number.isNaN(frist) ? frist : null, ueber: haengt(c, stufe), gesendet: letzteUebergabe(c) };
+      })
+      .sort((a, b) => (a.frist ?? Infinity) - (b.frist ?? Infinity));
+    for (const u of unterwegs) {
+      const wo = u.gesendet?.syd ? "Sydney" : "ReelForge";
+      if (u.ueber != null) {
+        liste.push({ key: `u-${u.c.id}`, art: "ueber", c: u.c, titel: u.c.name, unter: `Late at ${wo}`, rechts: `${u.ueber}d late` });
         continue;
       }
-      const von = zeitVon(b.periodStart) ?? 0;
-      const bis = zeitVon(b.periodEnd) ?? Infinity;
-      const imZeitraum = (t: number | null) => t != null && t >= von && t < bis;
-      const eigene = bestand.filter((c) => c.creatorId === creator.id);
-      const rf = eigene.flatMap((c) => c.submissions).filter((s) => imZeitraum(zeitVon(s.sentAt)));
-      const syd = eigene.flatMap((c) => c.sydSubmissions ?? []).filter((s) => imZeitraum(zeitVon(s.sentAt)));
-      mitPlan.push({
-        creator,
-        b,
-        gesendet: rf.filter((s) => s.status !== "Cancelled").length,
-        geliefert: rf.filter((s) => s.status === "Finished").length,
-        syd: syd.filter((s) => s.status !== "Cancelled").length,
+      liste.push({
+        key: `u-${u.c.id}`,
+        art: "kommt",
+        c: u.c,
+        titel: u.c.name,
+        unter: u.stufe === "In Production" ? `In production at ${wo}` : `Sent to ${wo}`,
+        rechts: u.frist != null ? tagKurz(u.frist) : u.rf?.eta ? u.rf.eta : wannKurz(u.gesendet?.t ?? null),
       });
     }
-    return { mitPlan, ohnePlan };
-  }, [creators, billing.summaries, bestand]);
+    // Liegen geblieben: Entwuerfe mit Inhalt, seit einer Woche nicht angefasst.
+    const jetzt = Date.now();
+    const entwuerfe = offen
+      .filter((c) => c.name !== "Quick Saves" && collectionStage(c) === "Saved")
+      .map((c) => ({ c, t: zeitVon(c.updatedAt) ?? jetzt }))
+      .sort((a, b) => b.t - a.t);
+    const liegt = entwuerfe.filter(({ c, t }) => c.concepts.length > 0 && jetzt - t >= 7 * TAG_MS);
+    for (const { c, t } of liegt) {
+      liste.push({ key: `l-${c.id}`, art: "liegt", c, titel: c.name, unter: "No progress lately", rechts: `${Math.floor((jetzt - t) / TAG_MS)}d idle` });
+    }
+    for (const c of warten.quick) {
+      liste.push({ key: `q-${c.id}`, art: "sortieren", c, titel: plural(c.concepts.length, "quick save"), unter: "Not in a collection yet", rechts: "Sort" });
+    }
+    for (const { c } of entwuerfe.filter((e) => !liegt.includes(e))) {
+      const n = c.concepts.filter((k) => k.status !== "Rejected").length;
+      liste.push({
+        key: `e-${c.id}`,
+        art: "entwurf",
+        c,
+        titel: c.name,
+        unter: n === 0 ? "Empty, add the first concepts" : n >= MIN_SEND_COUNT ? "Ready to send" : `${plural(n, "concept")} so far`,
+        rechts: n >= MIN_SEND_COUNT ? "Send" : `${n}/${MIN_SEND_COUNT}`,
+      });
+    }
+    const rang: Record<Schritt["art"], number> = { ueber: 0, frage: 1, freigabe: 2, kommt: 3, liegt: 4, sortieren: 5, entwurf: 6 };
+    return liste.sort((a, b) => rang[a.art] - rang[b.art]);
+  }, [warten, offen]);
+  const SCHRITTE_SICHTBAR = 5;
+  const nichtsWartet = schritte.length === 0 && warten.geplant.length === 0;
+  const [alleSchritteOffen, setAlleSchritteOffen] = useState(false);
+  useEffect(() => {
+    if (!alleSchritteOffen) return;
+    const taste = (e: KeyboardEvent) => e.key === "Escape" && setAlleSchritteOffen(false);
+    document.addEventListener("keydown", taste);
+    return () => document.removeEventListener("keydown", taste);
+  }, [alleSchritteOffen]);
+  const SCHRITT_GRUPPEN: { titel: string; arten: Schritt["art"][] }[] = [
+    { titel: "Needs you", arten: ["ueber", "frage", "freigabe"] },
+    { titel: "In motion", arten: ["kommt"] },
+    { titel: "To build", arten: ["liegt", "sortieren", "entwurf"] },
+  ];
 
+  /** Eine Zeile im Stil "Agenda" -- auf dem Dashboard und im Fenster gleich. */
+  function schrittZeile(sch: Schritt) {
+    const creator = creatorById.get(sch.c.creatorId);
+    const inhalt = (
+      <>
+        <Avatar creator={creator} className="ag-av" />
+        <span className="ag-text">
+          <b>{sch.titel}</b>
+          <small>
+            {creator?.name && <span className="ag-wer">{creator.name.split(" ")[0]} · </span>}
+            {sch.unter}
+          </small>
+        </span>
+      </>
+    );
+    if (sch.art === "freigabe" && sch.s) {
+      const s = sch.s;
+      return (
+        <div key={sch.key} className="ag freigabe">
+          <button type="button" className="ag-haupt" onClick={() => (onOpenLibrary ? onOpenLibrary() : onOpenCollection(sch.c.id))}>
+            {inhalt}
+          </button>
+          {onApprove ? (
+            <button
+              type="button"
+              className="ag-rechts ag-tun"
+              disabled={freigabeLaeuft === s.id}
+              onClick={async () => {
+                if (freigabeLaeuft) return;
+                setFreigabeFehler(null);
+                setFreigabeLaeuft(s.id);
+                const ok = await onApprove(sch.c.id, s.id);
+                setFreigabeLaeuft(null);
+                if (!ok) setFreigabeFehler("Couldn't approve that. Please try again.");
+              }}
+            >
+              {freigabeLaeuft === s.id ? "Approving…" : "Approve"}
+            </button>
+          ) : (
+            <span className="ag-rechts">Review</span>
+          )}
+        </div>
+      );
+    }
+    return (
+      <button
+        key={sch.key}
+        type="button"
+        className={`ag ${sch.art}`}
+        onClick={() => {
+          setAlleSchritteOffen(false);
+          onOpenCollection(sch.c.id);
+        }}
+      >
+        <span className="ag-haupt">{inhalt}</span>
+        <span className="ag-rechts">{sch.rechts}</span>
+      </button>
+    );
+  }
+
+
+  // ---- Recent Concepts ----
+  // Die zuletzt gespeicherten Reels, nach dem Speicher-Zeitpunkt des Reels
+  // selbst -- vorher nach der Collection, dann stand bei allen dieselbe Zeit.
+  const letzteKonzepte = useMemo(
+    () =>
+      offen
+        .flatMap((c) =>
+          c.concepts
+            .filter((k) => k.status !== "Rejected")
+            .map((k) => ({ konzept: k, sammlung: c, t: zeitVon(k.savedAt) ?? zeitVon(c.updatedAt) ?? 0 }))
+        )
+        .sort((a, b) => b.t - a.t)
+        .slice(0, 6),
+    [offen]
+  );
+
+  // ---- Creator-Karten (oben) ----
+  // Jede Creatorin mit ihren neuesten Reels, ihrer naechsten Collection und
+  // ihrem Paket. Ersetzt die Kennzahlen-Leiste und die Creators-Spalte:
+  // dieselben echten Angaben, aber dort, wo sie hingehoeren.
+  const creatorKarten = useMemo(() => {
+    const heute = tagesBeginn(Date.now());
+    const sortiert = [...creators].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const karten = sortiert.map((creator) => {
+      const eigene = offen
+        .filter((c) => c.creatorId === creator.id)
+        .sort((a, b) => (zeitVon(b.updatedAt) ?? 0) - (zeitVon(a.updatedAt) ?? 0));
+      const gesehen = new Set<string>();
+      const konzepte: CollectionConcept[] = [];
+      for (const c of eigene) {
+        for (const k of c.concepts) {
+          if (k.status === "Rejected" || gesehen.has(k.video.id)) continue;
+          gesehen.add(k.video.id);
+          konzepte.push(k);
+        }
+      }
+      const sammlungen = eigene.filter((c) => !(c.name === "Quick Saves" && c.concepts.length === 0)).length;
+      const naechste = eigene.find((c) => c.name !== "Quick Saves" && collectionStage(c) === "Saved") ?? null;
+      const laeuft = eigene.find((c) => {
+        const s = collectionStage(c);
+        return s === "In Review" || s === "In Production";
+      });
+      const geplant = konzepte.filter((k) => k.plannedOn && new Date(`${k.plannedOn}T00:00:00`).getTime() >= heute).length;
+      const b = billing.summaries.get(creator.id);
+      const plan =
+        b && b.hasPlan && b.status !== "cancelled"
+          ? {
+              label: b.planTier === "Trial" ? "Trial" : b.planLabel ?? `Plan ${b.planTier ?? ""}`.trim(),
+              benutzt: b.reelsUsed ?? 0,
+              gesamt: b.reelsTotal ?? null,
+              pausiert: b.status === "paused",
+            }
+          : null;
+      return { creator, konzepte, sammlungen, naechste, laeuft, geplant, plan };
+    });
+    // Wer gerade Reels gesammelt hat, steht vorne; sonst die gezogene Reihenfolge.
+    return karten.sort((a, b) => Number(b.konzepte.length > 0) - Number(a.konzepte.length > 0));
+  }, [creators, offen, billing.summaries]);
+  const gespeichert = useMemo(() => new Set(offen.flatMap((c) => c.concepts.map((k) => k.video.id))).size, [offen]);
   // ---- Aktivitaet ----
   const ereignisse = useMemo(() => {
     const grenze = Date.now() - tage * TAG_MS;
@@ -481,43 +687,29 @@ export function DashboardPage({
 
   const heuteText = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
-  const kpis = [
-    {
-      gruppe: "Workspace",
-      werte: [
-        { icon: Users, label: "Active Creators", wert: creators.length, fuss: `${creators.length === 1 ? "creator" : "creators"} in your workspace`, onClick: onOpenCreators },
-        {
-          icon: FolderOpen,
-          label: "Saved Concepts",
-          wert: z.gespeichert,
-          fuss:
-            z.gespeichert === 0 ? (
-              "no concepts saved yet"
-            ) : (
-              <>
-                across <b>{plural(collections.length, "collection")}</b>
-              </>
-            ),
-          title: "Counted across all collections, including older versions and archived ones",
-          onClick: onOpenCollections,
-        },
-      ],
-    },
-    {
-      gruppe: "Batches",
-      werte: [
-        { icon: Clapperboard, label: "In Production", wert: inProduktion, fuss: produktionFuss, onClick: onOpenProduction },
-        {
-          icon: TriangleAlert,
-          label: "Needs Attention",
-          wert: z.achtung.length,
-          fuss: z.achtung.length ? "waiting on your input" : "nothing waiting",
-          onClick: onOpenProduction,
-        },
-        { icon: CircleCheck, label: "Delivered", wert: z.geliefert, fuss: "finished batches", onClick: onOpenLibrary ?? onOpenProduction },
-      ],
-    },
-  ];
+  const sichtbareKarten = creatorKarten.slice(0, 5);
+  const weitereKarten = creatorKarten.length - sichtbareKarten.length;
+
+  // Alle offenen Collections fuer die Kartenliste unten, laufende zuerst.
+  const sammlungsKarten = pipeline.gruppen.flatMap((g) => g.zeilen);
+  const leereQuick = pipeline.gruppen.flatMap((g) => g.leer);
+  const SAMMLUNGEN_SICHTBAR = 8;
+  const stufenGesamt = STAGE_ORDER.reduce((n, s) => n + pipeline.zaehler[s], 0);
+
+  /** Zehn Striche bis zum Senden -- dieselbe Anzeige wie in der Collection. */
+  function bereitMeter(n: number) {
+    return (
+      <span className="meter" aria-hidden="true">
+        {Array.from({ length: MIN_SEND_COUNT }, (_, i) => (
+          <i key={i} className={i < n ? "an" : undefined} />
+        ))}
+      </span>
+    );
+  }
+
+  function bildVon(k: CollectionConcept) {
+    return k.video.thumbnailUrl ? <img src={k.video.thumbnailUrl} alt="" /> : <span style={{ background: k.video.thumbGradient ?? "var(--raise)" }} />;
+  }
 
   return (
     <div className="e18">
@@ -544,7 +736,6 @@ export function DashboardPage({
               )}
               .
             </h1>
-            <p className="lede">Turn creator insights into high-performing content, faster.</p>
           </div>
           <div className="hero-right">
             <div className="tools">
@@ -553,10 +744,10 @@ export function DashboardPage({
                 {z.achtung.length ? `${plural(z.achtung.length, "item")} need you` : "All systems operational"}
                 <ChevronDown />
               </button>
-              <button type="button" className="icon-btn" disabled title="Light mode — not available yet" aria-label="Light mode (not available yet)">
+              <button type="button" className="icon-btn" disabled title="Light mode, not available yet" aria-label="Light mode (not available yet)">
                 <Sun />
               </button>
-              <button type="button" className="icon-btn" disabled title="Help — not available yet" aria-label="Help (not available yet)">
+              <button type="button" className="icon-btn" disabled title="Help, not available yet" aria-label="Help (not available yet)">
                 <CircleHelp />
               </button>
               <Benachrichtigungen activity={activity} onOpenCollection={onOpenCollection} knopfKlasse="icon-btn relative" zeichenGroesse={16} />
@@ -565,22 +756,9 @@ export function DashboardPage({
               </button>
             </div>
             <div className="actions">
-              <div className="seg" role="group" aria-label="Time range for activity">
-                {ZEITRAEUME.map((zz) => (
-                  <button
-                    key={zz.tage}
-                    type="button"
-                    className={zz.tage === tage ? "on" : undefined}
-                    aria-pressed={zz.tage === tage}
-                    onClick={() => setTage(zz.tage)}
-                  >
-                    {zz.label}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="btn btn-dark" onClick={onOpenProduction}>
+              <button type="button" className="btn btn-dark" onClick={onOpenCollections}>
                 <FolderOpen />
-                Open Production
+                Collections
               </button>
               <button type="button" className="btn btn-gold" onClick={onOpenResearch}>
                 <Radar />
@@ -591,39 +769,156 @@ export function DashboardPage({
           </div>
         </section>
 
-        {/* ============ KENNZAHLEN ============ */}
-        <section className="sec kband appear d1">
-          {kpis.map((g) => (
-            <div key={g.gruppe} className="kgroup">
-              <div className="kgroup-head">{g.gruppe}</div>
-              <div className="krow">
-                {g.werte.map((k) => {
-                  const Icon = k.icon;
-                  return (
-                    <button key={k.label} type="button" className="kpi" onClick={k.onClick} title={"title" in k ? k.title : undefined}>
-                      <div className="kpi-label">
-                        <Icon />
-                        {k.label}
-                        <ArrowUpRight className="go" />
-                      </div>
-                      <div className={`kpi-value num${k.wert === 0 ? " zero" : ""}`}>{k.wert}</div>
-                      <div className="kpi-foot">{k.fuss}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+        {/* ============ PULS: braucht mich etwas, was laeuft, was ist fertig ============ */}
+        <section className="sec puls appear d1" aria-label="Production at a glance">
+          {[
+            z.achtung.length > 0
+              ? { k: "a", icon: TriangleAlert, label: "Needs Attention", wert: z.achtung.length, art: "alarm", fuss: `Production is waiting on you`, onClick: onOpenProduction }
+              : { k: "a", icon: CircleCheck, label: "Needs Attention", wert: 0, art: "ruhig", fuss: "All clear, nothing waiting on you", onClick: onOpenProduction },
+            { k: "p", icon: Clapperboard, label: "In Production", wert: inProduktion, art: "prod", fuss: produktionFuss, onClick: onOpenProduction },
+            {
+              k: "d",
+              icon: PackageCheck,
+              label: "Delivered",
+              wert: z.geliefert,
+              art: "fertig",
+              fuss: z.geliefert > 0 ? (warten.freigeben.length > 0 ? `${plural(warten.freigeben.length, "batch")} ready to approve`.replace("batchs", "batches") : "finished batches") : "Finished reels land here",
+              onClick: onOpenLibrary ?? onOpenProduction,
+            },
+          ].map(({ k, icon: Icon, label, wert, art, fuss, onClick }) => (
+            <button key={k} type="button" className={`puls-k ${art}`} onClick={onClick}>
+              <span className="puls-kopf">
+                <span className="puls-ic">
+                  <Icon />
+                </span>
+                {label}
+                <ArrowRight className="puls-go" />
+              </span>
+              <span className="puls-wert num">
+                {wert}
+                {art === "alarm" && <i className="puls-punkt" />}
+              </span>
+              <span className="puls-fuss">{fuss}</span>
+            </button>
           ))}
+        </section>
+
+        {/* ============ DEINE CREATOR ============ */}
+        <section className="sec crew appear d1">
+          <div className="area-head">
+            <h2>Your creators</h2>
+            <span className="sub">
+              {plural(creators.length, "creator")} · {plural(gespeichert, "concept")} saved
+            </span>
+            <button type="button" className="more right" onClick={onOpenCreators}>
+              All creators
+              <ArrowRight />
+            </button>
+          </div>
+          {creators.length === 0 ? (
+            <div className="empty">
+              <p>No creators yet. Add your first creator to start collecting reels for them.</p>
+              <button type="button" className="btn btn-dark" onClick={onOpenCreators}>
+                <Users />
+                Add a creator
+              </button>
+            </div>
+          ) : (
+            <div className="crew-row">
+              {sichtbareKarten.map(({ creator, konzepte, sammlungen, naechste, laeuft, geplant, plan }) => {
+                const foto = creator.referencePhotos?.[0] ?? creator.profileImage;
+                const blaetter = konzepte.slice(0, 3);
+                return (
+                  <button
+                    key={creator.id}
+                    type="button"
+                    className={`ck${konzepte.length === 0 ? " still" : ""}`}
+                    onClick={() => (onOpenCreator ? onOpenCreator(creator.id) : onOpenCreators())}
+                  >
+                    <span className="ck-cover" style={{ ["--ck" as string]: creator.avatarColor }}>
+                      {blaetter.length > 0 ? (
+                        blaetter.map((k) => (
+                          <span key={k.video.id} className="ck-blatt">
+                            {bildVon(k)}
+                          </span>
+                        ))
+                      ) : foto ? (
+                        <img className="ck-foto" src={foto} alt="" />
+                      ) : (
+                        <span className="ck-ini">{initialen(creator.name)}</span>
+                      )}
+                    </span>
+                    <span className="ck-body">
+                      <span className="ck-kopf">
+                        <Avatar creator={creator} className="ck-av" />
+                        <b>{creator.name}</b>
+                        {plan && <span className="ck-plan">{plan.label}</span>}
+                      </span>
+                      <span className="ck-zeile">
+                        {konzepte.length > 0
+                          ? [plural(konzepte.length, "concept"), plural(sammlungen, "collection"), geplant > 0 ? `${geplant} planned` : null]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "No reels saved yet"}
+                      </span>
+                      {(laeuft || naechste || konzepte.length > 0) && (
+                      <span className="ck-naechste">
+                        {laeuft ? (
+                          <>
+                            <i className="punkt" style={{ background: STAGE_COLOR[collectionStage(laeuft)] }} />
+                            <span className="nm">{laeuft.name}</span>
+                            <span className="st">{collectionStage(laeuft)}</span>
+                          </>
+                        ) : naechste ? (
+                          <>
+                            <span className="nm">{naechste.name}</span>
+                            {bereitMeter(naechste.concepts.length)}
+                          </>
+                        ) : (
+                          <span className="nm leise">No collection in progress</span>
+                        )}
+                      </span>
+                      )}
+                      {plan && (
+                        <span className="ck-paket" title="Reels used in this billing cycle">
+                          <span className="track">
+                            <span style={{ width: `${plan.gesamt ? Math.min(100, (plan.benutzt / plan.gesamt) * 100) : 0}%` }} />
+                          </span>
+                          <span className="num">
+                            {plan.benutzt}
+                            {plan.gesamt != null ? ` of ${plan.gesamt}` : ""} reels{plan.pausiert ? " · paused" : ""}
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+              {weitereKarten > 0 && (
+                <button type="button" className="ck ck-mehr" onClick={onOpenCreators}>
+                  <span className="stack">
+                    {creatorKarten.slice(5, 8).map(({ creator }) => (
+                      <span key={creator.id} className="ini">
+                        {initialen(creator.name)}
+                      </span>
+                    ))}
+                  </span>
+                  <b>+{weitereKarten} more</b>
+                  <small>All creators</small>
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         <div className="rule" />
 
-        {/* ============ KONZEPTE + WAITING ON YOU ============ */}
+        {/* ============ KONZEPTE + UP NEXT ============ */}
         <section className="split main-split appear d2">
           <div className="area">
             <div className="area-head">
               <h2>Recent Concepts</h2>
-              <span className="sub">Latest concepts from your workspace</span>
+              <span className="sub">Latest reels saved for your creators</span>
               <button type="button" className="more right" onClick={onOpenCollections}>
                 View all
                 <ArrowRight />
@@ -631,7 +926,7 @@ export function DashboardPage({
             </div>
             {letzteKonzepte.length > 0 ? (
               <div className="reels">
-                {letzteKonzepte.map(({ konzept, sammlung }) => {
+                {letzteKonzepte.map(({ konzept, sammlung, t }) => {
                   const stufe = collectionStage(sammlung);
                   const creator = creatorById.get(konzept.creatorId ?? sammlung.creatorId);
                   return (
@@ -643,20 +938,43 @@ export function DashboardPage({
                     >
                       <div className="frame" style={konzept.video.thumbGradient ? { background: konzept.video.thumbGradient } : undefined}>
                         {konzept.video.thumbnailUrl && <img src={konzept.video.thumbnailUrl} alt="" />}
-                        <div className="r-top">
-                          <span className="tag">
-                            <i style={{ background: STAGE_COLOR[stufe] }} />
-                            {stufe}
+                        {konzept.video.viewsRaw > 0 && (
+                          <span className="r-views num">
+                            <Play />
+                            {formatCompactNumber(konzept.video.viewsRaw)}
                           </span>
+                        )}
+                        <div className="r-top">
+                          {/* "Saved" stand auf jeder Karte -- gezeigt wird die Stufe nur,
+                              wenn sie etwas sagt. Stattdessen: fuer wen das Reel ist. */}
+                          {stufe !== "Saved" ? (
+                            <span className="tag">
+                              <i style={{ background: STAGE_COLOR[stufe] }} />
+                              {stufe}
+                            </span>
+                          ) : creator ? (
+                            <span className="r-av" title={`For ${creator.name}`}>
+                              <Avatar creator={creator} className="" />
+                            </span>
+                          ) : (
+                            <span />
+                          )}
                           {konzept.video.duration && <span className="tag num">{konzept.video.duration}</span>}
                         </div>
                       </div>
+                      {/* Wessen Reel, wo es liegt, woher es kommt und wann es
+                          gespeichert wurde. */}
                       <div className="cap">
-                        <b>{sammlung.name}</b>
+                        <b>{konzept.video.username ? `@${konzept.video.username}` : sammlung.name}</b>
+                        <small className="wo">
+                          <FolderOpen />
+                          <span className="nm">{sammlung.name}</span>
+                        </small>
                         <small>
-                          <Avatar creator={creator} className="" />
-                          <span className="nm">{creator?.name ?? "—"}</span>
-                          <span className="when">{wann(zeitVon(sammlung.updatedAt))}</span>
+                          <span className="nm" title={konzept.sourceLabel ? `Saved from ${konzept.sourceLabel.replace(/\s+[—–-]\s+/g, " · ")}` : undefined}>
+                            {konzept.sourceLabel?.replace(/\s+[—–-]\s+/g, " · ") ?? "Saved"}
+                          </span>
+                          <span className="when" title={wann(t)}>{wannKurz(t)}</span>
                         </small>
                       </div>
                     </button>
@@ -676,142 +994,56 @@ export function DashboardPage({
 
           <div className="area actions-area">
             <div className="area-head">
-              <h2>Waiting on you</h2>
-              <span className="sub">Your decisions</span>
-              {onOpenLibrary && (
-                <button type="button" className="more right" onClick={onOpenLibrary}>
-                  Library
+              <h2>Up next</h2>
+              <span className="sub">{schritte.length > 0 ? plural(schritte.length, "thing") : "Where things stand"}</span>
+              {schritte.length > 0 && (
+                <button type="button" className="more right" onClick={() => setAlleSchritteOffen(true)}>
+                  View all
                   <ArrowRight />
                 </button>
               )}
             </div>
             {nichtsWartet ? (
-              <div className="calm">
+              <div className="ruhe">
                 <span className="ok">
                   <Check />
                 </span>
-                <div>
-                  <b>Nothing needs your input</b>
-                  <small>Everything is moving smoothly. Nothing needs your input right now.</small>
-                </div>
+                <b>Everything is running</b>
+                <small>Nothing needs you right now. Find the next reels for your creators.</small>
+                <button type="button" className="btn btn-dark" onClick={onOpenResearch}>
+                  <Radar />
+                  Find new reels
+                </button>
               </div>
             ) : (
-              <div>
-                <div className="sublabel first">
-                  <b>Open questions</b>· from production
-                </div>
-                {warten.fragen.length === 0 ? (
-                  <p className="none">
-                    <Check />
-                    No open questions.
-                  </p>
-                ) : (
-                  warten.fragen.map(({ c, s }, i) => (
-                    <button key={s.id} type="button" className={`task${i === 0 ? " first" : ""}`} onClick={() => onOpenCollection(c.id)}>
-                      <span className="thumb ask">
-                        <MessageCircleQuestion />
-                      </span>
-                      <div>
-                        <b>{c.name}</b>
-                        <small>Production needs your input</small>
-                        <small>
-                          Batch #{s.index} · sent {wann(zeitVon(s.sentAt))}
-                        </small>
-                      </div>
-                      <span className="act">Open</span>
-                    </button>
-                  ))
-                )}
-
-                <div className="sublabel">
-                  <b>Ready to approve</b>· not approved yet
-                </div>
-                {warten.freigeben.length === 0 ? (
-                  <p className="none">
-                    <Check />
-                    Nothing to approve.
-                  </p>
-                ) : (
-                  warten.freigeben.map(({ c, s }, i) => {
-                    const creator = creatorById.get(c.creatorId);
-                    const t = zeitVon(s.sentAt);
-                    // Zwei Ziele in einer Zeile: die Zeile selbst oeffnet die
-                    // Library (dort sieht man die gelieferten Reels), "Approve"
-                    // gibt frei -- wie im Menue der Library.
-                    return (
-                      <div key={s.id} className={`task${i === 0 ? " first" : ""}`}>
-                        <button
-                          type="button"
-                          className="task-main"
-                          onClick={() => (onOpenLibrary ? onOpenLibrary() : onOpenCollection(c.id))}
-                        >
-                          <span className="thumb">
-                            <PackageCheck />
-                          </span>
-                          <div>
-                            <b>
-                              {c.name} · Batch #{s.index}
-                            </b>
-                            <small>
-                              {[creator?.name, plural(s.conceptIds.length, "reel"), t != null ? datumKurz(t) : null].filter(Boolean).join(" · ")}
-                            </small>
-                            {c.deletedAt && <small>Collection was removed</small>}
-                          </div>
-                        </button>
-                        {onApprove ? (
-                          <button
-                            type="button"
-                            className="act"
-                            disabled={freigabeLaeuft === s.id}
-                            onClick={async () => {
-                              if (freigabeLaeuft) return;
-                              setFreigabeFehler(null);
-                              setFreigabeLaeuft(s.id);
-                              const ok = await onApprove(c.id, s.id);
-                              setFreigabeLaeuft(null);
-                              if (!ok) setFreigabeFehler("Couldn't approve that — please try again.");
-                            }}
-                          >
-                            {freigabeLaeuft === s.id ? "Approving…" : "Approve"}
-                          </button>
-                        ) : (
-                          <span className="act" aria-hidden="true">Review</span>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
+              <div className="agenda">
+                {schritte.slice(0, SCHRITTE_SICHTBAR).map(schrittZeile)}
                 {freigabeFehler && (
                   <p role="alert" className="fehler">
                     {freigabeFehler}
                   </p>
                 )}
+                {schritte.length > SCHRITTE_SICHTBAR && (
+                  <button type="button" className="ag-mehr" onClick={() => setAlleSchritteOffen(true)}>
+                    + {schritte.length - SCHRITTE_SICHTBAR} more
+                  </button>
+                )}
 
-                <div className="sublabel">
-                  <b>Drafts</b>· not yet sent to production
-                </div>
-                {warten.entwuerfe.length === 0 ? (
-                  <p className="none">
-                    <Check />
-                    No drafts waiting.
-                  </p>
-                ) : (
-                  warten.entwuerfe.map((c, i) => {
-                    const creator = creatorById.get(c.creatorId);
-                    return (
-                      <button key={c.id} type="button" className={`task${i === 0 ? " first" : ""}`} onClick={() => onOpenCollection(c.id)}>
-                        <Daumen c={c} />
-                        <div>
-                          <b>{c.name}</b>
-                          <small>{[creator?.name, plural(c.concepts.length, "concept")].filter(Boolean).join(" · ")}</small>
-                          <small>Edited {wann(zeitVon(c.updatedAt))}</small>
-                        </div>
-                        <span className="go" aria-hidden="true">
-                          <ArrowRight />
-                        </span>
-                      </button>
-                    );
-                  })
+                {warten.geplant.length > 0 && (
+                  <div className="woche">
+                    <div className="sublabel">
+                      <CalendarDays />
+                      <b>Planned this week</b>· {plural(warten.geplant.length, "reel")}
+                    </div>
+                    <div className="woche-reihe">
+                      {warten.geplant.map(({ k, c, t }) => (
+                        <button key={`${k.video.id}-${t}`} type="button" className="woche-reel" onClick={() => onOpenCollection(c.id)} title={c.name}>
+                          <span className="bild">{bildVon(k)}</span>
+                          <small>{new Date(t).toLocaleDateString("en-GB", { weekday: "short" })}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             )}
@@ -820,268 +1052,146 @@ export function DashboardPage({
 
         <div className="rule" />
 
-        {/* ============ PIPELINE + SEITENSPALTE ============ */}
+        {/* ============ COLLECTIONS + AKTIVITAET ============ */}
         <section className="ops appear d2">
           <div className="pipe">
             <div className="area-head">
-              <h2>Pipeline</h2>
-              <span className="sub">Where your collections stand</span>
+              <h2>Collections</h2>
+              <span className="sub">Where everything stands</span>
               <button type="button" className="more right" onClick={onOpenCollections}>
                 All collections
                 <ArrowRight />
               </button>
             </div>
 
-            <div className="flow" role="list" aria-label="Collections by stage">
-              {STAGE_ORDER.map((stufe, i) => {
-                const n = pipeline.zaehler[stufe];
-                return (
-                  <div
-                    key={stufe}
-                    role="listitem"
-                    className={`st${i === 0 ? " on" : ""}${stufe === "Cancelled" ? " aside" : ""}`}
-                  >
-                    <div className="st-top">
-                      <i style={{ background: STAGE_COLOR[stufe] }} />
-                      {stufe}
-                    </div>
-                    <div className={`st-num num${n === 0 ? " zero" : ""}`}>{n}</div>
-                    <div className="st-sub">{STAGE_SUB[stufe]}</div>
-                  </div>
-                );
-              })}
-            </div>
-            {offen.length > 0 &&
-              (pipeline.festgefahren.length === 0 ? (
-                <p className="flow-note">
-                  <CircleCheck />
-                  Nothing is stuck. A batch gets marked once its deadline has passed without a delivery.
-                </p>
-              ) : (
-                <p className="flow-note warn">
-                  <ClockAlert />
-                  {pipeline.festgefahren.length === 1
-                    ? `1 batch is stuck: deadline passed ${plural(pipeline.festgefahren[0].haengt ?? 1, "day")} ago.`
-                    : `${pipeline.festgefahren.length} batches are stuck: deadline passed, nothing delivered.`}
-                </p>
-              ))}
-
-            <div className="ledger">
-              <div className="lg-head">
-                <span>Collection</span>
-                <span>Creator</span>
-                <span className="r">Concepts</span>
-                <span>Updated</span>
-                <span />
-              </div>
-              {pipeline.gruppen.length === 0 ? (
-                <div className="empty" style={{ paddingLeft: 10 }}>
-                  <p>No collections yet.</p>
+            {/* Ein Balken statt fuenf Kaesten: man sieht auf einen Blick, wie sich
+                die Collections verteilen, ohne eine Reihe Nullen. */}
+            {stufenGesamt > 0 && (
+              <div className="verteilung">
+                <div className="balken" role="img" aria-label="Collections by stage">
+                  {STAGE_ORDER.filter((s) => pipeline.zaehler[s] > 0).map((s) => (
+                    <span key={s} style={{ flexGrow: pipeline.zaehler[s], background: STAGE_COLOR[s] }} />
+                  ))}
                 </div>
-              ) : (
-                <>
-                  {pipeline.gruppen.map((g) => {
-                    const sichtbar = g.zeilen.slice(0, ROWS_PER_GROUP);
-                    const mehr = g.zeilen.length - sichtbar.length;
+                <div className="legende">
+                  {STAGE_ORDER.map((s) => {
+                    const n = pipeline.zaehler[s];
                     return (
-                      <div key={g.stufe}>
-                        <div className="lg-group">
-                          <i style={{ background: STAGE_COLOR[g.stufe] }} />
-                          {g.stufe}
-                          <span>· {STAGE_SUB[g.stufe]}</span>
-                        </div>
-                        {sichtbar.map((r) => {
-                          const creator = creatorById.get(r.c.creatorId);
-                          const laeuft = r.stufe === "In Production" || r.stufe === "In Review";
-                          return (
-                            <button
-                              key={r.c.id}
-                              type="button"
-                              className={`lg-row${r.haengt != null ? " stuck" : ""}`}
-                              onClick={() => onOpenCollection(r.c.id)}
-                            >
-                              <span className="coll">
-                                <Daumen c={r.c} />
-                                <span>
-                                  <b>{r.c.name}</b>
-                                  {r.unter && <small>{r.unter}</small>}
-                                </span>
-                              </span>
-                              <span className="who">
-                                <Avatar creator={creator} className="" />
-                                {creator?.name ?? "—"}
-                              </span>
-                              <span className="n num r">{r.c.concepts.length}</span>
-                              <span className="when">
-                                {r.haengt != null
-                                  ? `stuck · ${plural(r.haengt, "day")}`
-                                  : laeuft
-                                    ? `sent ${wann(r.t)}`
-                                    : r.stufe === "Delivered" && r.t != null
-                                      ? datumKurz(r.t)
-                                      : wann(r.t)}
-                              </span>
-                              <span className="go" aria-hidden="true">
-                                <ArrowRight />
-                              </span>
-                            </button>
-                          );
-                        })}
-                        {g.leer.length > 0 && (
-                          <button type="button" className="lg-row quiet" onClick={onOpenCollections}>
-                            <span className="coll">
-                              <span className="thumb">
-                                <ImageIcon />
-                              </span>
-                              <span>
-                                <b>{g.leer.length} empty Quick Saves</b>
-                                <small>
-                                  {g.leer
-                                    .map((r) => creatorById.get(r.c.creatorId)?.name)
-                                    .filter(Boolean)
-                                    .join(", ")}
-                                </small>
-                              </span>
-                            </span>
-                            <span className="who">
-                              <span className="stack">
-                                {g.leer.slice(0, 3).map((r) => (
-                                  <span key={r.c.id} className="ini">
-                                    {initialen(creatorById.get(r.c.creatorId)?.name ?? "—")}
-                                  </span>
-                                ))}
-                              </span>
-                              {plural(g.leer.length, "creator")}
-                            </span>
-                            <span className="n num r">0</span>
-                            <span className="when">{wann(Math.max(...g.leer.map((r) => r.t ?? 0)) || null)}</span>
-                            <span className="go" aria-hidden="true">
-                              <ArrowRight />
-                            </span>
-                          </button>
-                        )}
-                        {mehr > 0 && (
-                          <button type="button" className="lg-more" onClick={onOpenCollections}>
-                            + {mehr} more in Collections
-                          </button>
-                        )}
-                      </div>
+                      <span key={s} className={n === 0 ? "null" : undefined} title={STAGE_SUB[s]}>
+                        <i style={{ background: STAGE_COLOR[s] }} />
+                        {s}
+                        <b className="num">{n}</b>
+                      </span>
                     );
                   })}
-                  <p className="lg-foot">Batches sent to Sydney count here.</p>
-                </>
-              )}
-            </div>
+                </div>
+              </div>
+            )}
+            {pipeline.festgefahren.length > 0 && (
+              <p className="flow-note warn">
+                <ClockAlert />
+                {pipeline.festgefahren.length === 1
+                  ? `1 batch is stuck: deadline passed ${plural(pipeline.festgefahren[0].haengt ?? 1, "day")} ago.`
+                  : `${pipeline.festgefahren.length} batches are stuck: deadline passed, nothing delivered.`}
+              </p>
+            )}
+
+            {sammlungsKarten.length + leereQuick.length === 0 ? (
+              <div className="empty">
+                <p>No collections yet.</p>
+              </div>
+            ) : (
+              <div className="ckarten">
+                {sammlungsKarten.slice(0, SAMMLUNGEN_SICHTBAR).map((r) => {
+                  const creator = creatorById.get(r.c.creatorId);
+                  const laeuft = r.stufe === "In Production" || r.stufe === "In Review";
+                  const blaetter = r.c.concepts.filter((k) => k.status !== "Rejected").slice(0, 3);
+                  return (
+                    <button
+                      key={r.c.id}
+                      type="button"
+                      className={`ckarte${r.haengt != null ? " stuck" : ""}`}
+                      onClick={() => onOpenCollection(r.c.id)}
+                    >
+                      <span className={`facher${blaetter.length === 0 ? " leer" : ""}`} aria-hidden="true">
+                        {blaetter.length === 0 ? (
+                          <ImageIcon />
+                        ) : (
+                          blaetter.map((k) => <span key={k.video.id}>{bildVon(k)}</span>)
+                        )}
+                      </span>
+                      <span className="ckarte-text">
+                        <b>{r.c.name}</b>
+                        <small>
+                          <span className="nm">
+                            {[creator?.name ?? "No creator", plural(r.c.concepts.length, "concept")].join(" · ")}
+                          </span>
+                        </small>
+                        <span className="stufe">
+                          <i style={{ background: STAGE_COLOR[r.stufe] }} />
+                          {r.stufe}
+                          {r.unter ? ` · ${r.unter}` : ""}
+                          <span className="when">
+                            {r.haengt != null
+                              ? `stuck · ${plural(r.haengt, "day")}`
+                              : laeuft
+                                ? `sent ${wann(r.t)}`
+                                : r.stufe === "Delivered" && r.t != null
+                                  ? datumKurz(r.t)
+                                  : wann(r.t)}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+                {leereQuick.length > 0 && (
+                  <button type="button" className="ckarte quiet" onClick={onOpenCollections}>
+                    <span className="facher leer" aria-hidden="true">
+                      <ImageIcon />
+                    </span>
+                    <span className="ckarte-text">
+                      <b>{leereQuick.length} empty Quick Saves</b>
+                      <small>
+                        <span className="nm">
+                          {leereQuick
+                            .map((r) => creatorById.get(r.c.creatorId)?.name)
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      </small>
+                      <span className="stufe leise">Fill up as you save reels</span>
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+            {sammlungsKarten.length > SAMMLUNGEN_SICHTBAR && (
+              <button type="button" className="lg-more" onClick={onOpenCollections}>
+                + {sammlungsKarten.length - SAMMLUNGEN_SICHTBAR} more in Collections
+              </button>
+            )}
           </div>
 
           <aside className="side">
             <div className="area">
               <div className="area-head">
-                <h2>Creators</h2>
-                <span className="sub">This billing cycle</span>
-                {onOpenBilling && (
-                  <button type="button" className="more right" onClick={onOpenBilling}>
-                    Billing
-                    <ArrowRight />
-                  </button>
-                )}
-              </div>
-              {creators.length === 0 ? (
-                <div className="empty">
-                  <p>No creators yet.</p>
-                </div>
-              ) : billing.error && billing.summaries.size === 0 ? (
-                <div className="empty">
-                  <p className="fehler" role="alert" style={{ margin: 0 }}>
-                    Couldn't load plans and usage.
-                  </p>
-                  <button type="button" className="btn btn-dark" onClick={() => void billing.refetch()}>
-                    <RefreshCw />
-                    Try again
-                  </button>
-                </div>
-              ) : billing.loading && billing.summaries.size === 0 ? (
-                <div className="skel" role="status" aria-live="polite">
-                  <div className="skel-label">Loading…</div>
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="row">
-                      <span className="dot" />
-                      <div>
-                        <div className="bar" />
-                        <div className="bar" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div>
-                  {creatorZeilen.mitPlan.map(({ creator, b, gesendet, geliefert, syd }) => {
-                    const benutzt = b.reelsUsed ?? 0;
-                    const gesamt = b.reelsTotal ?? null;
-                    const ende = zeitVon(b.periodEnd);
-                    const plan = b.planTier === "Trial" ? "Trial" : b.planLabel ?? `Plan ${b.planTier ?? ""}`.trim();
-                    const zyklus = ende != null ? `cycle ends ${datumKurz(ende)}` : "no end date";
-                    return (
-                      <button
-                        key={creator.id}
-                        type="button"
-                        className="crow"
-                        onClick={() => (onOpenCreator ? onOpenCreator(creator.id) : onOpenCreators())}
-                      >
-                        <Avatar creator={creator} className="av" />
-                        <span className="nm">
-                          <b>{creator.name}</b>
-                          <small>
-                            {plan} · {zyklus}
-                            {b.status === "paused" ? " · paused" : ""}
-                          </small>
-                        </span>
-                        <span className="pct num">
-                          <strong>{benutzt}</strong>
-                          {gesamt != null ? `of ${gesamt}` : "used"}
-                        </span>
-                        <span className="track">
-                          <span style={{ width: `${gesamt ? Math.min(100, (benutzt / gesamt) * 100) : 0}%` }} />
-                        </span>
-                        <span className="cyc">
-                          {gesendet} sent · {geliefert} delivered
-                          {syd > 0 ? (syd === 1 ? " · Sydney batch not counted" : ` · ${syd} Sydney batches not counted`) : ""}
-                        </span>
-                      </button>
-                    );
-                  })}
-                  {creatorZeilen.ohnePlan.length > 0 && (
-                    <button type="button" className="cnone" onClick={onOpenBilling ?? onOpenCreators}>
-                      <span className="stack">
-                        {creatorZeilen.ohnePlan.slice(0, 3).map((c) => (
-                          <span key={c.id} className="ini">
-                            {initialen(c.name)}
-                          </span>
-                        ))}
-                      </span>
-                      <span>
-                        <b>{creatorZeilen.ohnePlan.map((c) => c.name).join(", ")}</b>
-                        <br />
-                        no active plan
-                      </span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="area">
-              <div className="area-head">
                 <h2>Activity</h2>
-                {/* Der Zeitraum oben rechts wirkt hier -- deshalb steht er
-                    sichtbar dabei. */}
-                <span className="sub">{ZEITRAEUME.find((zz) => zz.tage === tage)?.label}</span>
-                {(ereignisse.gesamt > 6 || alleZeigen) && (
-                  <button type="button" className="more right" onClick={() => setAlleZeigen((v) => !v)} aria-expanded={alleZeigen}>
-                    {alleZeigen ? "Show less" : `View all (${ereignisse.gesamt})`}
-                    <ArrowRight style={alleZeigen ? { transform: "rotate(-90deg)" } : { transform: "rotate(90deg)" }} />
+              </div>
+              {/* Der Zeitraum wirkt nur hier -- deshalb steht er hier und nicht
+                  mehr oben neben der Begruessung. */}
+              <div className="seg seg-klein" role="group" aria-label="Time range for activity">
+                {ZEITRAEUME.map((zz) => (
+                  <button
+                    key={zz.tage}
+                    type="button"
+                    className={zz.tage === tage ? "on" : undefined}
+                    aria-pressed={zz.tage === tage}
+                    onClick={() => setTage(zz.tage)}
+                  >
+                    {zz.label.replace("Last ", "")}
                   </button>
-                )}
+                ))}
               </div>
               {verlaufLang.error ? (
                 <div className="empty">
@@ -1143,12 +1253,54 @@ export function DashboardPage({
                         </div>
                       </div>
                     ))}
+                  {(ereignisse.gesamt > 6 || alleZeigen) && (
+                    <button type="button" className="lg-more" onClick={() => setAlleZeigen((v) => !v)} aria-expanded={alleZeigen}>
+                      {alleZeigen ? "Show less" : `Show all ${ereignisse.gesamt}`}
+                    </button>
+                  )}
                 </>
               )}
             </div>
           </aside>
         </section>
       </main>
+      {/* ============ FENSTER "VIEW ALL" (Up next komplett, nach Gruppen) ============ */}
+      {alleSchritteOffen && (
+        <>
+          <div className="ag-schleier" onClick={() => setAlleSchritteOffen(false)} />
+          <aside className="ag-fenster" role="dialog" aria-label="Up next">
+            <div className="ag-fenster-kopf">
+              <div>
+                <h2>Up next</h2>
+                <span className="sub">{plural(schritte.length, "thing")} across your workspace</span>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setAlleSchritteOffen(false)} aria-label="Close">
+                <X />
+              </button>
+            </div>
+            <div className="ag-fenster-inhalt">
+              {SCHRITT_GRUPPEN.map((g) => {
+                const teil = schritte.filter((sch) => g.arten.includes(sch.art));
+                if (teil.length === 0) return null;
+                return (
+                  <section key={g.titel} className="ag-gruppe">
+                    <div className="ag-gruppe-titel">
+                      {g.titel}
+                      <span>{teil.length}</span>
+                    </div>
+                    <div className="agenda">{teil.map(schrittZeile)}</div>
+                  </section>
+                );
+              })}
+              {freigabeFehler && (
+                <p role="alert" className="fehler">
+                  {freigabeFehler}
+                </p>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
     </div>
   );
 }

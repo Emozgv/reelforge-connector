@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Auftritt } from "../shared/v3";
-import { Search, Shuffle, RefreshCw, Bookmark, SlidersHorizontal, Info, CloudOff, ChevronDown, Loader2 } from "lucide-react";
+import { Search, Shuffle, RefreshCw, Bookmark, SlidersHorizontal, Info, CloudOff, ChevronDown, Loader2, CornerDownLeft, Sparkles, X, Play } from "lucide-react";
 import { searchReels, fetchProfileReels, fetchMoreProfileReels } from "../../lib/searchReels";
 import { classifyContentStyle } from "../../lib/contentStyleClassifier";
 import type { Creator, Platform, ReelProfileInfo, ReelVideo } from "../../types";
 import type { CollectionsStore } from "../../state/useCollectionsStore";
 import { CreatorSelector } from "./CreatorSelector";
 import { FilterDrawer } from "./FilterDrawer";
-import { HeroReelRails } from "./HeroReelRail";
+import { HeroReelRails, RAIL_IMAGES } from "./HeroReelRail";
 import { RotatingMicrocopy } from "./RotatingMicrocopy";
 import { SavedCollectionsPopover } from "./SavedCollectionsPopover";
 import { SavePanel } from "./SavePanel";
@@ -16,34 +16,20 @@ import { ProfilePlatformDropdown } from "./ProfilePlatformDropdown";
 import { ProfileHeader } from "./ProfileHeader";
 import { ReelDetailModal } from "./ReelDetailModal";
 import { DEFAULT_FILTERS, countActiveFilters, type HubFilters } from "./filterTypes";
-import { HUB_RING, HUB_RING_SOFT } from "../../lib/goldRing";
-import { panelStil, PANEL_SCHATTEN, KARTE_FUELLUNG } from "../../lib/panelLook";
+import "../../styles/familie.css";
 
-// Local, page-scoped copies of the Dashboard's now-frozen surface language
-// (see DashboardPage.tsx's PANEL/CARD) — duplicated rather than imported so
-// the frozen Dashboard file stays completely untouched. Deliberately NOT
-// applied to any shared sub-component (VideoGrid, SavePanel, CreatorSelector,
-// etc.) since those are also used by the frozen Research Accounts page.
-// A permanent, deliberate warm-gold ring — requested by the user after
-// seeing (and liking) their browser's native orange focus ring on a button
-// here; that was just their OS accent color on a keyboard-focused element,
-// not anything from our CSS, so this recreates the same feeling as an
-// intentional, always-on accent rather than relying on browser focus state.
-const HUB_GOLD_RING = HUB_RING;
-// Softer variant for the toolbar tier (search bar, chips, pills, buttons) —
-// those sit much closer together and read as "outlined" at the panel-tier
-// ring's strength; this keeps just a whisper of the same warmth.
-const HUB_GOLD_RING_SOFT = HUB_RING_SOFT;
-// Der Hub fuehrt zusaetzlich seinen eigenen Ring -- der bleibt, der Rest
-// folgt dem Panel-Schalter in lib/panelLook.ts.
-const HUB_PANEL_STYLE: React.CSSProperties = {
-  ...panelStil(),
-  boxShadow: [PANEL_SCHATTEN, HUB_GOLD_RING].filter((t) => t && t !== "none").join(", "),
-};
-const HUB_CARD_BORDER = "rgba(255,255,255,0.06)";
+// Familie (03.12.2026): der Hub behaelt genau seine Form -- Kopf, Linien,
+// Schrift, runde Pillen, Groessen. Getauscht sind nur Farben und Flaechen:
+// dieselbe Flaeche, dieselben Haarlinien und dasselbe Gold wie das Dashboard
+// (styles/familie.css). Kein Goldring mehr um Felder und Knoepfe.
+const HUB_CARD_BORDER = "rgba(255,255,255,0.075)";
 const HUB_CARD_STYLE: React.CSSProperties = {
-  background: KARTE_FUELLUNG,
-  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.03), 0 6px 14px -10px rgba(0,0,0,0.6), ${HUB_GOLD_RING_SOFT}`,
+  background: "linear-gradient(180deg, #19191c, #121214)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 14px -10px rgba(0,0,0,0.6)",
+};
+const HUB_PANEL_STYLE: React.CSSProperties = {
+  background: "#141416",
+  borderColor: "rgba(255,255,255,0.075)",
 };
 
 // The Hub is an OFM research workspace, not a general social search box —
@@ -102,6 +88,112 @@ const NICHE_CHIP_POOL = [
   "Couple reveals who's more toxic",
 ];
 
+// Fuenf Reel-Karten als aufgefaechertes Blatt -- Leerzustand und
+// Ladezustand des Hubs teilen dieselbe Komposition, damit der Wechsel ruhig
+// wirkt (03.12.2026). Die Karten zeigen echte Reel-Vorschaubilder aus dem
+// festen Deko-Satz der Kopf-Bahnen (keine Live-Daten), aussen dunkler und
+// unschaerfer, in der Mitte klar mit Goldrahmen -- so sieht man, was hier
+// gleich steht. Beim Laden laeuft ein Lichtstreif darueber.
+const GEIST_MASS = [
+  { w: 124, h: 220, hell: 0.62, unschaerfe: 0, deck: 1 },
+  { w: 106, h: 188, hell: 0.42, unschaerfe: 0.6, deck: 0.85 },
+  { w: 92, h: 164, hell: 0.3, unschaerfe: 1.2, deck: 0.6 },
+];
+
+function GeisterKarten({ laedt }: { laedt: boolean }) {
+  const bilder = useMemo(() => {
+    const start = Math.floor(Math.random() * RAIL_IMAGES.length);
+    return [0, 7, 14, 21, 28].map((n) => RAIL_IMAGES[(start + n) % RAIL_IMAGES.length]);
+  }, []);
+  return (
+    <div className="flex items-end gap-4" aria-hidden>
+      {bilder.map((src, i) => {
+        const abstand = Math.abs(i - 2);
+        const m = GEIST_MASS[abstand];
+        const mitte = i === 2;
+        return (
+          <div
+            key={i}
+            className={laedt ? "" : "hub-geist-ein"}
+            style={{
+              ["--geist-von-x" as string]: `${(2 - i) * 60}px`,
+              ["--geist-ein-verzug" as string]: `${80 + abstand * 110}ms`,
+            }}
+          >
+            <div style={{ transform: `rotate(${(i - 2) * 4}deg) translateY(${abstand * 8}px)`, transformOrigin: "50% 100%" }}>
+              <div
+                className={`relative rounded-[14px] overflow-hidden${laedt ? " hub-geist-laedt" : " hub-geist-schwebt"}`}
+                style={{
+                  width: m.w,
+                  height: m.h,
+                  opacity: m.deck,
+                  background: "#141416",
+                  boxShadow: mitte
+                    ? "inset 0 0 0 1px rgba(234,192,136,0.55), 0 0 0 1px rgba(0,0,0,0.6), 0 26px 50px -22px rgba(0,0,0,0.95), 0 18px 40px -20px rgba(211,148,72,0.45)"
+                    : "inset 0 0 0 1px rgba(255,255,255,0.09), 0 20px 40px -22px rgba(0,0,0,0.9)",
+                  ["--geist-verzug" as string]: `${i * 140}ms`,
+                  ["--geist-hub" as string]: mitte ? "-7px" : abstand === 1 ? "-4px" : "-2.5px",
+                  ["--geist-takt" as string]: `${4.6 + abstand * 0.7}s`,
+                  ["--geist-schwebe-verzug" as string]: `${900 + i * 260}ms`,
+                }}
+              >
+                <img
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  style={{ filter: `brightness(${m.hell}) saturate(0.85)${m.unschaerfe ? ` blur(${m.unschaerfe}px)` : ""}`, transform: m.unschaerfe ? "scale(1.04)" : undefined }}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+                <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, transparent 30%, transparent 55%, rgba(0,0,0,0.8) 100%)" }} />
+                <span className="absolute left-3 right-8 bottom-[22px] h-[5px] rounded-full bg-white/[0.16]" />
+                <span className="absolute left-3 right-14 bottom-3 h-[5px] rounded-full bg-white/[0.1]" />
+                {mitte ? (
+                  <>
+                    <span className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45)]">
+                      {laedt ? (
+                        <>
+                          <span className="absolute inset-0 rounded-full border border-[#D39448]/30 animate-ping" />
+                          <Sparkles size={16} className="relative text-[#EAC088]" />
+                        </>
+                      ) : (
+                        <Search size={17} className="hub-geist-lupe text-[#EAC088]" />
+                      )}
+                    </span>
+                    <Bookmark size={13} className="absolute right-3 bottom-[11px] text-[#EAC088]" />
+                  </>
+                ) : (
+                  abstand === 1 && (
+                    <Play size={14} className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 fill-white/30 text-white/40" />
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Dieselben drei Stufen wie im gemeinsamen Raster (VideoGrid), hier
+// nachgebaut, damit das gemeinsame Bauteil unberuehrt bleibt.
+const LADE_STUFEN = ["Scanning the feed…", "Keeping only the strongest hooks…", "Dealing your cards…"];
+function useLadeStufe(aktiv: boolean): string {
+  const [stufe, setStufe] = useState(0);
+  useEffect(() => {
+    if (!aktiv) {
+      setStufe(0);
+      return;
+    }
+    const id = window.setInterval(() => setStufe((n) => (n + 1) % LADE_STUFEN.length), 1400);
+    return () => window.clearInterval(id);
+  }, [aktiv]);
+  return LADE_STUFEN[stufe];
+}
+
 function pickRandomChips(pool: string[], count: number): string[] {
   const shuffled = [...pool].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
@@ -119,7 +211,7 @@ const DISCOVERY_BATCH_SIZE = 24;
 const MAX_FRESHNESS_ROUNDS = 2;
 
 // Rohe Datenbank-Meldungen gehoeren nicht ins Speichern-Fenster (26.11.2026).
-const CREATE_FAILED = "Couldn't create that collection — please try again.";
+const CREATE_FAILED = "Couldn't create that collection. Please try again.";
 
 export function CreativityHubPage({
   creators,
@@ -207,6 +299,7 @@ export function CreativityHubPage({
     .filter((c) => c.creatorId === selectedCreator?.id)
     .reduce((sum, c) => sum + c.concepts.length, 0);
   const savedCountLabel = savedCount > 99 ? "99+" : String(savedCount);
+  const ladeStufe = useLadeStufe(searching);
   const activeFilterCount = countActiveFilters(filters);
 
   // Ground truth for Used/Saved — cross-referenced against every concept
@@ -619,25 +712,33 @@ export function CreativityHubPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto" style={{ background: "#020203" }}>
+    <div className="rf-fam">
+      <main className="sheet flex flex-col">
       {/* Der Hub blendet jetzt beim Oeffnen weich auf, wie Collections,
           Production, Research und das Dashboard. Er war die einzige
           Hauptseite ohne diese Animation -- von Emre bemerkt
           (14.10.2026). */}
-      <Auftritt>
+      <Auftritt className="flex flex-1 flex-col">
       {/* hero */}
-      <div className="relative overflow-hidden px-10 xl:px-16 2xl:px-24 pt-14 pb-10">
+      <div className="relative overflow-hidden rounded-t-[16px] px-10 xl:px-16 2xl:px-24 pt-16 pb-16" style={{ background: "linear-gradient(180deg, #020203 0%, #020203 55%, #0e0e10 100%)" }}>
         <HeroReelRails />
         {/* Dims the decorative reel rails into calm ambient texture instead of
             a competing photo collage — keeps the atmosphere without it
             reading as a separate landing page from the rest of ReelForge. */}
-        <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, #020203 0%, rgba(2,2,3,0.22) 30%, rgba(2,2,3,0.22) 70%, #020203 100%)" }} />
+        <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, #020203 0%, rgba(2,2,3,0.22) 30%, rgba(2,2,3,0.3) 62%, rgba(14,14,16,0.85) 88%, #0e0e10 100%)" }} />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
               "radial-gradient(720px 340px at 50% -20%, rgba(211,148,72,0.06), transparent 65%)",
           }}
+        />
+        {/* Der schwarze Kopf deckt den feinen Rahmen der Familienflaeche ab --
+            hier wird er oben und an den Seiten wieder gezogen, damit Kopf und
+            Rest als eine Flaeche lesen (03.12.2026). */}
+        <div
+          className="pointer-events-none absolute inset-0 z-20 rounded-t-[16px]"
+          style={{ boxShadow: "inset 1px 1px 0 rgba(255,255,255,0.06), inset -1px 0 0 rgba(255,255,255,0.06)" }}
         />
 
         <div className="relative z-10 max-w-3xl xl:max-w-4xl 2xl:max-w-5xl mx-auto text-center">
@@ -652,27 +753,29 @@ export function CreativityHubPage({
             </span>
             <span className="h-px w-5 bg-gradient-to-l from-transparent to-[#D39448]/60" />
           </div>
-          <h1 className="text-[42px] leading-[1.08] font-hub-hero font-medium text-neutral-50">
+          <h1 className="text-[46px] leading-[1.06] tracking-[-0.01em] font-hub-hero font-medium text-[#f2f1ee]">
             Discover your next{" "}
             <span className="text-gradient-warm">winning concept</span>
           </h1>
-          <p className="mt-3.5 text-[14px] text-[#b1aba0]">
+          <p className="mt-3.5 text-[14px] text-[#a9a7a2]">
             Curated Reels and TikToks, organized for{" "}
             <span className="text-[#D39448] font-medium">{selectedCreator.name}</span>
           </p>
 
-          <div className="mt-8 relative max-w-xl mx-auto">
+          {/* Suche (03.12.2026): breiter, mit sichtbarem Gold-Knopf rechts --
+              er macht genau dasselbe wie Enter, man muss es nur nicht mehr
+              wissen. */}
+          <div className="mt-9 relative max-w-2xl mx-auto">
             <div
-              className="relative flex items-center rounded-2xl border transition-colors duration-200"
+              className="relative flex items-center rounded-[14px] transition-shadow duration-200"
               style={{
-                borderColor: focused ? "rgba(211,148,72,0.55)" : HUB_CARD_BORDER,
+                background: "linear-gradient(180deg, #17171a, #121214)",
                 boxShadow: focused
-                  ? "inset 0 1px 0 rgba(255,255,255,0.03), 0 6px 14px -10px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(211,148,72,0.4), 0 0 10px rgba(211,148,72,0.1)"
-                  : HUB_CARD_STYLE.boxShadow,
-                background: HUB_CARD_STYLE.background,
+                  ? "inset 0 0 0 1px rgba(234,192,136,0.6), 0 0 0 4px rgba(211,148,72,0.08), 0 18px 40px -20px rgba(0,0,0,0.95)"
+                  : "inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 40px -20px rgba(0,0,0,0.95)",
               }}
             >
-              <Search size={17} className="absolute left-[18px] text-neutral-500" />
+              <Search size={18} className={`absolute left-[19px] transition-colors ${focused ? "text-[#EAC088]" : "text-[#8b8984]"}`} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -681,23 +784,36 @@ export function CreativityHubPage({
                 }}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
-                placeholder='Search concepts, e.g. "cute blonde girl" — press Enter'
-                className="w-full h-[54px] pl-12 pr-4 bg-transparent text-[15px] text-neutral-100 placeholder:text-neutral-500 outline-none"
+                placeholder={`What should ${selectedCreator.name} post next? Try "cute blonde girl"`}
+                className="w-full h-[60px] pl-[50px] pr-[124px] bg-transparent text-[15.5px] text-[#f2f1ee] placeholder:text-[#6b6964] outline-none"
               />
+              <button
+                onClick={() => void runSearch(query)}
+                disabled={!query.trim() || searching}
+                className="absolute right-[9px] inline-flex items-center gap-2 h-[42px] pl-4 pr-3.5 rounded-[10px] text-[13px] font-semibold text-[#1c1206] transition-[filter,opacity] duration-150 hover:brightness-105 disabled:opacity-35 disabled:cursor-default"
+                style={{
+                  background: "linear-gradient(113.9deg, #EAC088 0%, #D39448 100%)",
+                  boxShadow: "inset 0 0 0 1px #D39448, inset 0 1px 3px rgba(255,236,206,0.3), 0 0 18px rgba(211,148,72,0.28)",
+                }}
+              >
+                Search
+                <CornerDownLeft size={14} strokeWidth={2.2} className="opacity-70" />
+              </button>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {displayedChips.map((chip, i) => (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b6964]">Try</span>
+            {displayedChips.slice(0, 4).map((chip, i) => (
               <button
                 key={chip}
                 onClick={() => {
                   setQuery(chip);
                   void runSearch(chip);
                 }}
-                className="animate-chip-drift text-[12px] px-3 py-1.5 rounded-full border border-white/[0.06] text-neutral-400 hover:text-[#D39448] hover:border-[#3a2a17] transition-colors"
+                className="animate-chip-drift h-[30px] px-3.5 rounded-full text-[12px] text-[#a9a7a2] hover:text-[#f2f1ee] transition-[color,box-shadow] duration-150 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)]"
                 style={{
-                  ...HUB_CARD_STYLE,
+                  background: "rgba(255,255,255,0.035)",
                   animationDelay: `${i * 420}ms`,
                   animationDuration: `${4.6 + i * 0.35}s`,
                 }}
@@ -710,11 +826,14 @@ export function CreativityHubPage({
           <RotatingMicrocopy />
         </div>
 
+        {/* Der schwarze Kopf laeuft weich in die Familienflaeche aus, und die
+            goldene Glanzlinie in der Mitte bleibt als Naht (03.12.2026 --
+            ohne sie sah Emre den Schnitt). */}
         <div className="shimmer-divider absolute bottom-0 left-0 right-0" />
       </div>
 
       {/* toolbar */}
-      <div className="max-w-[1400px] xl:max-w-[1650px] 2xl:max-w-[1900px] mx-auto px-10 xl:px-16 2xl:px-24 pt-7">
+      <div className="flex w-full flex-1 flex-col max-w-[1400px] xl:max-w-[1650px] 2xl:max-w-[1900px] mx-auto px-10 xl:px-16 2xl:px-24 pt-7">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-3">
             <CreatorSelector creators={creators} selected={selectedCreator} onSelect={setSelectedCreator} />
@@ -734,10 +853,10 @@ export function CreativityHubPage({
                   className={[
                     "h-9 px-4 rounded-full border text-[13px] capitalize transition-colors duration-150",
                     filters.platform === p
-                      ? "border-[#141009] text-[#f0c58c]"
+                      ? "border-transparent font-semibold text-[#1c1206]"
                       : "border-transparent text-neutral-500 hover:text-neutral-100",
                   ].join(" ")}
-                  style={filters.platform === p ? { background: "linear-gradient(90deg, #2a1e11, #1a1510)" } : undefined}
+                  style={filters.platform === p ? { background: "linear-gradient(113.9deg, #EAC088 0%, #D39448 100%)", boxShadow: "inset 0 1px 3px rgba(255,236,206,0.3), 0 0 14px rgba(211,148,72,0.25)" } : undefined}
                 >
                   {p === "all" ? "All" : p}
                 </button>
@@ -755,7 +874,7 @@ export function CreativityHubPage({
               onKeyDown={(e) => {
                 if (e.key === "Enter") void runProfileLookup(profileHandle);
               }}
-              placeholder="Browse a public profile — @username"
+              placeholder="Study any creator by @username"
               className="flex-1 min-w-0 bg-transparent text-[12.5px] text-neutral-50 placeholder:text-neutral-500 outline-none"
             />
             <button
@@ -775,28 +894,30 @@ export function CreativityHubPage({
               style={HUB_CARD_STYLE}
             >
               <Bookmark size={13} className="text-[#D39448]" style={{ filter: "drop-shadow(0 0 2px #D3944880)" }} />
-              <span className="tabular-nums text-neutral-100">{savedCountLabel}</span> saved
+              <span className="tabular-nums font-semibold text-[#f2f1ee]">{savedCountLabel}</span><span className="text-[#a9a7a2]">saved</span>
             </button>
 
-            <button
-              onClick={handleRefresh}
-              disabled={searching}
-              title="Refresh — back to the Hub home"
-              className="press-feedback flex items-center justify-center w-11 h-11 rounded-full border border-white/[0.06] hover:border-white/[0.14] hover:bg-white/[0.03] transition-colors text-neutral-100 disabled:opacity-40 disabled:hover:bg-transparent"
-              style={HUB_CARD_STYLE}
-            >
-              <RefreshCw size={15} className={refreshSpinning ? "animate-spin" : ""} />
-            </button>
-
-            <button
-              onClick={handleShuffle}
-              disabled={searching || !lastAction}
-              title={lastAction ? "Shuffle — fresh batch, same topic" : "Search or browse a profile first"}
-              className="press-feedback flex items-center justify-center w-11 h-11 rounded-full border border-white/[0.06] hover:border-white/[0.14] hover:bg-white/[0.03] transition-colors text-neutral-100 disabled:opacity-40 disabled:hover:bg-transparent"
-              style={HUB_CARD_STYLE}
-            >
-              <Shuffle size={15} className={shuffleSpinning ? "animate-spin" : ""} />
-            </button>
+            {/* Neu laden und Mischen sind ein Paar -- ein Bauteil statt zwei
+                einzelner Kreise (03.12.2026). */}
+            <div className="flex items-center h-11 rounded-full border overflow-hidden" style={{ borderColor: HUB_CARD_BORDER, ...HUB_CARD_STYLE }}>
+              <button
+                onClick={handleRefresh}
+                disabled={searching}
+                title="Refresh and go back to the Hub home"
+                className="press-feedback flex items-center justify-center w-11 h-full text-[#f2f1ee] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <RefreshCw size={15} className={refreshSpinning ? "animate-spin" : ""} />
+              </button>
+              <span className="h-5 w-px bg-white/[0.08]" />
+              <button
+                onClick={handleShuffle}
+                disabled={searching || !lastAction}
+                title={lastAction ? "Shuffle for a fresh batch on the same topic" : "Search or browse a profile first"}
+                className="press-feedback flex items-center justify-center w-11 h-full text-[#f2f1ee] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <Shuffle size={15} className={shuffleSpinning ? "animate-spin" : ""} />
+              </button>
+            </div>
 
             <button
               onClick={() => setDrawerOpen(true)}
@@ -806,7 +927,7 @@ export function CreativityHubPage({
               <SlidersHorizontal size={14} />
               Filters
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3a2a17] px-[5px] text-[9px] tracking-[0.5px] text-[#e8b273]">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D39448] px-[5px] text-[9px] font-semibold tracking-[0.5px] text-[#1c1206]">
                   {activeFilterCount}
                 </span>
               )}
@@ -815,20 +936,20 @@ export function CreativityHubPage({
         </div>
 
         {platformNotice && (
-          <div className="mb-5 flex items-center gap-2 rounded-[12px] border border-[#1a130b] px-4 py-3 text-[12.5px] text-neutral-400" style={HUB_PANEL_STYLE}>
+          <div className="mb-5 flex items-center gap-2 rounded-[12px] border border-white/[0.075] px-4 py-3 text-[12.5px] text-neutral-400" style={HUB_PANEL_STYLE}>
             <Info size={14} className="shrink-0 text-neutral-500" />
             {platformNotice}
           </div>
         )}
 
         {searchError ? (
-          <div className="flex flex-col items-center justify-center text-center rounded-[12px] border border-[#1a130b] py-24" style={HUB_PANEL_STYLE}>
+          <div className="flex flex-col items-center justify-center text-center rounded-[12px] border border-white/[0.075] py-24" style={HUB_PANEL_STYLE}>
             <CloudOff size={20} className="text-neutral-700 mb-2.5" />
             {searchErrorPlatform === "instagram" ? (
               <>
                 <p className="text-[14.5px] font-serif text-neutral-100">Instagram is currently unavailable.</p>
                 <p className="text-[12px] text-neutral-600 mt-1.5 max-w-sm">
-                  Our Instagram data provider is having a hiccup. TikTok research is working as usual — switch
+                  Our Instagram data provider is having a hiccup. TikTok research is working as usual. Switch
                   the platform above, or try Instagram again in a few minutes.
                 </p>
               </>
@@ -856,9 +977,9 @@ export function CreativityHubPage({
             {lastAction?.kind === "profile" && profile && <ProfileHeader profile={profile} />}
 
             {profileResultsPartial && filtered.length > 0 && (
-              <div className="mb-5 flex items-center gap-2 rounded-[12px] border border-[#1a130b] px-4 py-3 text-[12.5px] text-neutral-400" style={HUB_PANEL_STYLE}>
+              <div className="mb-5 flex items-center gap-2 rounded-[12px] border border-white/[0.075] px-4 py-3 text-[12.5px] text-neutral-400" style={HUB_PANEL_STYLE}>
                 <Info size={14} className="shrink-0 text-neutral-500" />
-                Only showing what loaded — our provider had a brief hiccup pulling the rest. Try Load more or
+                Only showing what loaded. Our provider had a brief hiccup pulling the rest. Try Load more or
                 Refresh for the full set.
               </div>
             )}
@@ -873,12 +994,61 @@ export function CreativityHubPage({
             <style>{`
               .rf-hub-video-grid .surface-panel {
                 background: ${HUB_PANEL_STYLE.background} !important;
-                border: 1px solid #1a130b !important;
+                border: 1px solid rgba(255,255,255,0.075) !important;
                 backdrop-filter: none !important;
                 -webkit-backdrop-filter: none !important;
                 box-shadow: ${HUB_PANEL_STYLE.boxShadow} !important;
               }
             `}</style>
+            {/* Ergebnis-Kopf (03.12.2026): sagt, was man gerade sieht -- nur
+                Anzeige, keine neue Funktion. */}
+            {lastAction && !searching && filtered.length > 0 && (
+              <div className="mb-4 flex items-baseline gap-3">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#f2f1ee]">
+                  {lastAction.kind === "profile"
+                    ? `@${lastAction.value.replace(/^@/, "")}`
+                    : <>Results for <span className="text-[#EAC088]">“{lastAction.value}”</span></>}
+                </h2>
+                <span className="text-[12.5px] tabular-nums text-[#8b8984]">
+                  {filtered.length} {filtered.length === 1 ? "reel" : "reels"}
+                </span>
+              </div>
+            )}
+
+            {/* Leerer Startzustand nur im Hub: statt eines grossen leeren
+                Kastens eine ruhige Andeutung dessen, was hier gleich steht.
+                VideoGrid selbst bleibt unberuehrt (auch im Research-Archiv). */}
+            {searching ? (
+              // Ladezustand nur im Hub (03.12.2026): dieselbe Karten-Reihe wie
+              // im Leerzustand, mittig im freien Raum, statt des Kastens.
+              <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-14 text-center" role="status" aria-live="polite">
+                <GeisterKarten laedt />
+                <p className="mt-10 text-[19px] font-hub-hero text-[#f2f1ee]">
+                  {shuffleSpinning
+                    ? "Shuffling in a fresh hand…"
+                    : lastAction?.kind === "profile"
+                      ? `Studying @${lastAction.value.replace(/^@/, "")}'s best reels…`
+                      : `Scouting reels for ${selectedCreator.name}…`}
+                </p>
+                <p key={ladeStufe} className="mt-2 text-[13px] text-[#EAC088] animate-fade-in">{ladeStufe}</p>
+                <p className="mt-1.5 text-[12.5px] text-[#6b6964]">Good finds take a few seconds. Worth the wait.</p>
+                <button
+                  onClick={handleRefresh}
+                  className="mt-5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[12px] text-[#a9a7a2] hover:text-[#f2f1ee] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-[color,box-shadow] duration-150"
+                  style={{ background: "rgba(255,255,255,0.03)" }}
+                >
+                  <X size={12} />
+                  Cancel search
+                </button>
+              </div>
+            ) : !lastAction && filtered.length === 0 ? (
+              // Steht mittig im freien Raum unter der Leiste (03.12.2026).
+              <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-14 text-center">
+                <GeisterKarten laedt={false} />
+                <p className="hub-text-ein mt-10 text-[19px] font-hub-hero text-[#f2f1ee]" style={{ ["--text-verzug" as string]: "420ms" }}>{`Thousands of reels out there. Let’s find ${selectedCreator.name}’s next one.`}</p>
+                <p className="hub-text-ein mt-2 text-[13px] text-[#8b8984]" style={{ ["--text-verzug" as string]: "540ms" }}>Describe a vibe, a hook or a niche above. Or study a creator to see what’s working for them.</p>
+              </div>
+            ) : (
             <div className="rf-hub-video-grid">
             <VideoGrid
               videos={filtered}
@@ -904,15 +1074,16 @@ export function CreativityHubPage({
               }
               emptyHint={
                 profileReelsUnavailable
-                  ? "Our provider couldn't retrieve its reels right now — try again shortly."
+                  ? "Our provider couldn't retrieve its reels right now. Try again shortly."
                   : lastAction?.kind === "profile"
                     ? "Double-check the username, or try a different public profile."
                     : lastAction
                       ? "Try a different keyword, or press Refresh for a new batch."
-                      : 'Try one of the suggestions, or type your own — e.g. "cute blonde girl".'
+                      : 'Try one of the suggestions, or type your own, like "cute blonde girl".'
               }
             />
             </div>
+            )}
 
             {lastAction?.kind === "profile" && filtered.length > 0 && profileHasMore && (
               <div className="flex justify-center mt-6">
@@ -986,7 +1157,10 @@ export function CreativityHubPage({
 
       <SavedCollectionsPopover
         open={savedPopoverOpen}
-        creator={selectedCreator}
+        // Die aktuelle Fassung der Creatorin, nicht die beim Auswaehlen
+        // gemerkte -- sonst sieht das Fenster eine neu gezogene Reihenfolge
+        // der Collections erst nach dem Neuladen.
+        creator={creators.find((c) => c.id === selectedCreator?.id) ?? selectedCreator}
         collections={collectionsStore.collections}
         onClose={() => setSavedPopoverOpen(false)}
         onOpenCollection={onOpenCollection}
@@ -1017,6 +1191,7 @@ export function CreativityHubPage({
         active={active}
       />
     </Auftritt>
+      </main>
     </div>
   );
 }

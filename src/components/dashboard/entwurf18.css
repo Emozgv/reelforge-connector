@@ -77,10 +77,12 @@
 .e18 .seg { display: flex; padding: 3px; border-radius: var(--r-md); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
 .e18 .seg button { height: 30px; padding: 0 12px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--t3); white-space: nowrap; transition: color var(--dur-micro), background-color var(--dur-micro); }
 .e18 .seg button:hover { color: var(--t1); }
-.e18 .seg button.on { color: var(--gold-ink); font-weight: 600; background: linear-gradient(180deg, #efcb92, var(--gold)); box-shadow: inset 0 1px 0 rgba(255,246,228,0.6), 0 2px 6px -2px rgba(0,0,0,0.6); }
+.e18 .seg button.on { color: var(--gold-ink); font-weight: 600; background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); box-shadow: inset 0 1px 3px rgba(255,236,206,0.3), 0 0 14px rgba(211,148,72,0.25); }
 .e18 .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 9px; font-size: 13px; font-weight: 500; white-space: nowrap; transition: filter var(--dur-micro), background var(--dur-micro); }
 .e18 .btn svg.lucide { width: 15px; height: 15px; }
-.e18 .btn-gold { color: var(--gold-ink); font-weight: 600; background: linear-gradient(180deg, #efcb92, #D9A05A 55%, #C98A3E) padding-box, linear-gradient(180deg, #f6dcae, #9c6527) border-box; border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255,246,228,0.6), 0 1px 1px rgba(0,0,0,0.6), 0 10px 24px -12px rgba(211,148,72,0.7); }
+/* 03.12.2026 (Emre): Knopf-Gold zurueck auf das fruehere Orange-Gold,
+   wie in styles/familie.css. */
+.e18 .btn-gold { color: var(--gold-ink); font-weight: 600; background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); border: 1px solid #D39448; box-shadow: inset 0 1px 3px rgba(255,236,206,0.3), 0 0 18px rgba(211,148,72,0.28); }
 .e18 .btn-gold:hover { filter: brightness(1.06); }
 .e18 .btn-gold:active { filter: brightness(0.94); }
 .e18 .btn-dark { color: var(--t1); border: 1px solid transparent; background: linear-gradient(180deg, #19191c, #121214) padding-box, linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05)) border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
@@ -315,3 +317,354 @@
 /* Fehler */
 .e18 .fehler { margin: 10px 0 0; font-size: 12.5px; color: #f2a08f; }
 .e18 .fehler-band { margin: 0; padding: 10px var(--pad); font-size: 12.5px; color: #f2a08f; background: rgba(224,102,79,0.08); border-bottom: 1px solid rgba(224,102,79,0.25); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+
+/* ---------- Verfeinerung 03.12.2026 (Emre: "schoener, nach eigenem Urteil") ----------
+   Nur Aussehen. Farben und Flaechen bleiben die gesperrten des Dashboards. */
+
+/* Kennzahlen: beim Drueberfahren eine leise Flaeche, damit man sieht,
+   dass sie anklickbar sind -- ohne das Raster zu verschieben. */
+.e18 .kpi { position: relative; }
+.e18 .kpi::before { content: ""; position: absolute; inset: -12px -14px; border-radius: 12px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); opacity: 0; transition: opacity var(--dur-short) var(--ease); pointer-events: none; }
+.e18 .kpi:hover::before, .e18 .kpi:focus-visible::before { opacity: 1; }
+.e18 .kpi > * { position: relative; }
+
+/* Reel-Karten: Aufrufe unten im Bild, wie man es von Reels kennt. */
+.e18 .frame::before { content: ""; position: absolute; inset: auto 0 0 0; height: 34%; z-index: 1; background: linear-gradient(0deg, rgba(0,0,0,0.55), transparent); pointer-events: none; }
+.e18 .r-views { position: absolute; z-index: 2; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #f6f4ef; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+.e18 .r-views svg.lucide { width: 12px; height: 12px; fill: currentColor; stroke-width: 0; }
+
+/* Waiting on you: die ruhige Zeile oben ohne Abstand nach oben. */
+.e18 .none.first { margin-top: 0; padding-top: 2px; }
+
+/* =====================================================================
+   Umbau 04.12.2026 (Emre: "es soll zeigen, was das Produkt ist")
+   Oben die Creator mit ihren Reels statt Kennzahlen, rechts "Up next"
+   statt eines leeren Kastens, unten Collections als Karten statt Tabelle.
+   Farben und Flaechen bleiben die gesperrten des Dashboards.
+   ===================================================================== */
+
+/* ---------- Deine Creator ---------- */
+.e18 .crew { padding-bottom: 34px; }
+.e18 .crew-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 14px; }
+.e18 .ck { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 14px; overflow: hidden; background: #111114; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); transition: box-shadow var(--dur-short) var(--ease), transform var(--dur-short) var(--ease); }
+.e18 .ck:hover, .e18 .ck:focus-visible { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.55), 0 24px 40px -26px rgba(0,0,0,0.95); }
+.e18 .ck-cover { position: relative; display: flex; gap: 2px; height: 128px; background: radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--ck, #333) 28%, transparent), transparent 70%), #0b0b0d; overflow: hidden; }
+.e18 .ck-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #111114 100%); pointer-events: none; }
+.e18 .ck-blatt { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.e18 .ck-blatt img, .e18 .ck-blatt > span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+.e18 .ck:hover .ck-blatt img { transform: scale(1.04); }
+.e18 .ck-blatt img { backface-visibility: hidden; will-change: transform; }
+.e18 .ck, .e18 .puls-k { isolation: isolate; }
+.e18 .ck-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; filter: saturate(0.75) brightness(0.62); }
+.e18 .ck-ini { margin: auto; font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: color-mix(in srgb, var(--ck, #888) 70%, #fff); opacity: 0.35; }
+.e18 .ck-body { position: relative; z-index: 1; display: flex; flex-direction: column; margin-top: -20px; padding: 0 14px 14px; flex: 1; }
+.e18 .ck-kopf { display: flex; align-items: flex-end; gap: 9px; min-width: 0; }
+.e18 .ck-av { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #111114, 0 0 0 4px rgba(234,192,136,0.35); }
+.e18 .ck-av.ini { display: grid; place-items: center; font-size: 12px; }
+.e18 .ck-kopf b { min-width: 0; padding-bottom: 2px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-micro); }
+.e18 .ck:hover .ck-kopf b { color: var(--gold-light); }
+.e18 .ck-plan { margin-left: auto; margin-bottom: 3px; flex: none; height: 19px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--gold-light); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.3); background: rgba(211,148,72,0.07); }
+.e18 .ck-zeile { margin-top: 8px; font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .ck-naechste { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line-soft); font-size: 12.5px; }
+.e18 .ck-naechste .nm { flex: 1; min-width: 0; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .ck-naechste .nm.leise { color: var(--num-quiet); }
+.e18 .ck-naechste .st { flex: none; font-size: 11.5px; color: var(--t3); }
+.e18 .ck-naechste .punkt { width: 7px; height: 7px; flex: none; border-radius: 2px; }
+.e18 .ck-paket { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 11px; font-size: 11.5px; color: var(--t3); white-space: nowrap; }
+.e18 .ck-paket .track { flex: 1; height: 3px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.e18 .ck-paket .track span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #9c6527, var(--gold-light)); }
+.e18 .ck.still .ck-zeile { color: var(--num-quiet); }
+.e18 .ck-mehr { align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; }
+.e18 .ck-mehr b { font-size: 14px; font-weight: 600; }
+.e18 .ck-mehr small { font-size: 12px; color: var(--t3); }
+
+/* Zehn Striche bis zum Senden */
+.e18 .meter { display: inline-flex; gap: 2px; flex: none; }
+.e18 .meter i { width: 4px; height: 11px; border-radius: 2px; background: rgba(255,255,255,0.09); }
+.e18 .meter i.an { background: linear-gradient(180deg, var(--gold-light), var(--gold)); }
+
+/* ---------- Recent Concepts: fuer wen ---------- */
+.e18 .tag.fuer { gap: 6px; padding-left: 4px; }
+.e18 .tag.fuer img, .e18 .tag.fuer .ini { width: 15px; height: 15px; border-radius: 50%; object-fit: cover; font-size: 6px; }
+
+/* ---------- Up next ---------- */
+.e18 .schritte > :first-child { border-top: 0; }
+.e18 .schritte > .woche + .task { border-top: 0; }
+.e18 .task .task-meter { display: block; margin-top: 7px; }
+.e18 .stapel { position: relative; width: 40px; height: 54px; flex: none; }
+.e18 .stapel > span { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; background: var(--raise); box-shadow: 0 0 0 1.5px var(--sheet), 0 0 0 2px rgba(255,255,255,0.08); }
+.e18 .stapel > span:nth-child(1) { z-index: 3; }
+.e18 .stapel > span:nth-child(2) { z-index: 2; translate: 5px 0; rotate: 7deg; }
+.e18 .stapel > span:nth-child(3) { z-index: 1; translate: -5px 0; rotate: -7deg; }
+.e18 .stapel img, .e18 .stapel > span > span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.e18 .woche { padding: 0 0 14px; }
+.e18 .woche .sublabel { margin-top: 0; margin-bottom: 10px; align-items: center; }
+.e18 .woche .sublabel svg.lucide { width: 13px; height: 13px; color: var(--gold-icon); }
+.e18 .woche-reihe { display: flex; gap: 8px; flex-wrap: wrap; }
+.e18 .woche-reel { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.e18 .woche-reel .bild { position: relative; width: 42px; height: 58px; border-radius: 7px; overflow: hidden; background: var(--raise); box-shadow: 0 0 0 1px rgba(255,255,255,0.08); transition: box-shadow var(--dur-micro); }
+.e18 .woche-reel .bild img, .e18 .woche-reel .bild > span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.e18 .woche-reel small { font-size: 11px; color: var(--t3); }
+.e18 .woche-reel:hover .bild { box-shadow: 0 0 0 1px rgba(234,192,136,0.7); }
+.e18 .ruhe { display: flex; flex-direction: column; align-items: flex-start; padding: 18px; border-radius: 12px; background: rgba(255,255,255,0.02); box-shadow: inset 0 0 0 1px var(--line); }
+.e18 .ruhe .ok { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 12px; background: rgba(99,192,127,0.14); color: var(--delivered); }
+.e18 .ruhe .ok svg.lucide { width: 14px; height: 14px; stroke-width: 2.2; }
+.e18 .ruhe b { font-size: 14px; font-weight: 600; }
+.e18 .ruhe small { margin-top: 3px; font-size: 12.5px; color: var(--t2); }
+.e18 .ruhe .btn { margin-top: 16px; height: 34px; }
+
+/* ---------- Collections als Karten ---------- */
+.e18 .verteilung { margin-bottom: 20px; }
+.e18 .balken { display: flex; gap: 2px; height: 6px; border-radius: 4px; overflow: hidden; background: var(--track); }
+.e18 .balken span { min-width: 6px; }
+.e18 .legende { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; }
+.e18 .legende span { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--t2); }
+.e18 .legende i { width: 7px; height: 7px; border-radius: 2px; }
+.e18 .legende b { font-weight: 600; color: var(--t1); }
+.e18 .legende span.null { color: var(--num-quiet); }
+.e18 .legende span.null b { color: var(--num-quiet); font-weight: 500; }
+.e18 .legende span.null i { opacity: 0.4; }
+.e18 .ckarten { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.e18 .ckarte { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 14px; align-items: center; min-width: 0; padding: 10px 14px 10px 10px; border-radius: 12px; background: rgba(255,255,255,0.02); box-shadow: inset 0 0 0 1px var(--line-soft); transition: background-color var(--dur-micro), box-shadow var(--dur-short) var(--ease); }
+.e18 .ckarte:hover, .e18 .ckarte:focus-visible { background: rgba(255,255,255,0.035); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.4); }
+.e18 .facher { position: relative; height: 62px; }
+.e18 .facher > span { position: absolute; top: 3px; width: 40px; height: 56px; border-radius: 6px; overflow: hidden; background: var(--raise); box-shadow: 0 0 0 1.5px #111114, 0 0 0 2px rgba(255,255,255,0.07); transition: translate var(--dur-short) var(--ease), rotate var(--dur-short) var(--ease); }
+.e18 .facher > span:nth-child(1) { left: 18px; z-index: 3; }
+.e18 .facher > span:nth-child(2) { left: 34px; z-index: 2; rotate: 8deg; }
+.e18 .facher > span:nth-child(3) { left: 2px; z-index: 1; rotate: -8deg; }
+.e18 .ckarte:hover .facher > span:nth-child(2) { translate: 3px 0; rotate: 11deg; }
+.e18 .ckarte:hover .facher > span:nth-child(3) { translate: -3px 0; rotate: -11deg; }
+.e18 .facher img, .e18 .facher > span > span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.e18 .facher.leer { display: grid; place-items: center; }
+.e18 .facher.leer svg.lucide { width: 16px; height: 16px; color: var(--num-quiet); }
+.e18 .ckarte-text { min-width: 0; display: flex; flex-direction: column; }
+.e18 .ckarte-text b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-micro); }
+.e18 .ckarte:hover .ckarte-text b { color: var(--gold-light); }
+.e18 .ckarte-text small { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; font-size: 12px; color: var(--t3); }
+.e18 .ckarte-text small img, .e18 .ckarte-text small .ini { width: 15px; height: 15px; flex: none; border-radius: 50%; object-fit: cover; font-size: 6px; }
+.e18 .ckarte-text .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .ckarte-text .stufe { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--t2); white-space: nowrap; min-width: 0; }
+.e18 .ckarte-text .stufe i { width: 7px; height: 7px; flex: none; border-radius: 2px; }
+.e18 .ckarte-text .stufe .when { margin-left: auto; padding-left: 8px; color: var(--t3); }
+.e18 .ckarte-text .stufe.leise { color: var(--num-quiet); }
+.e18 .ckarte.quiet b { color: var(--t2); font-weight: 500; }
+.e18 .ckarte.stuck { background: rgba(224,102,79,0.06); box-shadow: inset 0 0 0 1px rgba(224,102,79,0.35); }
+.e18 .ckarte.stuck .when { color: #f2a08f; }
+.e18 .pipe > .lg-more { margin-left: 2px; }
+
+/* ---------- Aktivitaet: Zeitraum hier ---------- */
+.e18 .seg-klein { width: fit-content; margin: -6px 0 18px; }
+.e18 .seg-klein button { height: 26px; padding: 0 10px; font-size: 12px; }
+.e18 .side .tl + .lg-more, .e18 .side .area > .lg-more { margin-left: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Kein Anheben der Karte selbst: sie rutschte unter der Maus weg und
+     flackerte am Rand (Emre, 04.12.2026). Rueckmeldung kommt vom Rahmen. */
+}
+@media (max-width: 1100px) {
+  .e18 .ckarten { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   Ergaenzung 04.12.2026, zweiter Schritt (Emre: Needs Attention, In
+   Production, Delivered zurueck; "die Seite ist so blass").
+   Mehr Leben nur ueber Akzente, die Flaechen bleiben neutral schwarz.
+   ===================================================================== */
+
+/* ---------- Puls: drei Kacheln unter der Begruessung ---------- */
+.e18 .hero { padding-bottom: 26px; }
+.e18 .puls { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; padding-bottom: 30px; }
+.e18 .puls-k { --farbe: var(--saved); position: relative; display: flex; flex-direction: column; min-width: 0; padding: 16px 18px 17px; border-radius: 14px; background: #111114; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); overflow: hidden; transition: box-shadow var(--dur-short) var(--ease), transform var(--dur-short) var(--ease); }
+.e18 .puls-k::before { content: ""; position: absolute; left: 18px; top: 0; width: 34px; height: 2px; border-radius: 0 0 2px 2px; background: var(--farbe); opacity: 0.9; }
+.e18 .puls-k:hover, .e18 .puls-k:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--farbe) 55%, transparent), 0 22px 40px -26px rgba(0,0,0,0.95); }
+.e18 .puls-k.ruhig { --farbe: var(--delivered); }
+.e18 .puls-k.alarm { --farbe: var(--cancelled); box-shadow: inset 0 0 0 1px rgba(224,102,79,0.45), 0 0 26px -6px rgba(224,102,79,0.25); }
+.e18 .puls-k.prod { --farbe: var(--production); }
+.e18 .puls-k.fertig { --farbe: var(--delivered); }
+.e18 .puls-kopf { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; color: var(--t2); white-space: nowrap; transition: color var(--dur-micro); }
+.e18 .puls-ic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--farbe) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--farbe) 30%, transparent); }
+.e18 .puls-ic svg.lucide { width: 15px; height: 15px; color: var(--farbe); stroke-width: 1.9; }
+.e18 .puls-go { margin-left: auto; width: 14px !important; height: 14px !important; color: var(--t3); opacity: 0; transition: opacity var(--dur-micro); }
+.e18 .puls-k:hover .puls-go { opacity: 1; color: var(--gold-light); }
+.e18 .puls-k:hover .puls-kopf { color: var(--t1); }
+.e18 .puls-wert { position: relative; display: inline-flex; align-items: flex-start; gap: 6px; margin-top: 14px; font-size: 38px; line-height: 40px; font-weight: 600; letter-spacing: -0.035em; color: var(--t1); }
+.e18 .puls-k.alarm .puls-wert { color: #ffb4a4; }
+.e18 .puls-punkt { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--cancelled); box-shadow: 0 0 0 4px rgba(224,102,79,0.18); }
+.e18 .puls-fuss { margin-top: 8px; font-size: 12.5px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .puls-k.ruhig .puls-fuss { color: #8fd0a3; }
+@media (prefers-reduced-motion: no-preference) {
+  .e18 .puls-punkt { animation: e18-puls 1.8s ease-in-out infinite; }
+}
+@keyframes e18-puls { 50% { box-shadow: 0 0 0 7px rgba(224,102,79,0.05); } }
+@media (max-width: 900px) { .e18 .puls { grid-template-columns: 1fr; } }
+
+/* ---------- Weniger blass ---------- */
+/* Creator-Karten: Fotos nicht mehr abgedunkelt, Initialen-Karten in der
+   eigenen Farbe der Creatorin statt grau. */
+.e18 .ck-foto { filter: saturate(1) brightness(0.86); }
+.e18 .ck-cover { background: radial-gradient(130% 100% at 25% 0%, color-mix(in srgb, var(--ck, #333) 55%, transparent), transparent 72%), #0b0b0d; }
+.e18 .ck-ini { color: #fff; opacity: 0.8; font-size: 38px; text-shadow: 0 2px 18px rgba(0,0,0,0.35); }
+.e18 .ck-zeile { color: var(--t2); }
+.e18 .ck.still .ck-zeile { color: var(--t3); }
+/* Ueberschriften kraeftiger */
+.e18 .area-head h2 { font-size: 16.5px; letter-spacing: -0.018em; }
+.e18 .area-head .sub { color: var(--t3); }
+/* Collections-Karten: deutlichere Flaeche und groessere Faecher */
+.e18 .ckarte { background: #111114; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); padding: 12px 16px 12px 12px; }
+.e18 .ckarte-text .stufe { color: var(--t1); }
+.e18 .balken { height: 8px; }
+/* Up next: Handlungen in Gold */
+.e18 .schritte .task .act { min-width: 52px; justify-content: center; }
+
+/* Creator-Karten: goldener Rahmen beim Drueberfahren, unten kraeftig und
+   nach oben langsam auslaufend (Emre, 04.12.2026). Vorher verdeckte das
+   Titelbild den oberen Teil des Rahmens, er hoerte dort abrupt auf. */
+.e18 .ck:hover, .e18 .ck:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), 0 24px 40px -26px rgba(0,0,0,0.95); }
+.e18 .ck::before {
+  content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(0deg, rgba(234,192,136,0.85) 0%, rgba(234,192,136,0.55) 30%, rgba(234,192,136,0.18) 60%, rgba(234,192,136,0) 88%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity var(--dur-short) var(--ease);
+}
+.e18 .ck:hover::before, .e18 .ck:focus-visible::before { opacity: 1; }
+
+/* ---------- Recent Concepts, verfeinert (04.12.2026) ----------
+   Sechs kleinere Reels in einer Reihe statt vier grosser; oben links nur
+   das Profilbild der Creatorin; darunter wo es liegt, woher es kommt und
+   wann es gespeichert wurde. */
+.e18 .reels { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 12px; }
+.e18 .reel .frame { border-radius: 11px; }
+.e18 .r-top { top: 8px; left: 8px; right: 8px; align-items: center; }
+.e18 .r-top .tag { height: 20px; padding: 0 6px; font-size: 10.5px; }
+.e18 .r-av { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(8,8,9,0.6); box-shadow: 0 0 0 1px rgba(255,255,255,0.18); overflow: hidden; }
+.e18 .r-av img, .e18 .r-av .ini { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; font-size: 8px; }
+.e18 .r-views { left: 8px; bottom: 8px; font-size: 11.5px; }
+.e18 .cap { padding-top: 10px; }
+.e18 .cap b { font-size: 13px; }
+.e18 .cap small { margin-top: 3px; font-size: 11.5px; }
+.e18 .cap small.wo { margin-top: 5px; color: var(--t2); }
+.e18 .cap small.wo svg.lucide { width: 12px; height: 12px; color: var(--gold-icon); }
+@media (max-width: 1100px) { .e18 .reels { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+/* Profilbild auf den Reels: etwas groesser, Bild fuellt den Kreis ganz aus
+   (vorher stand es mit Abstand im Ring), gleiche Hoehe wie die Laufzeit. */
+.e18 .r-av { width: 28px; height: 28px; background: none; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.55), 0 2px 8px rgba(0,0,0,0.45); }
+.e18 .r-av img, .e18 .r-av .ini { width: 100%; height: 100%; font-size: 9px; }
+.e18 .r-top .tag { height: 22px; padding: 0 7px; font-size: 11px; }
+/* Das Profilbild darf nicht die Regel des grossen Reel-Bildes erben
+   (".frame img" legt Bilder absolut ueber die ganze Karte). */
+.e18 .frame .r-av { position: relative; z-index: 2; flex: none; }
+.e18 .frame .r-av img { position: static; inset: auto; display: block; }
+
+/* Creator-Karten ohne Bild-Zoom (04.12.2026): Emre sah Bilder kurz
+   verschwinden. Der Zoom zwang den Browser, die Bilder in eigene Ebenen
+   unter einer abgerundeten Maske zu legen -- dabei koennen sie kurz nicht
+   gezeichnet werden. Ruhiger ist es ohnehin; der goldene Rahmen reicht. */
+.e18 .ck:hover .ck-blatt img { transform: none; }
+.e18 .ck-blatt img, .e18 .ck-blatt > span { transition: none; will-change: auto; backface-visibility: visible; }
+.e18 .ck, .e18 .puls-k { isolation: auto; }
+
+/* Goldener Verlaufsrahmen ohne eigene Schicht (04.12.2026). Die vorige
+   Fassung lag als maskierte Ebene ueber der Karte; zusammen mit dem
+   Bild-Zoom liess sie Chrome Teile der Kartenreihe kurz nicht zeichnen
+   (Emres Bildschirmfoto 14:51). Jetzt ist der Rahmen der echte Rand der
+   Karte, gefuellt mit einem Verlauf -- keine Maske, keine Zusatzebene. */
+@property --ck-rand { syntax: "<color>"; inherits: false; initial-value: rgba(234,192,136,0); }
+.e18 .ck::before { content: none; }
+.e18 .ck {
+  --ck-rand: rgba(234,192,136,0);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#111114, #111114) padding-box,
+    linear-gradient(0deg,
+      var(--ck-rand) 0%,
+      color-mix(in srgb, var(--ck-rand) 65%, transparent) 30%,
+      color-mix(in srgb, var(--ck-rand) 22%, transparent) 60%,
+      transparent 88%) border-box,
+    linear-gradient(rgba(255,255,255,0.07), rgba(255,255,255,0.07)) border-box;
+  box-shadow: none;
+  transition: --ck-rand var(--dur-short) var(--ease), box-shadow var(--dur-short) var(--ease);
+}
+.e18 .ck:hover, .e18 .ck:focus-visible { --ck-rand: rgba(234,192,136,0.85); box-shadow: 0 24px 40px -26px rgba(0,0,0,0.95); }
+.e18 .ck-cover { border-radius: 13px 13px 0 0; }
+
+/* ---------- Up next fuer den Inhaber (Leitfaden, 04.12.2026) ----------
+   Jede Zeile sagt oben in einem kleinen farbigen Etikett, WARUM sie da
+   steht. Farbe nur, wo es drauf ankommt: Rot ueberfaellig, Blau Frage,
+   Gruen Freigabe, Orange unterwegs; alles andere leise. */
+.e18 .schritte .task { padding: 12px 0; }
+.e18 .etikett { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t3); }
+.e18 .etikett::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: currentColor; opacity: 0.9; }
+.e18 .etikett.frage { color: var(--review); }
+.e18 .etikett.freigabe { color: var(--delivered); }
+.e18 .etikett.ueber { color: var(--cancelled); }
+.e18 .etikett.kommt { color: var(--production); }
+.e18 .etikett.entwurf { color: var(--gold-icon); }
+.e18 .task.ueber b { color: #ffb4a4; }
+.e18 .task .thumb.gut { background: rgba(99,192,127,0.10); box-shadow: inset 0 0 0 1px rgba(99,192,127,0.3); }
+.e18 .task .thumb.gut svg.lucide { color: var(--delivered); }
+.e18 .schritte > .lg-more { margin: 4px 0 0; }
+.e18 .schritte .woche { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+
+/* =====================================================================
+   Up next als Agenda (Richtung B, Emre 04.12.2026)
+   Ruhige Zeilen ohne Knoepfe: Gesicht, Titel, ein Satz, rechts der Termin.
+   Zu spaet = ganze Zeile leicht rot (wie Entwurf C).
+   ===================================================================== */
+.e18 .agenda { display: flex; flex-direction: column; gap: 2px; margin: 0 -10px; }
+.e18 .ag { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 9px 10px; border-radius: 10px; transition: background-color var(--dur-micro); }
+.e18 .ag:hover, .e18 .ag:has(.ag-haupt:hover) { background: rgba(255,255,255,0.04); }
+.e18 .ag-haupt { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.e18 .ag-av { width: 30px; height: 30px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+.e18 .ag-av.ini { display: grid; place-items: center; font-size: 10px; }
+.e18 .ag-text { display: flex; flex-direction: column; min-width: 0; }
+.e18 .ag-text b { font-size: 13.5px; font-weight: 500; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-micro); }
+.e18 .ag-text small { margin-top: 1px; font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .ag:hover .ag-text b { color: var(--gold-light); }
+.e18 .ag-rechts { flex: none; margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--t2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Farbe rechts nur, wo sie etwas bedeutet */
+.e18 .ag.frage .ag-rechts { color: var(--review); }
+.e18 .ag.kommt .ag-rechts { color: var(--production); }
+.e18 .ag.entwurf .ag-rechts, .e18 .ag.sortieren .ag-rechts, .e18 .ag.liegt .ag-rechts { color: var(--t3); font-weight: 400; }
+.e18 .ag-tun { height: 26px; padding: 0 10px; border-radius: 7px; color: var(--delivered) !important; background: rgba(99,192,127,0.08); box-shadow: inset 0 0 0 1px rgba(99,192,127,0.3); transition: background-color var(--dur-micro); }
+.e18 .ag-tun:hover { background: rgba(99,192,127,0.14); }
+.e18 .ag-tun:disabled { opacity: .6; }
+/* Zu spaet: ganze Zeile leicht rot */
+.e18 .ag.ueber { background: rgba(224,102,79,0.07); box-shadow: inset 0 0 0 1px rgba(224,102,79,0.28); }
+.e18 .ag.ueber:hover { background: rgba(224,102,79,0.11); }
+.e18 .ag.ueber .ag-rechts { color: #f2a08f; }
+.e18 .ag.ueber .ag-text small { color: #d9968a; }
+.e18 .ag-mehr { align-self: flex-start; margin: 4px 10px 0; padding: 4px 0; font-size: 12.5px; color: var(--t3); transition: color var(--dur-micro); }
+.e18 .ag-mehr:hover { color: var(--gold-light); }
+.e18 .agenda .woche { margin: 14px 10px 0; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.e18 .agenda .fehler { margin: 6px 10px 0; }
+
+/* Fenster "View all": von rechts, ueber dem Dashboard */
+.e18 .ag-schleier { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.55); backdrop-filter: blur(2px); }
+.e18 .ag-fenster { position: fixed; z-index: 61; top: 8px; right: 8px; bottom: 8px; width: min(440px, calc(100vw - 16px)); display: flex; flex-direction: column; border-radius: 16px; background: #0e0e10; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), -30px 0 60px -20px rgba(0,0,0,0.9); }
+.e18 .ag-fenster-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 22px 16px; border-bottom: 1px solid var(--line); }
+.e18 .ag-fenster-kopf h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.e18 .ag-fenster-kopf .sub { display: block; margin-top: 3px; font-size: 12.5px; color: var(--t3); }
+.e18 .ag-fenster-inhalt { flex: 1; overflow-y: auto; padding: 8px 22px 24px; }
+.e18 .ag-gruppe { margin-top: 16px; }
+.e18 .ag-gruppe-titel { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--t3); }
+.e18 .ag-gruppe-titel span { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 6px; font-size: 11px; color: var(--t2); background: rgba(255,255,255,0.06); }
+@media (prefers-reduced-motion: no-preference) {
+  .e18 .ag-schleier { animation: e18-appear .25s var(--ease) both; }
+  .e18 .ag-fenster { animation: e18-rein .32s var(--ease) both; }
+}
+@keyframes e18-rein { from { opacity: 0; translate: 24px 0; } to { opacity: 1; translate: 0 0; } }
+
+/* ---- Weniger Gesichter (04.12.2026): Gesicht nur noch bei "Your creators",
+   Collections; Up next und Recent Concepts behalten ihr Profilbild (Reels: kleiner). ---- */
+.e18 .r-av { width: 20px; height: 20px; box-shadow: 0 0 0 1px rgba(255,255,255,0.5), 0 1px 6px rgba(0,0,0,0.45); }
+.e18 .r-av .ini { font-size: 7px; }
+.e18 .ag-wer { color: var(--t2); }
+
+/* ---- Linien wie Emres Vorlage (04.12.2026): deckend, rein grau, 1 px.
+   Vorlage gemessen: Linie #232323 auf #0a0a0a. Unsere Flaeche ist etwas
+   heller (#0e0e10), darum #262626 fuer den gleichen Abstand zur Flaeche.
+   Gilt fuer das Raster (Trennlinien + Rand der Flaeche), nicht fuer
+   Karten-Umrisse. ---- */
+.e18 { --line: #262626; }
+.e18 .sheet { box-shadow: inset 0 0 0 1px #262626, 0 30px 60px -30px rgba(0,0,0,0.9); }

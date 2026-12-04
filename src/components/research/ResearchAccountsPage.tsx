@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Auftritt } from "../shared/v3";
-import { KOPF_ABSTAND, KOPF_KUERZEL, KOPF_TITEL, KOPF_UNTERZEILE } from "../../lib/pageHeader";
+import "../../styles/familie.css";
 import { feedAuffrischen, quelleLesen, quelleWechseln } from "./LiveBuehne";
 import {
   Plus,
@@ -15,10 +15,9 @@ import {
   RefreshCw,
   Square,
   CheckCircle2,
-  StickyNote,
+  Power,
   FolderOpen,
   Bookmark,
-  Diamond,
   // Die Zeichen fuer die Kennzahlen des laufenden Reels. Bewusst aus
   // demselben Satz wie der Rest der Oberflaeche -- gleiche Strichstaerke,
   // gleiche Rundungen. Ein fremder Satz (oder Emoji) faellt sofort auf.
@@ -50,15 +49,11 @@ import { SwipeResearchPlayer, type LikeStatus, type RepostStatus, type FollowSta
 import { DownloadConnectorButton } from "./DownloadConnectorButton";
 import { CommentsPanel } from "./CommentsPanel";
 import { ProfilBuehne } from "./ProfilBuehne";
-import { panelStil } from "../../lib/panelLook";
 
-// Local, page-scoped copy of DashboardPage.tsx's PANEL/PANEL_STYLE —
-// byte-identical values, duplicated rather than imported so that frozen
-// file stays untouched. The user was explicit: Dashboard's panel IS the
-// brand DNA, not a close approximation of it — no gold ring, no extra
-// depth tuning, just the same panel.
-const PANEL = "rounded-xl border border-[#1a130b]";
-const PANEL_STYLE = panelStil();
+// Familie (01.12.2026): die Panels der Live-Ansicht in der Flaechen-
+// sprache des neuen Dashboards (styles/familie.css, .panel). Nur das
+// Aussehen -- Groessen, Spalten und Verhalten bleiben, wie sie sind.
+const PANEL = "panel";
 
 // Die Kennzahlen zum laufenden Reel, so wie Instagram sie liefert.
 // Fehlt ein Wert, steht ein Strich -- nie eine ausgedachte Null.
@@ -119,8 +114,8 @@ function SessionRow({ label, value, muted, genau, icon: Icon }: { label: string;
           shrink-0, damit die Beschriftung beim Umbrechen nicht ins Zeichen
           laeuft. */}
       <span className="flex items-center gap-2 min-w-0">
-        {Icon && <Icon size={12.5} strokeWidth={1.75} className="shrink-0 text-neutral-600" />}
-        <span className="text-[11px] text-neutral-500 truncate">{label}</span>
+        {Icon && <Icon size={13} strokeWidth={1.75} className="shrink-0 text-[#6b6964]" />}
+        <span className="text-[12px] text-[#8b8984] truncate">{label}</span>
       </span>
       {/* genau: die ungerundete Zahl beim Darueberfahren -- "250.8K" sagt
           nicht, ob 250.798 oder 250.850 gemeint ist.
@@ -132,8 +127,8 @@ function SessionRow({ label, value, muted, genau, icon: Icon }: { label: string;
       <span className="relative group flex items-center justify-end">
         <span
           className={[
-            "text-[12px] font-medium text-right cursor-default select-none",
-            muted ? "text-neutral-600" : "text-neutral-50",
+            "text-[12.5px] font-medium text-right cursor-default select-none tabular-nums",
+            muted ? "text-[#6b6964]" : "text-[#f2f1ee]",
           ].join(" ")}
         >
           {value}
@@ -167,6 +162,9 @@ function QuickActionButton({
   danger?: boolean;
 }) {
   const inactive = disabled || !onClick;
+  // Kachel statt breiter Leiste (03.12.2026): vier Aktionen als 2x2-Raster,
+  // Zeichen oben in eigenem Feld, Beschriftung darunter. Zustaende wie
+  // vorher: aktiv, rot fuer "End Research", ausgegraut wenn nicht moeglich.
   return (
     <button
       type="button"
@@ -174,22 +172,28 @@ function QuickActionButton({
       disabled={inactive}
       title={!onClick ? "Not available yet" : undefined}
       className={[
-        "press-feedback flex items-center gap-2.5 h-12 px-3.5 rounded-lg border text-[12.5px] transition-colors duration-150",
+        "group flex flex-col items-start justify-between gap-3 min-h-[84px] p-3 rounded-[11px] text-left text-[12px] leading-[1.3] transition-[background-color,box-shadow,color] duration-150",
         inactive
-          ? "border-white/[0.06] bg-[#0c0c0e] text-neutral-600 cursor-not-allowed"
+          ? "text-[#6b6964] bg-white/[0.02] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] cursor-not-allowed"
           : danger
-            ? "border-rose-500/30 bg-rose-500/[0.08] text-rose-200 hover:border-rose-500/50 hover:bg-rose-500/[0.14]"
-            : "border-white/[0.07] bg-[#111114] text-neutral-50 hover:border-[#D39448]/35 hover:bg-[#161613]",
+            ? "text-[#f2a08f] bg-[rgba(224,102,79,0.07)] shadow-[inset_0_0_0_1px_rgba(224,102,79,0.28)] hover:bg-[rgba(224,102,79,0.13)]"
+            : "text-[#f2f1ee] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)]",
       ].join(" ")}
     >
-      <Icon
-        size={14}
+      <span
         className={[
-          spinning ? "animate-spin" : "",
-          inactive ? "text-neutral-600" : danger ? "text-rose-400" : "text-[#D39448]",
+          "flex h-7 w-7 items-center justify-center rounded-[8px]",
+          inactive ? "bg-white/[0.03]" : danger ? "bg-[rgba(224,102,79,0.12)]" : "bg-[rgba(211,148,72,0.12)]",
         ].join(" ")}
-        style={inactive ? undefined : { filter: danger ? "drop-shadow(0 0 2px #f4374780)" : "drop-shadow(0 0 2px #D3944880)" }}
-      />
+      >
+        <Icon
+          size={14}
+          className={[
+            spinning ? "animate-spin" : "",
+            inactive ? "text-[#6b6964]" : danger ? "text-[#e0664f]" : "text-[#EAC088]",
+          ].join(" ")}
+        />
+      </span>
       {label}
     </button>
   );
@@ -225,7 +229,7 @@ function ResearchInfoPopover() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="About Research training signals"
-        className="w-5 h-5 rounded-full flex items-center justify-center text-neutral-600 hover:text-neutral-300 transition-colors duration-150"
+        className="w-6 h-6 rounded-full flex items-center justify-center text-[#6b6964] hover:text-[#EAC088] transition-colors duration-150"
       >
         <Info size={14} />
       </button>
@@ -636,12 +640,21 @@ export function ResearchAccountsPage({
   // Kreis. Vorher haengte das Drehen am Sitzungszustand -- und der ist beim
   // Starten derselbe, also drehte es sich auch dann mit (09.10.2026).
   const [frischtAuf, setFrischtAuf] = useState(false);
+  // "Close Connector" (04.12.2026): laeuft gerade, und was dabei herauskam,
+  // falls es nicht geklappt hat.
+  const [schliesstConnector, setSchliesstConnector] = useState(false);
+  const [schliessMeldung, setSchliessMeldung] = useState<string | null>(null);
   // Beginn und Dauer der laufenden Sitzung. Beides stand bisher auf einem
   // Strich, weil es den Wert nirgends gab -- die Oberflaeche kann ihn aber
   // selbst fuehren: ab dem Moment, in dem die Sitzung steht.
   const [beginn, setBeginn] = useState<number | null>(null);
   const [, tickt] = useState(0);
   const liveSession = useLiveResearchSession(workspaceId);
+  // Ist der Connector weg (oder neu verbunden), gilt ein alter Hinweis
+  // zum Schliessen nicht mehr.
+  useEffect(() => {
+    if (liveSession.status === "needs_connector") setSchliessMeldung(null);
+  }, [liveSession.status]);
 
   useEffect(() => {
     if (!creators.some((c) => c.id === selectedCreator?.id)) setSelectedCreator(creators[0] ?? null);
@@ -972,70 +985,61 @@ export function ResearchAccountsPage({
     // sitzt (mx-auto weiter unten), rutschte alles um ein paar Pixel zur
     // Seite -- beim Beenden wieder zurueck. (Am 10.10.2026 von Emre
     // bemerkt.) Die Spaltenbreiten selbst sind fest, die waren es nicht.
-    <div className="relative h-full overflow-y-auto" style={{ background: "#020203", scrollbarGutter: "stable" }}>
+    // Familie (01.12.2026): dieselbe Flaeche und derselbe Kopf wie das
+    // Dashboard. Die Breiten der Live-Ansicht darunter bleiben unveraendert.
+    <div className="rf-fam relative" style={{ scrollbarGutter: "stable" }}>
+      <main className="sheet">
       {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen Schlag
           dazustehen -- derselbe Auftritt wie auf Billing (11.10.2026). */}
-      <Auftritt className="relative max-w-[1560px] xl:max-w-[1820px] 2xl:max-w-[2100px] mx-auto px-8 xl:px-10 2xl:px-14 pt-8 pb-8">
-        <div className="relative flex items-start justify-between gap-6">
+      <Auftritt className="relative max-w-[1560px] xl:max-w-[1820px] 2xl:max-w-[2100px] mx-auto px-7 xl:px-9 2xl:px-12 pt-[30px] pb-8">
+        <div className="relative flex items-end justify-between gap-6">
           <div>
-            <span className={KOPF_KUERZEL}>Research Accounts</span>
-            <h1 className={`${KOPF_TITEL} flex items-center gap-2`}>
+            <div className="kicker">
+              <b>Research Accounts</b>
+            </div>
+            <h1 className="title flex items-center gap-2">
               Live research. Real insights.
               <ResearchInfoPopover />
             </h1>
-            <p className={`${KOPF_UNTERZEILE} text-neutral-500 max-w-xl`}>
+            <p className="lede">
               Monitor creator content, capture winning concepts, and save directly into your Collections.
             </p>
           </div>
-          <div className="flex flex-col items-end gap-3 shrink-0">
-            {/* Der Abstand stand auf 44 Punkt. Dadurch war diese Spalte
-                136 Punkt hoch, der Kopftext links nur rund 100 -- und weil
-                sich die Kopfzeile nach der hoeheren Seite richtet, klaffte
-                unter dem Kopf eine Luecke, die es auf keinem anderen
-                Reiter gab (Emre, 11.10.2026). Mit 12 Punkt sind beide
-                Seiten gleich hoch. */}
-            <DownloadConnectorButton />
-            {/* Reachability is real, driven straight off liveSession.status
-                (the same signal the player uses for "Connector needs to
-                start") — see connectorReachability() above. Version is
-                still not shown: Connector doesn't report it over /health
-                today, and DownloadConnectorButton deliberately avoids its
-                own status indicator (see its comment), so this stays the
-                one real reachability readout on the page. */}
+          {/* Kopf rechts (03.12.2026): Status und Download in EINER Zeile,
+              auf Hoehe der Unterzeile -- statt zweier gestapelter Kaesten.
+              Die Auskunft ist unveraendert dieselbe (liveSession.status,
+              siehe connectorReachability). */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {(() => {
               const reachability = connectorReachability(liveSession.status);
               return (
                 <div
-                  title={reachability.label}
-                  className="flex items-center gap-4 h-[52px] px-4 rounded-xl border border-[#1a130b]"
-                  style={PANEL_STYLE}
+                  title={`Connector: ${reachability.label}`}
+                  className="inline-flex items-center gap-2 h-[38px] px-3.5 rounded-[9px] text-[12.5px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                  style={{ background: "rgba(255,255,255,0.035)" }}
                 >
-                  <div className="leading-tight">
-                    <p className="text-[12px] text-neutral-400">Connector Status</p>
-                    <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-300 mt-0.5">
-                      <span
-                        className={["w-1.5 h-1.5 rounded-full", reachability.dotClass].join(" ")}
-                        style={{ ["--pulse-live-color" as string]: reachability.pulseColor }}
-                      />
-                      {reachability.label}
-                    </p>
-                  </div>
-                  <Diamond size={14} className="text-neutral-500 shrink-0" />
+                  <span
+                    className={["w-1.5 h-1.5 rounded-full", reachability.dotClass].join(" ")}
+                    style={{ ["--pulse-live-color" as string]: reachability.pulseColor }}
+                  />
+                  <span className="text-[#8b8984]">Connector</span>
+                  <span className="text-[#f2f1ee] font-medium">{reachability.label}</span>
                 </div>
               );
             })()}
+            <DownloadConnectorButton />
           </div>
         </div>
 
         {/* consolidated toolbar — Creator, platform, and connected-account
             chips in one row, matching the reference. Same account rail as
             before, just no longer a separate row underneath. */}
-        <div className={`${PANEL} ${KOPF_ABSTAND} flex items-center gap-3 flex-wrap px-4 py-3`} style={PANEL_STYLE}>
+        <div className="mt-7 pt-5 border-t border-[#262626] flex items-center gap-3 flex-wrap">
           <CreatorSelector creators={creators} selected={selectedCreator} onSelect={setSelectedCreator} />
 
-          <span className="w-px h-8 bg-white/[0.08] shrink-0" />
+          <span className="w-px h-7 bg-white/[0.075] shrink-0" />
 
-          <div className="flex items-center h-11 p-1 rounded-full glass-panel">
+          <div className="seg">
             {(["instagram", "tiktok"] as const).map((p) => {
               // Temporarily disabled while TikTok's real-session reliability
               // (login blocks, feed freshness) gets re-verified on a clean
@@ -1054,19 +1058,14 @@ export function ResearchAccountsPage({
                   disabled={disabled}
                   title={disabled ? "TikTok Research is temporarily unavailable" : undefined}
                   className={[
-                    "press-feedback flex items-center gap-1.5 h-9 px-4 rounded-full border text-[13px] capitalize transition-colors duration-150",
-                    disabled
-                      ? "border-transparent text-neutral-700 opacity-50 cursor-not-allowed"
-                      : platform === p
-                        ? "border-[#141009] text-[#f0c58c]"
-                        : "border-transparent text-neutral-500 hover:text-neutral-300",
+                    "capitalize",
+                    disabled ? "opacity-40 !cursor-not-allowed" : platform === p ? "on" : "",
                   ].join(" ")}
-                  style={!disabled && platform === p ? { background: "linear-gradient(90deg, #2a1e11, #1a1510)" } : undefined}
                 >
                   <PlatformIcon platform={p} size={12} />
                   {p === "instagram" ? "Instagram" : "TikTok"}
                   {disabled && (
-                    <span className="ml-0.5 text-[9px] tracking-wide uppercase text-neutral-600 font-medium">
+                    <span className="ml-0.5 text-[9px] tracking-wide uppercase text-[#6b6964] font-medium">
                       Beta
                     </span>
                   )}
@@ -1075,17 +1074,15 @@ export function ResearchAccountsPage({
             })}
           </div>
 
-          <span className="text-[11.5px] text-neutral-600 ml-1 shrink-0">Connected Accounts</span>
+          <span className="ml-1 shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6b6964]">Accounts</span>
           {currentAccounts.map((a) => (
             <button
               key={a.id}
               onClick={() => setAccountId(a.id)}
-              className={[
-                "press-feedback group flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full border transition-all duration-150",
-                a.id === currentAccount?.id
-                  ? "border-[#D39448]/60 bg-[#D39448]/[0.16] text-[#D39448]"
-                  : "border-white/[0.08] text-neutral-200 hover:text-neutral-50 hover:border-[#D39448]/35",
-              ].join(" ")}
+              // Gewaehltes Konto: heller Grund mit Goldrand statt Vollgold --
+              // sonst standen zwei goldene Flaechen (Plattform + Konto)
+              // nebeneinander und stritten um den Blick (03.12.2026).
+              className={`chip group !pl-2.5${a.id === currentAccount?.id ? " !text-[#f2f1ee] !bg-[rgba(234,192,136,0.10)] !shadow-[inset_0_0_0_1px_rgba(234,192,136,0.5)]" : ""}`}
             >
               <PlatformIcon platform={a.platform} size={12} />
               <span className="text-[12.5px]">{a.label}</span>
@@ -1145,13 +1142,13 @@ export function ResearchAccountsPage({
                 ? `Up to ${MAX_RESEARCH_ACCOUNTS_PER_PLATFORM} accounts`
                 : "Connect a research account"
             }
-            className="press-feedback flex items-center gap-1 h-9 px-3 rounded-full border border-dashed border-white/[0.14] text-[12.5px] text-neutral-500 hover:text-neutral-200 hover:border-white/25 transition-colors duration-150 disabled:opacity-30 disabled:cursor-default"
+            className="chip !bg-transparent !shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] [border-style:dashed] hover:!shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)] disabled:opacity-30 disabled:cursor-default"
           >
             <Plus size={13} />
             Connect account
           </button>
         </div>
-        {reconnectError && <p className="mt-2 text-[11.5px] text-rose-300/85">{reconnectError}</p>}
+        {reconnectError && <p className="mt-2 text-[12px] text-[#f2a08f]">{reconnectError}</p>}
 
 
         {connectFlow && (
@@ -1174,15 +1171,15 @@ export function ResearchAccountsPage({
         )}
 
         {!currentAccount ? (
-          <div className="mt-6 flex flex-col items-center justify-center text-center rounded-xl surface-panel py-24">
-            <Users size={20} className="text-neutral-700 mb-2.5" />
-            <p className="text-[14.5px] font-serif text-neutral-300">
+          <div className="panel mt-6 flex flex-col items-center justify-center text-center py-24">
+            <Users size={20} className="text-[#8b8984] mb-2.5" />
+            <p className="text-[14px] text-[#a9a7a2]">
               No {platform === "instagram" ? "Instagram" : "TikTok"} research accounts for {selectedCreator.name} yet.
             </p>
-            <p className="text-[12px] text-neutral-600 mt-1.5">Connect one above to start researching from its trained feed.</p>
+            <p className="text-[12px] text-[#8b8984] mt-1.5">Connect one above to start researching from its trained feed.</p>
           </div>
         ) : mode === "swipe" ? (
-          <div className="relative mt-5 grid gap-7 items-stretch grid-cols-1 min-[1000px]:grid-cols-[minmax(0,1fr)_464px] min-[1280px]:grid-cols-[minmax(0,1fr)_464px_minmax(0,1.05fr)]">
+          <div className="raster-probe relative mt-5 grid gap-7 items-stretch grid-cols-1 min-[1000px]:grid-cols-[minmax(0,1fr)_464px] min-[1280px]:grid-cols-[minmax(0,1fr)_464px_minmax(0,1.05fr)]">
             {/* Die zweite Buehne legt sich ueber genau diese drei Panels --
                 Seitenleiste und Kopfzeile bleiben stehen (so von Emre am
                 10.10.2026 eingezeichnet). Darum sitzt sie hier als Ebene
@@ -1210,8 +1207,8 @@ export function ResearchAccountsPage({
                 daneben. Der uebrige Platz geht komplett an die Luecke vor
                 der Kommentarspalte (ml-auto dort). */}
             <div className="min-w-0 self-stretch flex flex-col gap-4">
-              <div className={PANEL + " p-5"} style={PANEL_STYLE}>
-                <p className="text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 font-medium mb-3">
+              <div className={PANEL + " p-5"}>
+                <p className="panel-label mb-3.5">
                   Session Context
                 </p>
                 <div className="space-y-3">
@@ -1233,7 +1230,12 @@ export function ResearchAccountsPage({
                     value={
                       <span>
                         {currentAccount.label}
-                        {liveSession.status === "active" && <span className="text-emerald-400"> - Active</span>}
+                        {liveSession.status === "active" && (
+                          <span className="ml-2 inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-300 bg-emerald-400/10 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)] align-middle">
+                            <span className="w-1 h-1 rounded-full bg-emerald-400" />
+                            Live
+                          </span>
+                        )}
                       </span>
                     }
                   />
@@ -1259,8 +1261,8 @@ export function ResearchAccountsPage({
                     einer dort, steht hier ein Strich, nie eine erfundene
                     Null. Shares liefert Instagram nicht, deshalb gar nicht
                     erst aufgefuehrt. */}
-                <div className="mt-4 pt-4 border-t border-white/[0.07]">
-                  <p className="text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 font-medium mb-3">
+                <div className="mt-4 pt-4 border-t border-white/[0.05]">
+                  <p className="panel-label mb-3.5">
                     Current Reel
                   </p>
                   {/* Blendet das Konto seine Like-Zahl aus, stehen bei Likes
@@ -1286,11 +1288,11 @@ export function ResearchAccountsPage({
                   gleichen Linie wie Player und Kommentare -- sonst endete
                   die linke Spalte frueher und die drei Panels standen
                   unten versetzt (10.10.2026 von Emre bemerkt). */}
-              <div className={PANEL + " p-5 flex-1"} style={PANEL_STYLE}>
-                <p className="text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 font-medium mb-3">
+              <div className={PANEL + " p-5 flex-1"}>
+                <p className="panel-label mb-3.5">
                   Quick Actions
                 </p>
-                <div className="flex flex-col gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
                   <QuickActionButton
                     icon={RefreshCw}
                     label="Refresh Feed"
@@ -1319,9 +1321,44 @@ export function ResearchAccountsPage({
                   />
                   {/* No "reviewed" state exists on any feed item yet. */}
                   <QuickActionButton icon={CheckCircle2} label="Mark All As Reviewed" />
-                  {/* No creator-note storage exists anywhere in the app yet. */}
-                  <QuickActionButton icon={StickyNote} label="Add Creator Note" />
+                  {/* Direkt unter "End Research" (Emre, 04.12.2026). Nur
+                      moeglich, wenn der Connector laeuft; eine laufende
+                      Recherche wird vorher sauber beendet. */}
+                  <QuickActionButton
+                    icon={Power}
+                    label={schliesstConnector ? "Closing…" : "Close Connector"}
+                    spinning={false}
+                    disabled={
+                      schliesstConnector ||
+                      liveSession.status === "needs_connector" ||
+                      liveSession.status === "checking" ||
+                      liveSession.status === "connecting" ||
+                      liveSession.status === "updating"
+                    }
+                    onClick={async () => {
+                      setSchliessMeldung(null);
+                      setSchliesstConnector(true);
+                      const ergebnis = await liveSession.connectorSchliessen();
+                      if (ergebnis === "ok") {
+                        // Kurz warten, bis die App wirklich weg ist, dann
+                        // gleich neu nachsehen statt auf die naechste
+                        // Routine-Pruefung zu warten.
+                        await new Promise((r) => setTimeout(r, 1500));
+                        void liveSession.checkInitialReachability(currentAccount.id, currentAccount.platform);
+                      } else if (ergebnis === "zu_alt") {
+                        setSchliessMeldung("Update the Connector to close it from here.");
+                      } else {
+                        setSchliessMeldung("Couldn't close the Connector. Please quit it yourself.");
+                      }
+                      setSchliesstConnector(false);
+                    }}
+                  />
                 </div>
+                {schliessMeldung && (
+                  <p role="status" className="mt-2.5 text-[11.5px] leading-[1.4] text-[#8b8984]">
+                    {schliessMeldung}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1343,10 +1380,10 @@ export function ResearchAccountsPage({
                 382 Player + 26 Abstand + 56 Leiste. Die Leiste steht damit
                 in reserviertem Platz, nicht im Platz der Nachbarspalte. */}
             <div className="w-[464px] justify-self-center self-stretch flex">
-              <div className={PANEL + " p-4 w-[382px] shrink-0 flex flex-col items-center"} style={PANEL_STYLE}>
+              <div className={PANEL + " p-4 w-[382px] shrink-0 flex flex-col items-center"}>
                 <div className="w-full max-w-[345px] flex items-center justify-between mb-3">
-                  <span className="flex items-center gap-1.5 text-[12px] text-neutral-400">
-                    <span className="text-neutral-500">Now Viewing</span>
+                  <span className="flex items-center gap-1.5 text-[12px] text-[#a9a7a2]">
+                    <span className="panel-label">Now Viewing</span>
                     {currentSwipeVideo && (
                       <>
                         <PlatformIcon platform={currentSwipeVideo.platform} size={12} />
@@ -1357,7 +1394,7 @@ export function ResearchAccountsPage({
                             (Emre, 15.10.2026). Bei Following dauert das
                             gemessen zehn bis zwanzig Sekunden; die Anzeige
                             traegt den Namen danach von selbst nach. */}
-                        <span className="text-neutral-50 font-medium">
+                        <span className="text-[#f2f1ee] font-medium">
                           {currentSwipeVideo.username === "unknown" ? "Lädt…" : `@${currentSwipeVideo.username}`}
                         </span>
                       </>
@@ -1366,7 +1403,7 @@ export function ResearchAccountsPage({
                   <button
                     type="button"
                     onClick={() => setMode("archive")}
-                    className="text-[11.5px] text-[#D39448] hover:brightness-110 transition-[filter]"
+                    className="more"
                   >
                     View archive
                   </button>
@@ -1374,10 +1411,10 @@ export function ResearchAccountsPage({
                 {/* The logged-in research account itself — already shown in
                     Session Context on the left, repeated here so this panel
                     is self-explanatory on its own too. */}
-                <div className="w-full max-w-[345px] flex items-center justify-between gap-2 mb-4 text-[11px] text-neutral-500">
+                <div className="w-full max-w-[345px] flex items-center justify-between gap-2 mb-4 text-[11.5px] text-[#8b8984]">
                   <span className="flex items-center gap-1.5 min-w-0">
                     <PlatformIcon platform={currentAccount.platform} size={11} />
-                    Logged in as <span className="text-neutral-50 font-medium truncate">@{currentAccount.username || currentAccount.label}</span>
+                    Logged in as <span className="text-[#f2f1ee] font-medium truncate">@{currentAccount.username || currentAccount.label}</span>
                   </span>
                   {/* Instagrams eigener Umschalter der Quelle. Vor dem Start
                       der Research gibt es keine Seite, auf der man ihn
@@ -1448,8 +1485,8 @@ export function ResearchAccountsPage({
                 MUSS sie ihre Hoehe selbst mitbringen, sonst waere die Zeile
                 null hoch. Deshalb nur ab 1280. */}
             <div className="min-w-0 self-stretch flex min-h-0 min-[1280px]:relative">
-              <div className={PANEL + " flex-1 flex flex-col min-h-0 min-[1280px]:absolute min-[1280px]:inset-0"} style={PANEL_STYLE}>
-                <p className="px-4 pt-4 text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 font-medium">
+              <div className={PANEL + " flex-1 flex flex-col min-h-0 min-[1280px]:absolute min-[1280px]:inset-0"}>
+                <p className="panel-label px-4 pt-4">
                   Intelligence
                 </p>
                 {/* Fills whatever extra height this panel picks up from
@@ -1469,27 +1506,26 @@ export function ResearchAccountsPage({
                   />
                 </div>
 
-                <div className="p-4 border-t border-white/[0.08]">
-                  <p className="text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 font-medium mb-3">
+                <div className="p-4 border-t border-[#262626]">
+                  <p className="panel-label mb-3.5">
                     Save to Collection
                   </p>
                   <div className="flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={() => setSavedPopoverOpen(true)}
-                    className="flex items-center justify-center gap-2 h-[52px] rounded-xl border border-white/[0.08] text-[13px] text-neutral-50 hover:border-[#D39448]/35 hover:bg-[#D39448]/[0.05] transition-colors duration-150"
+                    className="btn btn-dark !h-[46px] justify-center"
                   >
-                    <FolderOpen size={15} className="text-[#D39448]" style={{ filter: "drop-shadow(0 0 2px #D3944880)" }} />
+                    <FolderOpen />
                     Creator's Collections
                   </button>
                   <button
                     type="button"
                     disabled={!currentSwipeVideo || currentSwipeVideo.saved}
                     onClick={() => currentSwipeVideo && !currentSwipeVideo.saved && setSavePanelVideo(currentSwipeVideo)}
-                    className="flex items-center justify-center gap-2 h-[52px] rounded-xl text-[#2a1c0e] text-[13px] font-medium hover:brightness-110 transition-[filter] duration-150 disabled:opacity-40 disabled:cursor-default press-feedback"
-                    style={{ background: "linear-gradient(90deg, #D39448, #EAC088)", boxShadow: "0 6px 20px -6px rgba(211,148,72,0.55)" }}
+                    className="btn btn-gold !h-[46px] justify-center"
                   >
-                    <Bookmark size={15} fill={currentSwipeVideo?.saved ? "currentColor" : "none"} />
+                    <Bookmark fill={currentSwipeVideo?.saved ? "currentColor" : "none"} />
                     {currentSwipeVideo?.saved ? "Saved" : "Quicksave"}
                   </button>
                   </div>
@@ -1500,25 +1536,18 @@ export function ResearchAccountsPage({
         ) : (
           <>
             <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 text-[12px] text-neutral-500">
+              <div className="flex items-center gap-2 text-[12.5px] text-[#8b8984]">
                 <PlatformIcon platform={currentAccount.platform} size={12} />
-                <span className="text-neutral-50 font-medium">{currentAccount.label}</span>
-                {currentAccount.username && <span className="text-neutral-600">@{currentAccount.username}</span>}
+                <span className="text-[#f2f1ee] font-medium">{currentAccount.label}</span>
+                {currentAccount.username && <span>@{currentAccount.username}</span>}
               </div>
 
-              <div className="flex items-center h-9 p-1 rounded-full glass-panel">
-                <button
-                  onClick={() => setMode("swipe")}
-                  className="flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] transition-all duration-200 text-neutral-500 hover:text-neutral-300"
-                >
+              <div className="seg">
+                <button type="button" onClick={() => setMode("swipe")}>
                   <Play size={11} />
                   Swipe
                 </button>
-                <button
-                  onClick={() => setMode("archive")}
-                  className="flex items-center gap-1.5 h-7 px-3 rounded-full border border-[#141009] text-[12px] text-[#f0c58c]"
-                  style={{ background: "linear-gradient(90deg, #2a1e11, #1a1510)" }}
-                >
+                <button type="button" onClick={() => setMode("archive")} className="on">
                   <LayoutGrid size={11} />
                   Archive
                 </button>
@@ -1527,8 +1556,8 @@ export function ResearchAccountsPage({
 
             <div className="mt-5">
               {feedError ? (
-                <div className="flex flex-col items-center justify-center text-center rounded-xl surface-panel py-24">
-                  <p className="text-[13px] text-neutral-400">Couldn't load this account's archive.</p>
+                <div className="panel flex flex-col items-center justify-center text-center py-24">
+                  <p className="text-[13px] text-[#a9a7a2]">Couldn't load this account's archive.</p>
                 </div>
               ) : (
                 <VideoGrid
@@ -1558,6 +1587,7 @@ export function ResearchAccountsPage({
           </>
         )}
       </Auftritt>
+      </main>
 
       <SavePanel
         open={!!savePanelVideo}
@@ -1610,7 +1640,10 @@ export function ResearchAccountsPage({
 
       <SavedCollectionsPopover
         open={savedPopoverOpen}
-        creator={selectedCreator}
+        // Die aktuelle Fassung der Creatorin, nicht die beim Auswaehlen
+        // gemerkte -- sonst sieht das Fenster eine neu gezogene Reihenfolge
+        // der Collections erst nach dem Neuladen.
+        creator={creators.find((c) => c.id === selectedCreator?.id) ?? selectedCreator}
         collections={collectionsStore.collections}
         onClose={() => setSavedPopoverOpen(false)}
         onOpenCollection={onOpenCollection}

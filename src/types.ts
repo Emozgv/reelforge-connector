@@ -38,6 +38,8 @@ export interface Creator {
   // anderen Gesichtspunkten als auf der Creators-Seite, und ein Zug hier
   // soll die andere Seite nicht umwerfen.
   collectionsSortOrder?: number;
+  // Die gezogene Reihenfolge ihrer Collections (aelteste Version je Familie).
+  collectionOrder?: string[];
   avatarColor: string;
   profileImage?: string; // placeholder for now — falls back to an initials avatar
   // Free-form keyword tags (from a comma-separated input) describing this Creator's
@@ -205,6 +207,12 @@ export interface CollectionConcept {
   // whichever research surface saved it ("Creativity Hub", "IG Research —
   // Nightshade"). Pure history/context, never client-editable after the fact.
   sourceLabel?: string;
+  // Geplanter Tag fuer dieses Reel (Kalender im Timeline-Reiter,
+  // 03.12.2026), "YYYY-MM-DD". Liegt in ai_metadata.plannedOn.
+  plannedOn?: string;
+  // Wann das Reel gespeichert wurde (Zeitpunkt der Zeile). Fuer "Recent
+  // Concepts" auf dem Dashboard, 04.12.2026.
+  savedAt?: string;
 }
 
 // Production progress for one real Submission (client_os.submissions). "Check

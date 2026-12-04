@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Send as SendIcon, ChevronUp, ChevronDown, ExternalLink, Loader2, Heart, Play as PlayIcon, MoreHorizontal, Link as LinkIcon, Check, Ban, AlertTriangle, Square, MessageCircle, Send, Repeat2, Volume2, VolumeX } from "lucide-react";
-import { panelStil } from "../../lib/panelLook";
 import type { ReelVideo, ResearchAccount } from "../../types";
 import type { LiveSessionStatus } from "../../state/useLiveResearchSession";
 import { PlatformIcon } from "../hub/PlatformIcon";
@@ -248,7 +247,7 @@ function SwipeSlide({
                   : followStatus === "pending"
                     ? "Following…"
                     : followStatus === "failed"
-                      ? "Couldn't confirm the follow — try again"
+                      ? "Couldn't confirm the follow. Try again"
                       : "Follow on the real account"
               }
             >
@@ -305,11 +304,11 @@ function SwipeSlide({
             className="flex flex-col items-center gap-1 text-white group disabled:cursor-default"
             title={
               likeStatus === "liked"
-                ? "Geliked — nochmal druecken nimmt es zurueck"
+                ? "Geliked. Nochmal druecken nimmt es zurueck"
                 : likeStatus === "pending"
                   ? "Liking on Instagram…"
                   : likeStatus === "failed"
-                    ? "Couldn't confirm the like — try again"
+                    ? "Couldn't confirm the like. Try again"
                     : likeStatus === "offen"
                       ? "Like zurueckgenommen"
                       : "Like on the real Instagram account"
@@ -894,9 +893,9 @@ export function SwipeResearchPlayer({
           <div className="h-full w-full flex flex-col items-center justify-center bg-[#0d0d0f] text-center px-6">
             {connecting ? (
               <>
-                <Loader2 size={18} className="text-amber-400/80 animate-pulse mb-1" />
-                <p className="text-[13px] text-neutral-100">This account is still connecting.</p>
-                <p className="mt-1.5 text-[11.5px] text-neutral-600">
+                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-[rgba(211,148,72,0.12)]"><Loader2 size={15} className="text-[#EAC088] animate-spin" /></span>
+                <p className="text-[14.5px] font-medium tracking-[-0.01em] text-[#f2f1ee]">This account is still connecting.</p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">
                   Once ReelForge finishes setting up its real session, this account's feed will start appearing here
                   automatically.
                 </p>
@@ -908,15 +907,15 @@ export function SwipeResearchPlayer({
               // held, or when a running session's own lock lapses because
               // someone else started one first.
               <>
-                <Square size={16} className="text-neutral-600 mb-1" />
-                <p className="text-[13px] text-neutral-100">This account is already being researched.</p>
-                <p className="mt-1.5 text-[11.5px] text-neutral-600 max-w-[220px]">
+                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"><Square size={15} className="text-[#8b8984]" /></span>
+                <p className="text-[14.5px] font-medium tracking-[-0.01em] text-[#f2f1ee]">This account is already being researched.</p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">
                   {lockedByLabel ?? "Another team member"} is using it right now. Try again once they're done.
                 </p>
                 <button
                   type="button"
                   onClick={onRefreshSession}
-                  className="mt-4 h-9 px-4 rounded-full glass-panel text-[12.5px] text-neutral-300 hover:bg-white/[0.06] transition-colors duration-150"
+                  className="mt-5 h-10 px-5 rounded-[10px] text-[12.5px] text-[#f2f1ee] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)] transition-shadow duration-150"
                 >
                   Check again
                 </button>
@@ -930,36 +929,39 @@ export function SwipeResearchPlayer({
               // once the updated Connector comes back up.
               <>
                 <Loader2 size={20} className="text-[#D39448] animate-spin" />
-                <p className="mt-3 text-[12.5px] text-neutral-400">Updating ReelForge Connector…</p>
-                <p className="mt-1.5 text-[11.5px] text-neutral-600 max-w-[220px]">
+                <p className="mt-3 text-[13px] text-[#a9a7a2]">Updating ReelForge Connector…</p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">
                   Research will start automatically as soon as it's ready.
                 </p>
               </>
             ) : sessionStatus === "needs_connector" ? (
               <>
-                <p className="text-[13px] text-neutral-100">ReelForge Connector needs to start.</p>
-                <p className="mt-1.5 text-[11.5px] text-neutral-600 max-w-[220px]">
-                  It isn't running right now — press below to start it and begin researching.
+                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-[rgba(211,148,72,0.12)] shadow-[inset_0_0_0_1px_rgba(234,192,136,0.25)]">
+                  <PlayIcon size={15} className="text-[#EAC088] fill-[#EAC088]/30" />
+                </span>
+                <p className="text-[14.5px] font-medium tracking-[-0.01em] text-[#f2f1ee]">ReelForge Connector needs to start.</p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">
+                  It isn't running right now. Press below to start it and begin researching.
                 </p>
                 <button
                   type="button"
                   onClick={onRetryWake}
-                  className="mt-4 h-9 px-4 rounded-full bg-[#D39448] text-[#020508] text-[12.5px] font-medium hover:brightness-110 transition-[filter] duration-150"
+                  className="mt-5 h-10 px-5 rounded-[10px] text-[#1c1206] text-[12.5px] font-semibold bg-[linear-gradient(113.9deg,#EAC088_0%,#D39448_100%)] shadow-[inset_0_1px_3px_rgba(255,236,206,0.3),0_0_18px_rgba(211,148,72,0.28)] hover:brightness-105 transition-[filter] duration-150"
                 >
                   Start ReelForge Connector
                 </button>
-                <p className="mt-3 text-[11px] text-neutral-600">
-                  Don't have it yet? <DownloadConnectorLink className="text-neutral-400 hover:text-neutral-200 underline underline-offset-2 transition-colors" />
+                <p className="mt-3.5 text-[11.5px] text-[#6b6964]">
+                  Don't have it yet? <DownloadConnectorLink className="text-[#EAC088] hover:text-[#f2f1ee] underline underline-offset-2 decoration-[#EAC088]/40 transition-colors" />
                 </p>
               </>
             ) : sessionStatus === "error" ? (
               <>
-                <p className="text-[13px] text-neutral-100">Couldn't start this research session.</p>
-                {sessionError && <p className="mt-1.5 text-[11.5px] text-neutral-600">{sessionError}</p>}
+                <p className="text-[14.5px] font-medium tracking-[-0.01em] text-[#f2f1ee]">Couldn't start this research session.</p>
+                {sessionError && <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">{sessionError}</p>}
                 <button
                   type="button"
                   onClick={onRetryWake}
-                  className="mt-4 h-9 px-4 rounded-full glass-panel text-[12.5px] text-neutral-300 hover:bg-white/[0.06] transition-colors duration-150"
+                  className="mt-5 h-10 px-5 rounded-[10px] text-[12.5px] text-[#f2f1ee] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)] transition-shadow duration-150"
                 >
                   Try again
                 </button>
@@ -967,22 +969,22 @@ export function SwipeResearchPlayer({
             ) : (sessionStatus === "idle" || sessionStatus === "checking") && !startetGerade ? (
               <>
                 {sessionStatus === "checking" ? (
-                  <Loader2 size={16} className="text-neutral-500 animate-spin mb-1" />
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"><Loader2 size={15} className="text-[#8b8984] animate-spin" /></span>
                 ) : (
-                  <Square size={16} className="text-neutral-600 mb-1" />
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"><Square size={15} className="text-[#8b8984]" /></span>
                 )}
-                <p className="text-[13px] text-neutral-100">
+                <p className="text-[14.5px] font-medium tracking-[-0.01em] text-[#f2f1ee]">
                   {sessionStatus === "checking" ? "Checking Research status…" : "Research session ended."}
                 </p>
-                <p className="mt-1.5 text-[11.5px] text-neutral-600 max-w-[220px]">
-                  Archive, saves, and this account's connection are untouched — start a new live session whenever
+                <p className="mt-2 text-[12px] leading-[1.55] text-[#8b8984] max-w-[240px]">
+                  Archive, saves and this account's connection are untouched. Start a new live session whenever
                   you're ready.
                 </p>
                 <button
                   type="button"
                   disabled={sessionStatus === "checking"}
                   onClick={() => { setStartetGerade(true); onRefreshSession(); }}
-                  className="mt-4 h-9 px-4 rounded-full bg-[#D39448] text-[#020508] text-[12.5px] font-medium hover:brightness-110 transition-[filter] duration-150 disabled:opacity-40 disabled:cursor-default"
+                  className="mt-5 h-10 px-5 rounded-[10px] text-[#1c1206] text-[12.5px] font-semibold bg-[linear-gradient(113.9deg,#EAC088_0%,#D39448_100%)] shadow-[inset_0_1px_3px_rgba(255,236,206,0.3),0_0_18px_rgba(211,148,72,0.28)] hover:brightness-105 transition-[filter] duration-150 disabled:opacity-40 disabled:cursor-default"
                 >
                   Start research
                 </button>
@@ -995,7 +997,7 @@ export function SwipeResearchPlayer({
               // stops research from starting the instant it's reachable.
               <>
                 <Loader2 size={20} className="text-[#D39448] animate-spin" />
-                <p className="mt-3 text-[12.5px] text-neutral-400">Starting research in {wakeCountdown}…</p>
+                <p className="mt-3 text-[13px] text-[#a9a7a2]">Starting research in {wakeCountdown}…</p>
               </>
             ) : sessionStatus === "connecting" || startetGerade ? (
               // Covers both: the health-check wait right after a click
@@ -1008,7 +1010,7 @@ export function SwipeResearchPlayer({
               // used for an unrelated already-active reload.
               <>
                 <Loader2 size={20} className="text-[#D39448] animate-spin" />
-                <p className="mt-3 text-[12.5px] text-neutral-400">Starting Research…</p>
+                <p className="mt-3 text-[13px] text-[#a9a7a2]">Starting Research…</p>
               </>
             ) : sessionStatus === "active" ? (
               // A session did start, but its very first reel pull came back
@@ -1020,11 +1022,11 @@ export function SwipeResearchPlayer({
               // appear and the generic spinner below never recovers.
               <>
                 <Loader2 size={20} className="text-[#D39448] animate-spin" />
-                <p className="mt-3 text-[12.5px] text-neutral-400">Feed hasn't loaded a reel yet.</p>
+                <p className="mt-3 text-[13px] text-[#a9a7a2]">Feed hasn't loaded a reel yet.</p>
                 <button
                   type="button"
                   onClick={onRefreshSession}
-                  className="mt-4 h-9 px-4 rounded-full glass-panel text-[12.5px] text-neutral-300 hover:bg-white/[0.06] transition-colors duration-150"
+                  className="mt-5 h-10 px-5 rounded-[10px] text-[12.5px] text-[#f2f1ee] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)] transition-shadow duration-150"
                 >
                   Try again
                 </button>
@@ -1032,7 +1034,7 @@ export function SwipeResearchPlayer({
             ) : (
               <>
                 <Loader2 size={20} className="text-[#D39448] animate-spin" />
-                <p className="mt-3 text-[12.5px] text-neutral-400">Loading your feed…</p>
+                <p className="mt-3 text-[13px] text-[#a9a7a2]">Loading your feed…</p>
               </>
             )}
           </div>
@@ -1067,8 +1069,8 @@ export function SwipeResearchPlayer({
           und wird erst bedienbar, sobald eine Session laeuft (Emre,
           09.10.2026). Dadurch springt die Aufteilung beim Starten nicht. */}
       <div
-        className="absolute left-full top-1/2 -translate-y-1/2 ml-[26px] rounded-xl border border-[#1a130b] p-2 flex flex-col gap-2"
-        style={panelStil()}
+        // Familie (03.12.2026): dieselbe Flaeche und Haarlinie wie die Panels daneben.
+        className="absolute left-full top-1/2 -translate-y-1/2 ml-[26px] rounded-[13px] bg-[#141416] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.075)] p-2 flex flex-col gap-2"
       >
         {(() => { const ohneSitzung = !(liveAnsicht && sitzung) && !hasPrev; return (
           <button
@@ -1135,11 +1137,11 @@ export function SwipeResearchPlayer({
           disabled={!(liveAnsicht && sitzung) || !currentReel || herzStand === "pending"}
           title={
             herzStand === "liked"
-              ? "Liked — press again to undo"
+              ? "Liked. Press again to undo"
               : herzStand === "pending"
                 ? "Liking on Instagram…"
                 : herzStand === "failed"
-                  ? "Couldn't confirm the like — try again"
+                  ? "Couldn't confirm the like. Try again"
                   : "Like on the real Instagram account"
           }
           className="w-10 rounded-lg flex flex-col items-center justify-center gap-0.5 py-1.5 text-neutral-400 enabled:hover:text-neutral-50 enabled:hover:bg-white/[0.07] transition-colors duration-150 disabled:text-white/15 disabled:cursor-not-allowed"

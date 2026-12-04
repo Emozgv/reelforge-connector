@@ -178,7 +178,7 @@ export function VideoCard({
           ))}
           {video.creatorFit !== undefined && video.creatorFit >= 80 && (
             <span
-              title="Estimated fit — not a guarantee"
+              title="Estimated fit, not a guarantee"
               className="ml-auto text-[10px] text-[#D39448]/90 tabular-nums shrink-0"
             >
               {video.creatorFit}% fit

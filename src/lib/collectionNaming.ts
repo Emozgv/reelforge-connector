@@ -53,3 +53,34 @@ export function groupCollectionsByFamily<T extends { id: string; name: string }>
   }
   return [...groups.values()].map((list) => collectionFamily(list[0].name, list));
 }
+
+// Die Reihenfolge der Collections einer Creatorin (03.12.2026). Haelt sich an
+// die selbst gezogene Folge (Schluessel = aelteste Version der Familie, die
+// bleibt gleich, egal wie viele Versionen dazukommen). Ohne gezogene Folge
+// gilt die alte Regel: "Quick Saves" vorn, der Rest wie bisher. Was in der
+// gezogenen Folge (noch) nicht vorkommt -- etwa eine neue Collection --,
+// steht dahinter in der alten Reihenfolge. Collections-Seite und das
+// Collections-Fenster in Hub/Research benutzen beide genau diese Regel.
+export function familienSortieren<T extends { id: string; name: string }>(
+  families: T[][],
+  folge?: string[] | null
+): T[][] {
+  const standard = [...families].sort(
+    (a, b) => Number(b[0].name === "Quick Saves") - Number(a[0].name === "Quick Saves")
+  );
+  if (!folge || folge.length === 0) return standard;
+  const platz = new Map(folge.map((id, i) => [id, i]));
+  // "Quick Saves" steht immer ganz vorn -- sie laesst sich nicht verschieben,
+  // und nichts darf vor sie (Emre, 03.12.2026).
+  const quick = standard.filter((f) => f[0].name === "Quick Saves");
+  const rest = standard.filter((f) => f[0].name !== "Quick Saves");
+  return [...quick, ...rest
+    .map((f, i) => ({ f, i, p: platz.get(f[0].id) }))
+    .sort((a, b) => {
+      if (a.p !== undefined && b.p !== undefined) return a.p - b.p;
+      if (a.p !== undefined) return -1;
+      if (b.p !== undefined) return 1;
+      return a.i - b.i;
+    })
+    .map((x) => x.f)];
+}

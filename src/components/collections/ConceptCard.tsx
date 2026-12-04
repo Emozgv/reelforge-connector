@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis, Eye, Heart, MessageSquare, ChevronRight, Send, Trash2, UserRoundCog } from "lucide-react";
+import { Ellipsis, Eye, Heart, MessageSquare, ChevronRight, Play, Plus, Send, Trash2, UserRoundCog } from "lucide-react";
 import type { Collection, CollectionConcept, ConceptStatus, Creator } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
-import { KARTE_FUELLUNG } from "../../lib/panelLook";
 import { formatCompactNumber, zahlOderStrich } from "../../lib/formatCount";
 import { PlatformIcon } from "../hub/PlatformIcon";
 import { AssignCreatorPopover } from "./AssignCreatorPopover";
@@ -22,11 +21,13 @@ import { AssignCreatorPopover } from "./AssignCreatorPopover";
 
 export type ConceptBadge = ConceptStatus | "Sent";
 
+// Familie (01.12.2026): Status als Punkt in der Stufenfarbe des Dashboards
+// (styles/familie.css, .tag) statt farbiger Pillen.
 const BADGE_STYLES: Record<ConceptBadge, string> = {
-  Unused: "text-[#cfd3d9] border-white/[0.14] bg-white/[0.04]",
-  Sent: "text-[#5eb1ff] border-[rgba(94,177,255,0.35)] bg-[rgba(94,177,255,0.10)]",
-  Used: "text-[#63c07f] border-[rgba(99,192,127,0.35)] bg-[rgba(99,192,127,0.10)]",
-  Rejected: "text-[#e0664f] border-[rgba(224,102,79,0.35)] bg-[rgba(224,102,79,0.10)]",
+  Unused: "",
+  Sent: " review",
+  Used: " delivered",
+  Rejected: " cancelled",
 };
 
 const STATUS_OPTIONS: ConceptStatus[] = ["Unused", "Used", "Rejected"];
@@ -39,13 +40,13 @@ export function conceptBadge(concept: CollectionConcept, submitted: boolean): Co
   return concept.status;
 }
 
-function Vorschau({ concept, breite, radius }: { concept: CollectionConcept; breite: number; radius: number }) {
+function Vorschau({ concept, breite, radius, anteil = "50%" }: { concept: CollectionConcept; breite: number; radius: number; anteil?: string }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const { video } = concept;
   return (
     <div
-      className="relative shrink-0 self-stretch overflow-hidden aspect-[9/16] w-[50%] min-w-[96px]"
-      style={{ maxWidth: breite, borderRadius: radius }}
+      className="relative shrink-0 self-stretch overflow-hidden aspect-[9/16] min-w-[40px]"
+      style={{ width: anteil, maxWidth: breite, borderRadius: radius }}
     >
       {video.thumbnailUrl && !thumbnailFailed ? (
         <img
@@ -53,12 +54,21 @@ function Vorschau({ concept, breite, radius }: { concept: CollectionConcept; bre
           alt=""
           loading="lazy"
           onError={() => setThumbnailFailed(true)}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
       ) : (
         <div className="absolute inset-0" style={{ background: video.thumbGradient ?? DEFAULT_THUMB_GRADIENT }} />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/20" />
+      {/* Beim Darueberfahren: ein ruhiges Abspiel-Zeichen -- die Karte
+          oeffnet beim Klick den Player (03.12.2026). */}
+      {breite > 60 && (
+        <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <span className="w-[38px] h-[38px] rounded-full bg-black/55 backdrop-blur-[2px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] flex items-center justify-center">
+            <Play size={15} className="text-white translate-x-[1px]" fill="currentColor" />
+          </span>
+        </span>
+      )}
       {/* Plattform oben links, Laenge oben rechts -- wie im Screenshot. */}
       <div className="absolute top-1.5 left-1.5 right-1.5 flex items-start justify-between gap-1">
         <span
@@ -180,12 +190,8 @@ export function ConceptCard({
   }
 
   const statusBadge = (
-    <span
-      className={[
-        "inline-flex items-center h-[24px] px-2.5 rounded-full border text-[11.5px] font-medium leading-none whitespace-nowrap",
-        BADGE_STYLES[badge],
-      ].join(" ")}
-    >
+    <span className={`tag${BADGE_STYLES[badge]}`}>
+      <i />
       {badge}
     </span>
   );
@@ -209,10 +215,10 @@ export function ConceptCard({
           ref={menuRef}
           onClick={(e) => e.stopPropagation()}
           onMouseLeave={() => setMenuOpen(false)}
-          className="fixed z-50 w-[196px] rounded-[9px] surface-panel-strong p-1 animate-fade-in"
+          className="fixed z-50 w-[196px] rounded-[10px] bg-[#151517] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_18px_40px_-12px_rgba(0,0,0,0.9)] p-1 animate-fade-in"
           style={{ top: menuLage.top, left: menuLage.left }}
         >
-          <p className="px-2 pt-1 pb-1 text-[9.5px] uppercase tracking-[0.06em] text-[#8c877e]">Status</p>
+          <p className="px-2 pt-1 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#8b8984]">Status</p>
           {STATUS_OPTIONS.map((s) => (
             <button
               key={s}
@@ -240,7 +246,7 @@ export function ConceptCard({
             className="w-full flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
           >
             <MessageSquare size={12} />
-            {concept.notes ? "Edit note" : "Add note"}
+            {concept.notes ? "Edit briefing" : "Add briefing"}
           </button>
           <button
             onClick={() => {
@@ -301,7 +307,7 @@ export function ConceptCard({
       }}
       rows={2}
       placeholder='e.g. "black dress", "German talking version"'
-      className="w-full resize-none rounded-[7px] border border-[#2f2113] bg-black/40 px-2 py-1.5 text-[11px] leading-[15px] text-[#f5f5f5] placeholder:text-[#6f7075] outline-none focus-glow"
+      className="w-full resize-none rounded-[8px] bg-black/40 shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45)] px-2 py-1.5 text-[11.5px] leading-[15px] text-[#f2f1ee] placeholder:text-[#6b6964] outline-none"
     />
   ) : (
     <button
@@ -310,36 +316,32 @@ export function ConceptCard({
         setNoteDraft(concept.notes);
         setEditingNote(true);
       }}
-      title={concept.notes || "Add a note for the production team"}
+      title={concept.notes || "Add a briefing for this reel"}
       className="w-full h-[28px] pl-2 pr-1.5 rounded-[8px] border border-[#1a130b] bg-white/[0.02] flex items-center justify-between gap-1.5 text-[11.5px] text-[#dcdcde] hover:border-[#2f2113] hover:bg-white/[0.04] transition-colors duration-150"
     >
       <span className="flex items-center gap-1.5 min-w-0">
         <MessageSquare size={12} className="shrink-0 text-[#afb7c3]" />
-        <span className="truncate">{concept.notes ? "Note (1)" : "Note"}</span>
+        <span className="truncate">{concept.notes ? "Briefing (1)" : "Briefing"}</span>
       </span>
-      <ChevronRight size={13} className="shrink-0 text-[#8c877e]" />
+      <ChevronRight size={13} className="shrink-0 text-[#8b8984]" />
     </button>
   );
 
+  // Kennzahlen nebeneinander (03.12.2026): Aufrufe vorn und hell, Likes
+  // daneben leiser. Untereinander gestapelt wirkten sie wie eine Liste.
   const kennzahlen = (
-    <div className="flex flex-col gap-[3px] text-[12.5px] text-[#e4e4e7] tabular-nums whitespace-nowrap">
-      <span className="flex items-center gap-1.5" title="Views">
-        <Eye size={13} className="text-[#8c877e] shrink-0" />
+    <div className="flex items-center gap-3 text-[12.5px] tabular-nums whitespace-nowrap min-w-0">
+      <span className="flex items-center gap-1.5 text-[#f2f1ee] font-medium" title="Views">
+        <Eye size={13} className="text-[#d9a863] shrink-0" />
         {zahlOderStrich(video.viewsRaw, formatCompactNumber)}
       </span>
-      <span className="flex items-center gap-1.5" title={video.likesVerborgen ? "The creator hides likes on this reel" : video.likes === undefined ? "Likes unknown for this reel" : "Likes"}>
-        <Heart size={13} className="text-[#8c877e] shrink-0" />
+      <span className="flex items-center gap-1.5 text-[#a9a7a2]" title={video.likesVerborgen ? "The creator hides likes on this reel" : video.likes === undefined ? "Likes unknown for this reel" : "Likes"}>
+        <Heart size={12} className="text-[#8b8984] shrink-0" />
         {zahlOderStrich(video.likes, formatCompactNumber)}
       </span>
-      {concept.notes && (
-        <span title={concept.notes} className="flex items-center gap-1.5 text-[#afb7c3] min-w-0">
-          <MessageSquare size={13} className="text-[#8c877e] shrink-0" />
-          <span className="truncate text-[11.5px]">{concept.notes}</span>
-        </span>
-      )}
       {submitted && badge !== "Sent" && (
         <span title="Included in a submission to ReelForge" className="flex items-center text-[#D39448]">
-          <Send size={10} />
+          <Send size={11} />
         </span>
       )}
     </div>
@@ -355,15 +357,14 @@ export function ConceptCard({
     return (
       <div
         onClick={onOpen}
-        className="group relative flex items-center gap-3.5 rounded-[11px] border border-[#1a130b] hover:border-[#2f2113] px-3 py-2.5 cursor-pointer transition-colors duration-150"
-        style={{ background: KARTE_FUELLUNG }}
+        className="card group flex items-center gap-3.5 px-3 py-2.5"
       >
         <Vorschau concept={concept} breite={40} radius={6} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-[#f5f5f5] leading-[17px] truncate">@{video.username}</p>
-          <p className="mt-0.5 text-[11px] text-[#8c877e] truncate" title={quelleVoll}>{quelle}</p>
+          <p className="card-title !text-[13.5px] leading-[17px]">@{video.username}</p>
+          <p className="mt-0.5 text-[11px] text-[#8b8984] truncate" title={quelleVoll}>{quelle}</p>
         </div>
-        <div className="shrink-0 w-[120px]">{kennzahlen}</div>
+        <div className="shrink-0 w-[130px]">{kennzahlen}</div>
         <div className="shrink-0 w-[84px] flex justify-start">{statusBadge}</div>
         <div className="shrink-0 w-[150px]" onClick={(e) => e.stopPropagation()}>
           {noteEditor}
@@ -379,31 +380,58 @@ export function ConceptCard({
   return (
     <div
       onClick={onOpen}
-      className="group relative h-full flex gap-3 rounded-[14px] border border-[#1a130b] hover:border-[#2f2113] overflow-hidden cursor-pointer transition-colors duration-150"
-      style={{ background: KARTE_FUELLUNG }}
+      className="card group h-full flex overflow-hidden"
     >
-      <Vorschau concept={concept} breite={180} radius={0} />
+      <Vorschau concept={concept} breite={150} radius={0} anteil="42%" />
 
-      <div className="min-w-0 flex-1 flex flex-col py-3 pr-3">
+      <div className="min-w-0 flex-1 flex flex-col py-3 pl-3.5 pr-2.5">
         <div className="flex items-center justify-between gap-1">
           {statusBadge}
           {menu}
         </div>
 
-        <p className="mt-2 text-[13px] font-semibold text-[#f5f5f5] leading-[17px] line-clamp-2 break-words" title={`@${video.username}`}>
-          @{video.username.replace(/([._-])/g, "$1\u200b")}
+        {/* Name in einer Zeile (03.12.2026): vorher brach er mitten im Wort
+            um ("@catheri ne.lift1"). Der volle Name steht im Tooltip. */}
+        <p className="card-title mt-2.5 !text-[13.5px] leading-[18px]" title={`@${video.username}`}>
+          @{video.username}
         </p>
-        <p className="mt-0.5 text-[11.5px] text-[#8c877e] truncate" title={quelleVoll}>
+        <p className="mt-0.5 text-[11.5px] text-[#8b8984] truncate" title={quelleVoll}>
           {quelle}
         </p>
 
-        <div className="mt-auto pt-2">{kennzahlen}</div>
-
-        {editingNote && (
-          <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-            {noteEditor}
-          </div>
-        )}
+        <div className="mt-auto pt-3 space-y-2.5">
+          {editingNote ? (
+            <div onClick={(e) => e.stopPropagation()}>{noteEditor}</div>
+          ) : concept.notes ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setNoteDraft(concept.notes);
+                setEditingNote(true);
+              }}
+              title={concept.notes}
+              className="w-full text-left flex items-start gap-1.5 rounded-[8px] px-2 py-1.5 bg-[rgba(211,148,72,0.07)] shadow-[inset_0_0_0_1px_rgba(211,148,72,0.16)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)] transition-shadow duration-150"
+            >
+              <MessageSquare size={11} className="mt-[2px] shrink-0 text-[#d9a863]" />
+              <span className="text-[11.5px] leading-[15px] text-[#e7dccb] line-clamp-2">{concept.notes}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setNoteDraft("");
+                setEditingNote(true);
+              }}
+              className="flex items-center gap-1 text-[11.5px] text-[#8b8984] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[#EAC088] transition-[opacity,color] duration-150"
+            >
+              <Plus size={12} />
+              Add briefing
+            </button>
+          )}
+          <div className="pt-2.5 border-t border-white/[0.06]">{kennzahlen}</div>
+        </div>
       </div>
 
       {assignFeedback && (

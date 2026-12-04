@@ -4,9 +4,16 @@ import { formatRelativeTime } from "../../lib/relativeTime";
 import { isVersionableCollection, nextCollectionName } from "../../lib/collectionNaming";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { CollectionVersionMenu } from "./CollectionVersionMenu";
-import { COLLECTION_STATUS_STYLES, effectiveCollectionStatus } from "./CollectionRow";
-import { GOLD_RING_SOFT } from "../../lib/goldRing";
-import { KARTE_FUELLUNG } from "../../lib/panelLook";
+import { effectiveCollectionStatus } from "./CollectionRow";
+
+// Familie (01.12.2026): Status als Punkt in der Stufenfarbe des Dashboards.
+const STATUS_PUNKT: Record<string, string> = {
+  Draft: "",
+  Sent: " review",
+  "In Progress": " production",
+  Completed: " delivered",
+  Cancelled: " cancelled",
+};
 
 // Figma's Collections Overview draws each Collection as a card, not as a row
 // (node 3368:69 and its siblings). CollectionRow stays exactly as it is —
@@ -19,7 +26,6 @@ import { KARTE_FUELLUNG } from "../../lib/panelLook";
 export function CollectionCard({
   family,
   current,
-  creators,
   archived = false,
   onOpen,
   onSwitch,
@@ -53,7 +59,6 @@ export function CollectionCard({
   // eine auf die Farbflaeche zurueckfallen, nicht die ganze Kachel.
   const [thumbFailed, setThumbFailed] = useState<Record<number, boolean>>({});
   const [draftName, setDraftName] = useState(current.name);
-  const creator = creators.find((c) => c.id === current.creatorId);
 
   const total = current.concepts.length;
   const used = current.concepts.filter((c) => c.status === "Used").length;
@@ -109,7 +114,7 @@ export function CollectionCard({
   }
 
   const title = (
-    <h3 className="text-[13px] font-medium text-neutral-50 truncate">{current.name}</h3>
+    <h3 className="card-title">{current.name}</h3>
   );
 
   return (
@@ -123,8 +128,7 @@ export function CollectionCard({
       // schon die Nachbarkarte, und der Klick landete dort. In Research
       // Accounts haengt press-feedback an Schaltflaechen, nicht an grossen
       // Flaechen -- ohne ist die Karte also naeher an der DNA, nicht weiter weg.
-      style={{ background: KARTE_FUELLUNG, boxShadow: GOLD_RING_SOFT }}
-      className="group relative flex h-[104px] items-stretch p-2.5 rounded-xl border border-white/[0.07] hover:border-[#D39448]/35 hover:bg-[#161613] transition-colors duration-150 cursor-pointer"
+      className="card group flex h-[112px] items-stretch p-3"
     >
       <div
         // Die Fuge ist 2 px, nicht 1,5 -- und das ist gerechnet, nicht gegriffen.
@@ -134,7 +138,7 @@ export function CollectionCard({
         // Kreuz zwischen den Bildern sitzt sichtbar ausserhalb der Mitte.
         // Mit 2 geht beides glatt auf -- 26+2+26=54 und 41+2+41=84 --, alle
         // vier Bilder sind exakt gleich gross.
-        className="w-[54px] shrink-0 mr-3 rounded-[6px] overflow-hidden bg-black/30 grid gap-[2px]"
+        className="w-[60px] shrink-0 mr-3.5 rounded-[8px] overflow-hidden bg-black/30 grid gap-[2px] shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
         style={{
           // minmax(0,...) statt blossem 1fr -- und das ist der Punkt.
           //
@@ -207,67 +211,54 @@ export function CollectionCard({
           )}
         </div>
 
-        <p className="mt-1 text-[11.5px] text-neutral-400">
+        <p className="mt-1 text-[12.5px] text-[#a9a7a2]">
           {total} concept{total === 1 ? "" : "s"}
         </p>
-        <p className="mt-1 text-[10.5px] text-neutral-600">
-          {used} used <span className="px-1.5">•</span> {available} available
+        <p className="mt-0.5 text-[12px] text-[#8b8984]">
+          {used} used · {available} available
         </p>
 
         <div className="mt-auto flex items-center gap-2">
-          {creator && (
-            <span
-              title={creator.name}
-              className="w-2 h-2 rounded-full shrink-0 ring-1 ring-white/15"
-              style={{ background: creator.avatarColor }}
-            />
-          )}
-          <span
-            className={[
-              "shrink-0 px-1.5 py-[2px] rounded-[4px] text-[10px] font-medium leading-[15px] whitespace-nowrap",
-              COLLECTION_STATUS_STYLES[status],
-            ].join(" ")}
-          >
+          <span className={`tag${STATUS_PUNKT[status] ?? ""}`}>
+            <i />
             {status}
           </span>
-          <span className="ml-auto shrink-0 text-[10.5px] text-neutral-600 whitespace-nowrap">
+          <span className="ml-auto shrink-0 text-[12px] text-[#8b8984] whitespace-nowrap">
             Edited {formatRelativeTime(current.updatedAt).replace(/^Just now$/, "just now")}
           </span>
         </div>
       </div>
 
       {family.length > 1 && (
-        <div className="absolute right-[36px] top-2.5 px-2 py-[3px] rounded-md surface-field text-[10px] text-neutral-500 whitespace-nowrap">
-          {family.length} versions
-        </div>
+        <span className="tag quiet absolute right-[40px] top-3">{family.length} versions</span>
       )}
 
       <span
         aria-hidden
-        className="absolute right-[16px] top-[44px] text-[18px] font-extralight leading-none text-[#D39448] opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+        className="karte-pfeil absolute right-[16px] top-[46px] text-[18px] font-extralight leading-none text-[#EAC088] opacity-0 group-hover:opacity-100 transition-opacity duration-150"
       >
         →
       </span>
 
-      <div ref={menuRef} className="absolute right-2.5 top-1.5" onClick={(e) => e.stopPropagation()}>
+      <div ref={menuRef} className="absolute right-3 top-2.5" onClick={(e) => e.stopPropagation()}>
         {current.name !== "Quick Saves" && (
           <button
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Collection actions"
-            className="w-5 h-4 flex items-center justify-center text-[14px] tracking-[1px] leading-[8px] text-neutral-500 hover:text-neutral-100 transition-colors duration-150"
+            className="w-6 h-5 rounded-[6px] flex items-center justify-center text-[14px] tracking-[1px] leading-[8px] text-[#8b8984] hover:text-[#f2f1ee] hover:bg-white/[0.05] transition-colors duration-150"
           >
             ···
           </button>
         )}
         {menuOpen && (
-          <div className="absolute right-0 top-6 z-20 w-40 rounded-lg surface-panel-strong p-1 animate-fade-in">
+          <div className="menu right-0 top-7 animate-fade-in">
             {archived ? (
               <button
                 onClick={() => {
                   setMenuOpen(false);
                   onRestore?.();
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-[#D39448] hover:bg-white/[0.06] transition-colors"
+                className="gold"
               >
                 Restore
               </button>
@@ -279,7 +270,7 @@ export function CollectionCard({
                       setMenuOpen(false);
                       setRenaming(true);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
+                    
                   >
                     Rename
                   </button>
@@ -290,7 +281,7 @@ export function CollectionCard({
                       setMenuOpen(false);
                       onDuplicate();
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
+                    
                   >
                     Duplicate
                   </button>
@@ -300,7 +291,7 @@ export function CollectionCard({
                     setMenuOpen(false);
                     onArchive?.();
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
+                  
                 >
                   Archive collection
                 </button>
@@ -314,7 +305,7 @@ export function CollectionCard({
                       setMenuOpen(false);
                       onArchiveVersion(current.id);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
+                    
                   >
                     Archive this version
                   </button>
@@ -324,7 +315,7 @@ export function CollectionCard({
                     setMenuOpen(false);
                     onDelete();
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-md text-[12px] text-red-400/80 hover:bg-white/[0.06] transition-colors"
+                  className="danger"
                 >
                   Delete
                 </button>

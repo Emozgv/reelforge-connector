@@ -98,7 +98,7 @@ export function SavePanel({
     }
     setSaving(false);
     if (result.ok) finish(label);
-    else setSaveError(result.error ?? "Couldn't save that concept — please try again.");
+    else setSaveError(result.error ?? "Couldn't save that concept. Please try again.");
   }
 
   if (!open || !video) return null;
@@ -213,7 +213,7 @@ export function SavePanel({
               <div className="px-3 max-h-[168px] overflow-y-auto">
                 {collectionsForAssignee.length === 0 && (
                   <p className="px-2.5 py-2 text-[11.5px] text-neutral-600">
-                    No collections yet for {creatorName} — create one below.
+                    No collections yet for {creatorName}. Create one below.
                   </p>
                 )}
                 {collectionsForAssignee.map((c) => (
@@ -274,7 +274,7 @@ export function SavePanel({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   rows={2}
-                  placeholder="Add a short note (optional)"
+                  placeholder="Add a short briefing (optional)"
                   className="w-full resize-none rounded-lg surface-field px-3 py-2 text-[12px] text-neutral-300 placeholder:text-neutral-600 outline-none focus-glow"
                 />
                 {saveError && (

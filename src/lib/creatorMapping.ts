@@ -5,6 +5,7 @@ import { avatarColorForId } from "./avatarColor";
 export interface CreatorRow {
   sort_order?: number | null;
   collections_sort_order?: number | null;
+  collection_order?: string[] | null;
   id: string;
   workspace_id: string;
   name: string;
@@ -38,6 +39,7 @@ export function creatorFromRow(row: CreatorRow): Creator {
     name: row.name,
     sortOrder: row.sort_order ?? undefined,
     collectionsSortOrder: row.collections_sort_order ?? undefined,
+    collectionOrder: row.collection_order ?? undefined,
     handle: row.handle ?? "",
     avatarColor: avatarColorForId(row.id),
     profileImage: row.profile_image_url ?? undefined,

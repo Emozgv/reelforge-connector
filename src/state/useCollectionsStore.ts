@@ -594,6 +594,45 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     void supabase.schema("client_os").from("concepts").update({ notes }).eq("id", videoId);
   }
 
+  // Kalender im Timeline-Reiter (03.12.2026): ein Reel auf einen Tag legen
+  // oder wieder herausnehmen (null). Der Tag liegt in ai_metadata.plannedOn
+  // -- dort liegen schon die Likes, es braucht keine neue Spalte. Damit die
+  // anderen Eintraege darin erhalten bleiben, wird das Feld erst gelesen,
+  // dann mit dem neuen Tag zurueckgeschrieben.
+  async function planConcept(collectionId: string, videoId: string, plannedOn: string | null) {
+    const vorher = collectionsRef.current;
+    setCollections((prev) =>
+      prev.map((c) =>
+        c.id === collectionId
+          ? { ...c, concepts: c.concepts.map((k) => (k.video.id === videoId ? { ...k, plannedOn: plannedOn ?? undefined } : k)) }
+          : c
+      )
+    );
+    const { data, error: leseFehler } = await supabase
+      .schema("client_os")
+      .from("concepts")
+      .select("ai_metadata")
+      .eq("id", videoId)
+      .single();
+    if (leseFehler) {
+      setCollections(vorher);
+      setSaveError("Couldn't save the plan. Please try again.");
+      return;
+    }
+    const meta = { ...((data?.ai_metadata as Record<string, unknown> | null) ?? {}) };
+    if (plannedOn) meta.plannedOn = plannedOn;
+    else delete meta.plannedOn;
+    const { error: schreibFehler } = await supabase
+      .schema("client_os")
+      .from("concepts")
+      .update({ ai_metadata: meta })
+      .eq("id", videoId);
+    if (schreibFehler) {
+      setCollections(vorher);
+      setSaveError("Couldn't save the plan. Please try again.");
+    }
+  }
+
   // Sending creates one real Submission row plus one submission_concepts row
   // per included Concept (every non-Rejected concept in the Collection —
   // there's no separate concept-picker UI, matching existing V1 behavior).
@@ -1187,6 +1226,7 @@ export function useCollectionsStore(workspaceId: string | undefined) {
     removeVideoFromCollection,
     setConceptStatus,
     updateConceptNotes,
+    planConcept,
     requestRegeneration,
     toggleFavoriteSubmission,
     approveSubmission,

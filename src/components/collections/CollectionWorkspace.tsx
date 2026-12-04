@@ -18,7 +18,6 @@ import {
   List,
   Search,
   ChevronDown,
-  ArrowRight,
   FileText,
   Users,
   ExternalLink,
@@ -33,6 +32,10 @@ import {
   Flag,
   Video,
   XCircle,
+  Plus,
+  Trash2,
+  CopyPlus,
+  Smartphone,
 } from "lucide-react";
 import type {
   Collection,
@@ -47,18 +50,20 @@ import type {
 import { formatRelativeTime } from "../../lib/relativeTime";
 import { collectionFamily, isVersionableCollection, nextCollectionName } from "../../lib/collectionNaming";
 import { resolveReelVideo } from "../../lib/searchReels";
-import { KARTE_FUELLUNG } from "../../lib/panelLook";
-import { KOPF_ABSTAND, KOPF_KUERZEL, KOPF_TITEL, KOPF_UNTERZEILE } from "../../lib/pageHeader";
+import "../../styles/familie.css";
 import { ConceptGrid } from "./ConceptGrid";
 import { conceptBadge } from "./ConceptCard";
 import { SendToReelForgePanel } from "./SendToReelForgePanel";
 import { SendToSydPanel } from "./SendToSydPanel";
+import { SendToCreatorPanel } from "./SendToCreatorPanel";
 import { DriveGlyph } from "./DriveGlyph";
 import { effectiveCollectionStatus } from "./CollectionRow";
 import { CollectionVersionMenu } from "./CollectionVersionMenu";
 import { DeadlineKalender, deadlineAnzeige, deadlineKurz } from "./DeadlineKalender";
+import { ReelPlaner } from "./ReelPlaner";
 import { ReelDetailModal } from "../hub/ReelDetailModal";
-import { V3_KARTE, V3_KARTE_STIL, V3_KACHEL, V3_KACHEL_STIL, ZeichenFeld, GoldKnopf, RahmenKnopf, Auftritt, Zahl } from "../shared/v3";
+import { Auftritt, Zahl } from "../shared/v3";
+import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 
 // ===========================================================================
 // Die Collection-Detailseite -- Neubau vom 12.11.2026 nach Emres Screenshot.
@@ -86,15 +91,6 @@ import { V3_KARTE, V3_KARTE_STIL, V3_KACHEL, V3_KACHEL_STIL, ZeichenFeld, GoldKn
 // a production run worthwhile. 10 is the floor; more is always fine.
 const MIN_SEND_COUNT = 10;
 
-// Production status is read-only for the client — ReelForge Internal owns it.
-const SUBMISSION_STATUS_STYLES: Record<SubmissionStatus, string> = {
-  Sent: "text-[#cfd3d9] border-white/[0.14] bg-white/[0.04]",
-  "In Progress": "text-[#f2b552] border-[rgba(242,181,82,0.35)] bg-[rgba(242,181,82,0.10)]",
-  "Check Inbox": "text-[#D39448] border-[rgba(211,148,72,0.45)] bg-[rgba(211,148,72,0.14)]",
-  Cancelled: "text-[#8c877e] border-white/[0.10] bg-white/[0.03]",
-  Finished: "text-[#63c07f] border-[rgba(99,192,127,0.35)] bg-[rgba(99,192,127,0.10)]",
-};
-
 // Die Statuspille der Collection: Farbe je Bedeutung, mit leuchtendem Punkt.
 const COLLECTION_PILL: Record<CollectionStatus | "Cancelled" | "In Progress", { farbe: string; text: string }> = {
   Draft: { farbe: "#8c877e", text: "Draft" },
@@ -109,6 +105,44 @@ type StatusFilter = "all" | ConceptStatus | "Sent";
 type PlattformFilter = "all" | "instagram" | "tiktok";
 type Sortierung = "recent" | "oldest" | "views";
 type Ansicht = "raster" | "liste";
+
+// Cover der Collection im Kopf (03.12.2026): die drei neuesten Reels als
+// kleiner Faecher, wie ein Albumcover -- man sieht sofort, was drin ist.
+// Ohne Reels steht ein ruhiger Platzhalter.
+function KopfCover({ concepts }: { concepts: CollectionConcept[] }) {
+  const [kaputt, setKaputt] = useState<Set<string>>(() => new Set());
+  const bilder = concepts.slice(0, 3);
+  // Hinten links, hinten rechts, vorn -- das Neueste liegt oben.
+  const lagen = ["translate(-17px, 5px) rotate(-9deg)", "translate(17px, 5px) rotate(9deg)", "none"];
+  const reihenfolge = bilder.length === 3 ? [1, 2, 0] : bilder.length === 2 ? [1, 0] : [0];
+  if (bilder.length === 0) {
+    return (
+      <span className="kopf-cover leer" aria-hidden>
+        <span className="blatt">
+          <Layers />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="kopf-cover" aria-hidden>
+      {reihenfolge.map((idx) => {
+        const c = bilder[idx];
+        const lage = idx === 0 ? lagen[2] : idx === 1 ? lagen[0] : lagen[1];
+        const url = c.video.thumbnailUrl;
+        return (
+          <span key={c.video.id} className={`blatt${idx === 0 ? " vorn" : ""}`} style={{ transform: lage }}>
+            {url && !kaputt.has(c.video.id) ? (
+              <img src={url} alt="" onError={() => setKaputt((k) => new Set(k).add(c.video.id))} />
+            ) : (
+              <span className="absolute inset-0" style={{ background: c.video.thumbGradient ?? DEFAULT_THUMB_GRADIENT }} />
+            )}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 function Initialen({ creator, groesse }: { creator?: Creator; groesse: number }) {
   const bild = creator?.referencePhotos?.[0] ?? creator?.profileImage;
@@ -150,44 +184,15 @@ function Auswahl<T extends string>({
       <select
         value={wert}
         onChange={(e) => onChange(e.target.value as T)}
-        className="appearance-none w-full h-[44px] pl-3.5 pr-8 rounded-[10px] border border-[#1a130b] text-[13.5px] text-[#dcdcde] outline-none focus-glow cursor-pointer hover:border-[#2f2113] transition-colors duration-150"
-        style={{ background: KARTE_FUELLUNG }}
+        className="field"
       >
         {optionen.map((o) => (
-          <option key={o.wert} value={o.wert} className="bg-[#0d0d0f] text-[#dcdcde]">
+          <option key={o.wert} value={o.wert}>
             {o.label}
           </option>
         ))}
       </select>
-      <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8c877e]" />
-    </div>
-  );
-}
-
-function PanelKopf({
-  icon: Icon,
-  titel,
-  rechts,
-}: {
-  icon: typeof FileText;
-  titel: string;
-  rechts?: { label: string; onClick: () => void };
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        <Icon size={15} className="text-[#D39448]" strokeWidth={1.9} />
-        <h3 className="text-[13.5px] font-semibold text-[#f5f5f5] leading-[18px] tracking-[-0.1px]">{titel}</h3>
-      </div>
-      {rechts && (
-        <button
-          onClick={rechts.onClick}
-          className="inline-flex items-center gap-1 text-[11px] text-[#D39448] hover:brightness-110 transition-[filter]"
-        >
-          {rechts.label}
-          <ArrowRight size={12} />
-        </button>
-      )}
+      <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8984]" />
     </div>
   );
 }
@@ -216,6 +221,8 @@ export function CollectionWorkspace({
   onOpenCreator,
   isSydOwner,
   onSendToSyd,
+  onPlanConcept,
+  onDelete,
 }: {
   // Nur fuer die Reel-Notiz im Player.
   workspaceId?: string;
@@ -258,12 +265,39 @@ export function CollectionWorkspace({
   // different destination, zero effect on the normal customer flow below.
   isSydOwner?: boolean;
   onSendToSyd?: (note: string) => Promise<{ ok: boolean; error?: string }>;
+  // Kalender im Timeline-Reiter: Reel auf einen Tag legen (null = heraus).
+  onPlanConcept?: (videoId: string, tag: string | null) => void;
+  // "Delete" im Drei-Punkte-Menue (03.12.2026). Fehlt bei Quick Saves.
+  onDelete?: () => void;
 }) {
   const archived = !!collection.archivedAt;
   const [notes, setNotes] = useState(collection.notes);
   const [sendOpen, setSendOpen] = useState(false);
   const [sydOpen, setSydOpen] = useState(false);
   const [mehrOffen, setMehrOffen] = useState(false);
+  // "Send to <Creatorin>" (03.12.2026): zeigt, was kommt -- sendet noch nichts.
+  const [creatorinOffen, setCreatorinOffen] = useState(false);
+  // Loeschen fragt einmal nach, im Menue selbst (03.12.2026).
+  const [loeschenFragen, setLoeschenFragen] = useState(false);
+  const mehrRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mehrOffen) {
+      setLoeschenFragen(false);
+      return;
+    }
+    function draussen(e: MouseEvent) {
+      if (!mehrRef.current?.contains(e.target as Node)) setMehrOffen(false);
+    }
+    function taste(e: KeyboardEvent) {
+      if (e.key === "Escape") setMehrOffen(false);
+    }
+    document.addEventListener("mousedown", draussen);
+    document.addEventListener("keydown", taste);
+    return () => {
+      document.removeEventListener("mousedown", draussen);
+      document.removeEventListener("keydown", taste);
+    };
+  }, [mehrOffen]);
   // Welcher Kalender offen ist: der am Knopf oben oder der im Assignment-Kasten.
   const [kalender, setKalender] = useState<"kopf" | "kasten" | null>(null);
   const [prioMenue, setPrioMenue] = useState(false);
@@ -273,7 +307,6 @@ export function CollectionWorkspace({
   const [plattformFilter, setPlattformFilter] = useState<PlattformFilter>("all");
   const [sortierung, setSortierung] = useState<Sortierung>("recent");
   const [ansicht, setAnsicht] = useState<Ansicht>("raster");
-  const [inboxNoteId, setInboxNoteId] = useState<string | null>(null);
   const notesSaveTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sucheRef = useRef<HTMLInputElement>(null);
   // A saved Concept never has its own play_addr persisted (TikTok's signed
@@ -403,6 +436,8 @@ export function CollectionWorkspace({
   const detailIndex = sichtbareKonzepte.findIndex((c) => c.video.id === detailConceptId);
 
 
+  const vorname = creator?.name?.split(" ")[0] ?? "creator";
+
   const status = effectiveCollectionStatus(collection);
   const pille = COLLECTION_PILL[status];
   const kannWiederOeffnen = !archived && (collection.status === "Completed" || status === "Cancelled");
@@ -416,20 +451,22 @@ export function CollectionWorkspace({
     latestSubmission?.status === "Finished";
   const geliefert = latestSubmission?.status === "Finished";
   const zeitleiste: { label: string; zeit: string; zustand: "fertig" | "aktiv" | "offen" }[] = [
-    { label: "Collection created", zeit: erstellt?.date ?? "—", zustand: "fertig" },
+    { label: "Collection created", zeit: erstellt?.date ?? "", zustand: "fertig" },
     {
       label: latestSubmission ? `Sent to ReelForge · #${latestSubmission.index}` : "Sent to ReelForge",
-      zeit: latestSubmission?.sentAt ?? "—",
+      zeit:
+        latestSubmission?.sentAt ??
+        (belowMinimum ? `${remainingToMinimum} more concept${remainingToMinimum === 1 ? "" : "s"} needed` : "Ready to send"),
       zustand: latestSubmission ? "fertig" : belowMinimum ? "offen" : "aktiv",
     },
     {
       label: "In production",
-      zeit: latestSubmission?.status === "Cancelled" ? "Cancelled" : inProduktion ? (latestSubmission?.eta ? `ETA ${latestSubmission.eta}` : "Running") : "—",
+      zeit: latestSubmission?.status === "Cancelled" ? "Cancelled" : inProduktion ? (latestSubmission?.eta ? `ETA ${latestSubmission.eta}` : "Running") : "Starts after sending",
       zustand: geliefert ? "fertig" : inProduktion ? "aktiv" : "offen",
     },
     {
       label: "Delivered",
-      zeit: geliefert ? "Ready in Drive" : latestSubmission?.eta && inProduktion ? `Expected · ${latestSubmission.eta}` : "—",
+      zeit: geliefert ? "Ready in Drive" : latestSubmission?.eta && inProduktion ? `Expected · ${latestSubmission.eta}` : "Arrives in Drive",
       zustand: geliefert ? "fertig" : "offen",
     },
   ];
@@ -446,8 +483,29 @@ export function CollectionWorkspace({
     { icon: Sparkles, label: "Key Hooks", wert: creator?.contentDos },
   ];
 
+  // Familie (01.12.2026): Flaeche, Kopf, Kennzahlen, Umschalter und rechte
+  // Spalte wie im Dashboard (styles/familie.css). Nur das Aussehen ist neu --
+  // jede Handlung, jeder Wert und jede Farbe des Fortschrittsbalkens bleiben.
+  const kpis: [typeof Layers, number, string][] = [
+    [Layers, total, "Total Concepts"],
+    [CircleCheck, unused, "Unused"],
+    // Beschriftungen nach Emres Wunsch (13.11.2026): "Sent to ReelForge"
+    // heisst In Production, "Used" heisst Submissions. Die Zahlen dahinter
+    // sind dieselben wie zuvor.
+    [Video, sent, "In Production"],
+    [CloudUpload, used, "Submissions"],
+    [XCircle, rejected, "Rejected"],
+  ];
+  const einreichungPunkt: Record<SubmissionStatus, string> = {
+    Sent: "",
+    "In Progress": " production",
+    "Check Inbox": " gold",
+    Cancelled: " cancelled",
+    Finished: " delivered",
+  };
+
   return (
-    <div className="relative h-full overflow-y-auto" style={{ background: "#020203" }}>
+    <div className="rf-fam">
       {/* Das Aufblenden sitzt INNEN, nicht auf der scrollenden Flaeche.
           Die Bewegung dieser Einblendung bleibt danach als Zustand am
           Element haengen -- und ein Element mit Bewegung wird zum Bezugs-
@@ -455,355 +513,392 @@ export function CollectionWorkspace({
           Reel-Player hat sich dadurch nicht mehr am Bildschirm, sondern an
           der Seite festgehalten: wer weit unten ein Reel anklickte, musste
           erst nach oben scrollen, um ihn zu sehen (Emre, 28.10.2026). */}
-      <div className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8 animate-fade-in">
+      <main className="sheet animate-fade-in">
+        {/* ------------------------------------------------------------ Kopf */}
+        <section className="hero">
+          <div className="min-w-0">
+            <button type="button" onClick={onBack} className="back">
+              <ArrowLeft />
+              {backLabel}
+            </button>
+            <div className="flex items-center gap-7 min-w-0">
+            <KopfCover concepts={collection.concepts} />
+            <div className="min-w-0">
+            <div className="kicker">
+              <b>Collection</b>
+            </div>
+            {!archived && isVersionableCollection(collection.name) ? (
+              <CollectionVersionMenu
+                family={family}
+                currentId={collection.id}
+                nextName={suggestedName}
+                onSwitch={onSwitchCollection}
+                onCreateNext={onStartNext}
+              >
+                <h1 className="title cursor-default truncate">
+                  {collection.name}
+                  {family.length > 1 && (
+                    <span className="ml-3 text-[12px] font-normal tracking-normal text-[#8b8984] align-middle">
+                      {family.length} versions
+                    </span>
+                  )}
+                </h1>
+              </CollectionVersionMenu>
+            ) : (
+              <h1 className="title truncate">
+                {collection.name}
+                {family.length > 1 && (
+                  <span className="ml-3 text-[12px] font-normal tracking-normal text-[#8b8984] align-middle">
+                    {family.length} versions
+                  </span>
+                )}
+              </h1>
+            )}
 
-        <div className="relative">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 text-[12.5px] text-[#afb7c3] hover:text-[#f5f5f5] transition-colors duration-150 mb-3"
-          >
-            <ArrowLeft size={14} className="text-[#D39448]" />
-            {backLabel}
-          </button>
-
-          {saveError && (
-            <p className="mb-4 text-[12px] text-[#e0664f] rounded-[9px] border border-[rgba(224,102,79,0.3)] bg-[rgba(224,102,79,0.08)] px-3 py-2 max-w-lg">
-              {saveError}
-            </p>
-          )}
-
-          {archived && (
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-[9px] border border-[#1a130b] px-3.5 py-2.5" style={{ background: KARTE_FUELLUNG }}>
-              <p className="text-[12px] text-[#cfd3d9]">
-                This Collection is archived
-                {family.length > 1 ? " — restoring brings back every version." : "."}
-              </p>
-              {onRestore && (
+            <div className="meta">
+              <span className="flex items-center gap-2">
+                <Initialen creator={creator} groesse={22} />
+                <span>{creator?.name ?? "Unknown creator"}</span>
+              </span>
+              <span className="sep" />
+              {/* Read-only: Draft/Sent/Completed reflect real submission
+                  state (set automatically), never a manual client pick. */}
+              <span className="tag">
+                <i style={{ background: pille.farbe }} />
+                {pille.text}
+              </span>
+              <span className="quiet-text">Updated {formatRelativeTime(collection.updatedAt)}</span>
+              <span className="sep" />
+              <span className="flex items-center gap-1.5">
+                <Layers />
+                {total} concept{total === 1 ? "" : "s"}
+              </span>
+              {kannWiederOeffnen && (
                 <button
-                  onClick={onRestore}
-                  className="shrink-0 flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-[#D39448]/15 text-[#D39448] text-[11.5px] font-medium hover:bg-[#D39448]/25 transition-colors"
+                  type="button"
+                  onClick={onReopen}
+                  title="Reopens this version for a new round of work. Its finished production history stays intact."
+                  className="link"
                 >
-                  <ArchiveRestore size={12} />
-                  Restore
+                  <RotateCcw />
+                  Make Draft Again
                 </button>
               )}
             </div>
-          )}
+            </div>
+            </div>
+          </div>
 
-          {/* ---------------------------------------------------------- Kopf */}
-          <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-[18px] items-start">
-            <div className="min-w-0">
-              <div className="flex items-start justify-between gap-6">
-                <div className="min-w-0">
-                  <span className={KOPF_KUERZEL}>Collection</span>
-                  {!archived && isVersionableCollection(collection.name) ? (
-                    <CollectionVersionMenu
-                      family={family}
-                      currentId={collection.id}
-                      nextName={suggestedName}
-                      onSwitch={onSwitchCollection}
-                      onCreateNext={onStartNext}
-                    >
-                      <h1 className={`${KOPF_TITEL} cursor-default truncate`}>
-                        {collection.name}
-                        {family.length > 1 && (
-                          <span className="ml-3 text-[11px] font-normal tracking-normal text-[#8c877e] align-middle">
-                            {family.length} versions
-                          </span>
-                        )}
-                      </h1>
-                    </CollectionVersionMenu>
-                  ) : (
-                    <h1 className={`${KOPF_TITEL} truncate`}>
-                      {collection.name}
-                      {family.length > 1 && (
-                        <span className="ml-3 text-[11px] font-normal tracking-normal text-[#8c877e] align-middle">
-                          {family.length} versions
-                        </span>
-                      )}
-                    </h1>
-                  )}
-
-                </div>
-
-                <div className="shrink-0 flex items-center gap-2 pt-[22px]">
-                  <GoldKnopf
-                    onClick={() => setSendOpen(true)}
-                    disabled={belowMinimum}
-                    title={
-                      belowMinimum
-                        ? `Add ${remainingToMinimum} more concept${remainingToMinimum === 1 ? "" : "s"} — collections need at least ${MIN_SEND_COUNT}–15 before they can be sent.`
-                        : latestSubmission
-                          ? "Send the current concepts to ReelForge again"
-                          : "Send this collection to ReelForge for production"
-                    }
-                    className="!h-9 !text-[12.5px] !px-4 !rounded-lg"
-                  >
-                    <Send size={13} />
-                    {latestSubmission ? "Send to ReelForge again" : "Send to ReelForge"}
-                  </GoldKnopf>
-                  {isSydOwner && onSendToSyd && (
-                    <RahmenKnopf onClick={() => setSydOpen(true)} title="Private — Sydney Studio only" className="!h-9 !text-[12.5px] !rounded-lg">
-                      SYD
-                    </RahmenKnopf>
-                  )}
-                  <div className="relative">
-                    <RahmenKnopf
-                      onClick={onSetPlanning ? () => setKalender((k) => (k === "kopf" ? null : "kopf")) : undefined}
-                      disabled={!onSetPlanning}
-                      title={collection.deadline ? `Deadline: ${deadlineAnzeige(collection.deadline)}` : "Set a deadline for this collection"}
-                      className="!h-9 !text-[12.5px] !rounded-lg"
-                    >
-                      <CalendarDays size={13} />
-                      {collection.deadline ? deadlineKurz(collection.deadline) : "Set Deadline"}
-                    </RahmenKnopf>
-                    {kalender === "kopf" && onSetPlanning && (
-                      <DeadlineKalender
-                        wert={collection.deadline}
-                        onWahl={(d) => void onSetPlanning({ deadline: d })}
-                        onSchliessen={() => setKalender(null)}
-                      />
-                    )}
-                  </div>
-                  <RahmenKnopf disabled title="Brief export isn't available yet." className="!h-9 !text-[12.5px] !rounded-lg">
-                    <Download size={13} />
-                    Export Brief
-                  </RahmenKnopf>
-                  <div className="relative">
-                    <RahmenKnopf onClick={() => setMehrOffen((v) => !v)} title="More" className="!h-9 !w-9 !px-0 !rounded-lg">
-                      <Ellipsis size={15} />
-                    </RahmenKnopf>
-                    {mehrOffen && (
-                      <div
-                        onMouseLeave={() => setMehrOffen(false)}
-                        className="absolute right-0 top-[38px] z-30 w-[220px] rounded-[9px] surface-panel-strong p-1 animate-fade-in"
-                      >
-                        {!archived && isVersionableCollection(collection.name) && (
-                          <button
-                            onClick={() => {
-                              setMehrOffen(false);
-                              onStartNext();
-                            }}
-                            className="w-full text-left px-2.5 py-2 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
-                          >
-                            New version — “{suggestedName}”
-                          </button>
-                        )}
-                        {kannWiederOeffnen && (
-                          <button
-                            onClick={() => {
-                              setMehrOffen(false);
-                              onReopen();
-                            }}
-                            className="w-full flex items-center gap-2 text-left px-2.5 py-2 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
-                          >
-                            <RotateCcw size={12} />
-                            Make Draft Again
-                          </button>
-                        )}
-                        {archived && onRestore && (
-                          <button
-                            onClick={() => {
-                              setMehrOffen(false);
-                              onRestore();
-                            }}
-                            className="w-full flex items-center gap-2 text-left px-2.5 py-2 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
-                          >
-                            <ArchiveRestore size={12} />
-                            Restore collection
-                          </button>
-                        )}
+          <div className="hero-actions">
+            {isSydOwner && onSendToSyd && (
+              <button type="button" onClick={() => setSydOpen(true)} title="Private, Sydney Studio only" className="btn btn-dark">
+                SYD
+              </button>
+            )}
+            <button type="button" disabled title="Brief export isn't available yet." className="btn btn-dark">
+              <Download />
+              Export Brief
+            </button>
+            <div className="relative" ref={mehrRef}>
+              <button
+                type="button"
+                onClick={() => setMehrOffen((v) => !v)}
+                title="More"
+                aria-label="More"
+                aria-expanded={mehrOffen}
+                className={`btn btn-dark icon-only${mehrOffen ? " offen" : ""}`}
+              >
+                <Ellipsis />
+              </button>
+              {mehrOffen && (
+                <div className="mehr-menue animate-fade-in" role="menu">
+                  {loeschenFragen ? (
+                    <div className="mehr-frage">
+                      <span className="mehr-frage-ic">
+                        <Trash2 />
+                      </span>
+                      <b>Delete “{collection.name}”?</b>
+                      <p>
+                        {family.length > 1 ? "This version" : "This collection"} and its {total} saved concept{total === 1 ? "" : "s"} will be removed from Collections. This can't be undone.
+                      </p>
+                      <div className="mehr-frage-knoepfe">
+                        <button type="button" onClick={() => setLoeschenFragen(false)} className="btn btn-dark">
+                          Cancel
+                        </button>
                         <button
+                          type="button"
                           onClick={() => {
                             setMehrOffen(false);
-                            setReiter("submitted");
+                            onDelete?.();
                           }}
-                          className="w-full flex items-center gap-2 text-left px-2.5 py-2 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
+                          className="btn btn-gefahr"
                         >
-                          <CloudUpload size={12} />
-                          Show submissions
+                          Delete
                         </button>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <>
+                      {!archived && isVersionableCollection(collection.name) && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMehrOffen(false);
+                            onStartNext();
+                          }}
+                        >
+                          <CopyPlus />
+                          <span>
+                            New version
+                            <small>Starts “{suggestedName}”</small>
+                          </span>
+                        </button>
+                      )}
+                      {kannWiederOeffnen && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMehrOffen(false);
+                            onReopen();
+                          }}
+                        >
+                          <RotateCcw />
+                          <span>
+                            Make Draft Again
+                            <small>Opens a new round of work</small>
+                          </span>
+                        </button>
+                      )}
+                      {archived && onRestore && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMehrOffen(false);
+                            onRestore();
+                          }}
+                        >
+                          <ArchiveRestore />
+                          <span>
+                            Restore collection
+                            <small>Brings back every version</small>
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMehrOffen(false);
+                          setReiter("submitted");
+                        }}
+                      >
+                        <CloudUpload />
+                        <span>
+                          Show submissions
+                          <small>
+                            {collection.submissions.length === 0
+                              ? "Nothing sent yet"
+                              : `${collection.submissions.length} sent to ReelForge`}
+                          </small>
+                        </span>
+                      </button>
+                      {onDelete && (
+                        <>
+                          <div className="mehr-linie" />
+                          <button type="button" role="menuitem" onClick={() => setLoeschenFragen(true)} className="gefahr">
+                            <Trash2 />
+                            <span>{family.length > 1 ? "Delete this version" : "Delete collection"}</span>
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
                 </div>
-              </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSendOpen(true)}
+              disabled={belowMinimum}
+              title={
+                belowMinimum
+                  ? `Add ${remainingToMinimum} more concept${remainingToMinimum === 1 ? "" : "s"}. A collection needs at least ${MIN_SEND_COUNT} before it can be sent.`
+                  : latestSubmission
+                    ? "Send the current concepts to ReelForge again"
+                    : "Send this collection to ReelForge for production"
+              }
+              className="btn btn-dark"
+            >
+              <Send />
+              {latestSubmission ? "Send to ReelForge again" : "Send to ReelForge"}
+            </button>
+            {/* Hauptweg seit 03.12.2026: an die Creatorin, in ihre App. */}
+            <button
+              type="button"
+              onClick={() => setCreatorinOffen(true)}
+              disabled={archived}
+              title={`Send this collection to ${vorname} in the Creator app`}
+              className="btn btn-gold"
+            >
+              <Smartphone />
+              Send to {vorname}
+            </button>
+          </div>
+        </section>
 
-              <div className={`${KOPF_UNTERZEILE} flex items-center gap-2.5 flex-wrap text-[#bdbdc1]`}>
-                <span className="flex items-center gap-2">
-                  <Initialen creator={creator} groesse={24} />
-                  <span>{creator?.name ?? "Unknown creator"}</span>
+        {saveError && (
+          <p role="alert" className="fehler">
+            {saveError}
+          </p>
+        )}
+
+        {archived && (
+          <div className="band">
+            <span>
+              This Collection is archived
+              {family.length > 1 ? ". Restoring brings back every version." : "."}
+            </span>
+            {onRestore && (
+              <button type="button" onClick={onRestore} className="more">
+                <ArchiveRestore />
+                Restore
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="rule" />
+
+        <div className="work-split">
+          <div>
+            {/* ------------------------------- Fortschritt und Kennzahlen */}
+            <Auftritt verzoegerung={40} className="area">
+              <div className="progress-head">
+                <b>Production Progress</b>
+                <span>
+                  {total} concept{total === 1 ? "" : "s"} total
                 </span>
-                <span className="w-px h-3.5 bg-white/[0.10]" />
-                {/* Read-only — Draft/Sent/Completed reflect real submission
-                    state (set automatically), never a manual client pick. */}
-                <span
-                  className="inline-flex items-center gap-1.5 h-[24px] px-2.5 rounded-[14px] border text-[11.5px] font-medium"
-                  style={{
-                    color: pille.farbe,
-                    borderColor: `${pille.farbe}55`,
-                    background: `${pille.farbe}1a`,
-                  }}
-                >
-                  <span className="w-[6px] h-[6px] rounded-full" style={{ background: pille.farbe, boxShadow: `0 0 6px ${pille.farbe}` }} />
-                  {pille.text}
+                {/* Wie weit bis zum Senden (03.12.2026): der Gold-Knopf oben
+                    ist bis zum Minimum gesperrt -- hier sieht man, warum und
+                    wie viel noch fehlt. */}
+                {!archived && !latestSubmission && (
+                  belowMinimum ? (
+                    <span className="bereit" title={`A collection needs at least ${MIN_SEND_COUNT} concepts before it can be sent to ReelForge.`}>
+                      <span className="bereit-punkte">
+                        {Array.from({ length: MIN_SEND_COUNT }, (_, i) => (
+                          <i key={i} className={i < sendableConcepts.length ? "an" : ""} />
+                        ))}
+                      </span>
+                      {remainingToMinimum} more for ReelForge
+                    </span>
+                  ) : (
+                    <span className="bereit fertig">
+                      <CircleCheck />
+                      Ready for ReelForge
+                    </span>
+                  )
+                )}
+              </div>
+              {/* Balken farbgenau nach Emres Vorlage (13.11.2026, Farben aus dem
+                  Bild gemessen): helles Gold #f2c674 (Unused), kraeftiges Gold
+                  #eaaf51 (In Production), Grau #868585 als Rest = Submitted --
+                  in der Vorlage ist das Grau die Spur selbst. Die Anteile
+                  beziehen sich auf alle nicht abgelehnten Konzepte, damit
+                  das Grau genau den eingereichten entspricht. */}
+              <div
+                className="h-[10px] rounded-full bg-[#868585] overflow-hidden flex"
+                title={`${unused} unused · ${sent} in production · ${used} submitted${rejected ? ` · ${rejected} rejected` : ""}`}
+              >
+                <div
+                  className="h-full bg-[linear-gradient(90deg,#f1c576_0%,#f3c978_15%,#f2c673_60%,#f1c36d_100%)] transition-[width] duration-700"
+                  style={{ width: `${balkenAnteil(unused)}%` }}
+                />
+                <div
+                  className="h-full bg-[linear-gradient(90deg,#ebb052_0%,#eaaf51_50%,#e9ae52_100%)] transition-[width] duration-700"
+                  style={{ width: `${balkenAnteil(sent)}%` }}
+                />
+              </div>
+              <div className="legend num">
+                <span>
+                  <i style={{ background: "#f1ca73" }} />
+                  {unused} Unused ({balkenAnteil(unused)}%)
                 </span>
-                <span className="text-[#6f7075]">•</span>
-                <span className="text-[#afb7c3]">Updated {formatRelativeTime(collection.updatedAt)}</span>
-                <span className="w-px h-3.5 bg-white/[0.10]" />
-                <span className="flex items-center gap-1.5 text-[#afb7c3]">
-                  <Layers size={13} className="text-[#D39448]" />
-                  {total} concept{total === 1 ? "" : "s"}
+                <span>
+                  <i style={{ background: "#eeb44f" }} />
+                  {sent} In Production ({balkenAnteil(sent)}%)
                 </span>
-                {kannWiederOeffnen && (
-                  <button
-                    onClick={onReopen}
-                    title="Reopens this version for a new round of work — its finished production history stays intact."
-                    className="flex items-center gap-1 text-[11px] text-[#8c877e] hover:text-[#D39448] transition-colors"
-                  >
-                    <RotateCcw size={10} />
-                    Make Draft Again
-                  </button>
+                <span>
+                  <i style={{ background: "#a7a7a6" }} />
+                  {used} Submitted ({balkenAnteil(used)}%)
+                </span>
+                {rejected > 0 && (
+                  <span className="text-[#8b8984]">
+                    <i style={{ background: "#3a3a40" }} />
+                    {rejected} Rejected
+                  </span>
                 )}
               </div>
 
-              {/* ---------------------------------------- Production Progress */}
-              <Auftritt verzoegerung={40} className={KOPF_ABSTAND}>
-                <div className={`${V3_KARTE} px-[18px] py-[13px] flex items-center gap-6`} style={V3_KARTE_STIL}>
-                  <div className="shrink-0 w-[150px]">
-                    <p className="text-[13.5px] font-semibold text-[#fefefe] leading-[18px]">Production Progress</p>
-                    <p className="mt-[2px] text-[11px] text-[#dfe1e0] leading-[14px]">
-                      {total} concept{total === 1 ? "" : "s"} total
-                    </p>
-                  </div>
-                  {/* Balken farbgenau nach Emres Vorlage (13.11.2026, Farben aus dem
-                      Bild gemessen): helles Gold #f2c674 (Unused), kraeftiges Gold
-                      #eaaf51 (In Production), Grau #868585 als Rest = Submitted --
-                      in der Vorlage ist das Grau die Spur selbst. Die Anteile
-                      beziehen sich auf alle nicht abgelehnten Konzepte, damit
-                      das Grau genau den eingereichten entspricht. */}
-                  <div
-                    className="flex-1 min-w-0 h-[16px] rounded-full bg-[#868585] overflow-hidden flex"
-                    title={`${unused} unused · ${sent} in production · ${used} submitted${rejected ? ` · ${rejected} rejected` : ""}`}
-                  >
-                    <div
-                      className="h-full bg-[linear-gradient(90deg,#f1c576_0%,#f3c978_15%,#f2c673_60%,#f1c36d_100%)] transition-[width] duration-700"
-                      style={{ width: `${balkenAnteil(unused)}%` }}
-                    />
-                    <div
-                      className="h-full bg-[linear-gradient(90deg,#ebb052_0%,#eaaf51_50%,#e9ae52_100%)] transition-[width] duration-700"
-                      style={{ width: `${balkenAnteil(sent)}%` }}
-                    />
-                  </div>
-                  <div className="shrink-0 flex items-center gap-6 text-[12.5px] text-[#fefefe] tabular-nums">
-                    <span className="flex items-center gap-2">
-                      <span className="w-[11px] h-[11px] rounded-full bg-[#f1ca73]" />
-                      {unused} Unused ({balkenAnteil(unused)}%)
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="w-[11px] h-[11px] rounded-full bg-[#eeb44f]" />
-                      {sent} In Production ({balkenAnteil(sent)}%)
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="w-[11px] h-[11px] rounded-full bg-[#a7a7a6]" />
-                      {used} Submitted ({balkenAnteil(used)}%)
-                    </span>
-                    {rejected > 0 && (
-                      <span className="flex items-center gap-2 text-[#8c877e]">
-                        <span className="w-[11px] h-[11px] rounded-full bg-[#3a3a40]" />
-                        {rejected} Rejected
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Auftritt>
-
-              {/* ---------------------------------------------- Kennzahlen */}
-              <Auftritt verzoegerung={110} className="mt-3.5">
-                <div className="grid grid-cols-5 gap-3.5">
-                  {(
-                    [
-                      [Layers, total, "Total Concepts"],
-                      [CircleCheck, unused, "Unused"],
-                      // Beschriftungen nach Emres Wunsch (13.11.2026): "Sent to
-                      // ReelForge" heisst In Production, "Used" heisst Submissions
-                      // (13.11.2026 umbenannt). Die Zahlen dahinter sind dieselben wie zuvor.
-                      [Video, sent, "In Production"],
-                      [CloudUpload, used, "Submissions"],
-                      [XCircle, rejected, "Rejected"],
-                    ] as [typeof Layers, number, string][]
-                  ).map(([Icon, wert, label]) => (
-                    <div key={label} className={`${V3_KARTE} min-h-[70px] px-3.5 py-3 flex items-center gap-3`} style={V3_KARTE_STIL}>
-                      <ZeichenFeld icon={Icon} size={34} radius={9} />
-                      {/* Zahl und Beschriftung mittig, in jeder Karte gleich: die
-                          Beschriftung bleibt auf EINER Zeile (etwas enger gesetzt),
-                          damit "Submitted by Creator" die Zahl nicht nach oben schiebt
-                          (Emre, 13.11.2026). Wird es doch einmal zu schmal, wird
-                          gekuerzt und der volle Text steht beim Darueberfahren. */}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[22px] font-bold leading-none tracking-[-0.5px] text-[#f5f5f5] tabular-nums">
-                          <Zahl wert={wert} />
-                        </p>
-                        <p className="mt-1.5 text-[11.5px] leading-[14px] tracking-[-0.15px] text-[#afb7c3] whitespace-nowrap truncate" title={label}>{label}</p>
-                      </div>
+              <div className="krow" style={{ marginTop: 28 }}>
+                {kpis.map(([Icon, wert, label]) => (
+                  <div key={label} className="kpi">
+                    <div className="kpi-label" title={label}>
+                      <Icon />
+                      {label}
                     </div>
-                  ))}
-                </div>
-              </Auftritt>
+                    <div className={`kpi-value num${wert === 0 ? " zero" : ""}`}>
+                      <Zahl wert={wert} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Auftritt>
 
-              {/* ------------------------------------------------- Reiter */}
-              {/* EIN Panel fuer den ganzen Arbeitsbereich: oben die Reiter als
-                  Kopfstreifen, darunter Suche und Karten -- nicht mehrere kleine
-                  Inseln nebeneinander (Emre, 12.11.2026). */}
-              <Auftritt verzoegerung={180} className="mt-3.5">
-                <div className={`${V3_KARTE} overflow-hidden`} style={V3_KARTE_STIL}>
-                {/* Vier gleich breite Reiter in der Reihenfolge des Originals
-                    (Emre, 13.11.2026): Concepts, Timeline, Notes, Submitted.
-                    "Submitted" sind die Uebergaben an ReelForge, "Timeline" der
-                    Verlauf -- vorher lagen beide zusammen unter Timeline. */}
-                <div className="p-2.5 grid grid-cols-4 gap-2 border-b border-white/[0.06]">
-                  {(
-                    [
-                      ["concepts", LayoutGrid, "Concepts"],
-                      ["timeline", CalendarDays, "Timeline"],
-                      ["notes", FileText, "Notes"],
-                      ["submitted", CloudUpload, "Submitted"],
-                    ] as [Reiter, typeof LayoutGrid, string][]
-                  ).map(([key, Icon, label]) => {
-                    const aktiv = reiter === key;
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => setReiter(key)}
-                        className={[
-                          "h-[38px] rounded-[9px] flex items-center justify-center gap-2 text-[13.5px] border transition-colors duration-150 press-feedback",
-                          aktiv
-                            ? "border-[rgba(211,148,72,0.6)] bg-[rgba(211,148,72,0.12)] text-[#D39448] font-medium shadow-[0_0_14px_rgba(211,148,72,0.18)]"
-                            : "border-[#1a130b] text-[#cfd3d9] hover:text-[#f5f5f5] hover:border-[#2f2113]",
-                        ].join(" ")}
-                        style={aktiv ? undefined : { background: KARTE_FUELLUNG }}
-                      >
-                        <Icon size={15} strokeWidth={1.9} />
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="rule" />
+
+            {/* ------------------------------------------------- Reiter */}
+            <section className="area">
+              {/* Vier Reiter in der Reihenfolge des Originals (Emre,
+                  13.11.2026): Concepts, Timeline, Notes, Submitted. */}
+              <div className="seg">
+                {(
+                  [
+                    ["concepts", LayoutGrid, "Concepts", total],
+                    ["timeline", CalendarDays, "Timeline"],
+                    ["notes", FileText, "Brief"],
+                    ["submitted", CloudUpload, "Submitted", collection.submissions.length],
+                  ] as [Reiter, typeof LayoutGrid, string, number?][]
+                ).map(([key, Icon, label, anzahl]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setReiter(key)}
+                    className={reiter === key ? "on" : ""}
+                    aria-pressed={reiter === key}
+                  >
+                    <Icon />
+                    {label}
+                    {anzahl !== undefined && anzahl > 0 && <span className="zahl num">{anzahl}</span>}
+                  </button>
+                ))}
+              </div>
 
               {/* ------------------------------------------- Reiter-Inhalt */}
               {reiter === "concepts" && (
                 <>
-                  <Auftritt verzoegerung={240} className="px-4 pt-4">
-                    <div className="flex items-center gap-3">
+                  <Auftritt verzoegerung={120} className="mt-5">
+                    <div className="flex items-center gap-2.5">
                       <div className="relative flex-1 min-w-0">
-                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8c877e]" />
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8b8984] pointer-events-none" />
                         <input
                           ref={sucheRef}
                           value={suche}
                           onChange={(e) => setSuche(e.target.value)}
                           placeholder='Search concepts, e.g. "gym routine", "outfit haul"...'
-                          className="w-full h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#1a130b] text-[13.5px] text-[#f5f5f5] placeholder:text-[#6f7075] outline-none focus-glow hover:border-[#2f2113] transition-colors duration-150"
-                          style={{ background: KARTE_FUELLUNG }}
+                          className="field !pl-9"
                         />
                       </div>
                       <Auswahl<StatusFilter>
@@ -821,7 +916,7 @@ export function CollectionWorkspace({
                       <Auswahl<PlattformFilter>
                         wert={plattformFilter}
                         onChange={setPlattformFilter}
-                        breite={144}
+                        breite={140}
                         optionen={[
                           { wert: "all", label: "All Platforms" },
                           { wert: "instagram", label: "Instagram" },
@@ -831,14 +926,14 @@ export function CollectionWorkspace({
                       <Auswahl<Sortierung>
                         wert={sortierung}
                         onChange={setSortierung}
-                        breite={150}
+                        breite={140}
                         optionen={[
                           { wert: "recent", label: "Most Recent" },
                           { wert: "oldest", label: "Oldest" },
                           { wert: "views", label: "Most viewed" },
                         ]}
                       />
-                      <div className="shrink-0 h-[44px] p-1 rounded-[10px] border border-[#1a130b] flex items-center gap-1" style={{ background: KARTE_FUELLUNG }}>
+                      <div className="seg icons shrink-0">
                         {(
                           [
                             ["raster", LayoutGrid, "Grid"],
@@ -847,23 +942,20 @@ export function CollectionWorkspace({
                         ).map(([key, Icon, label]) => (
                           <button
                             key={key}
+                            type="button"
                             onClick={() => setAnsicht(key)}
                             title={label}
-                            className={[
-                              "w-[36px] h-[34px] rounded-[7px] flex items-center justify-center transition-colors duration-150",
-                              ansicht === key
-                                ? "bg-[rgba(211,148,72,0.16)] text-[#D39448] border border-[rgba(211,148,72,0.5)]"
-                                : "text-[#afb7c3] hover:text-[#f5f5f5] hover:bg-white/[0.05] border border-transparent",
-                            ].join(" ")}
+                            aria-label={label}
+                            className={ansicht === key ? "on" : ""}
                           >
-                            <Icon size={15} />
+                            <Icon />
                           </button>
                         ))}
                       </div>
                     </div>
                   </Auftritt>
 
-                  <Auftritt verzoegerung={300} className="p-4">
+                  <Auftritt verzoegerung={180} className="mt-5">
                     <ConceptGrid
                       concepts={sichtbareKonzepte}
                       submittedConceptIds={submittedConceptIds}
@@ -884,311 +976,366 @@ export function CollectionWorkspace({
               )}
 
               {reiter === "submitted" && (
-                <Auftritt verzoegerung={240} className="p-4">
-                  <div className={`${V3_KACHEL} p-[18px]`} style={V3_KACHEL_STIL}>
-                    <PanelKopf icon={PackageCheck} titel="Submissions" />
-                    {collection.submissions.length === 0 ? (
-                      <p className="mt-3 text-[12px] text-[#8c877e]">Nothing sent to ReelForge yet.</p>
-                    ) : (
-                      <div className="mt-3.5 divide-y divide-white/[0.06]">
-                        {[...collection.submissions].reverse().map((s) => (
-                          <div key={s.id} className="py-3 first:pt-0 last:pb-0">
-                            <div className="flex items-start justify-between gap-3">
+                <Auftritt verzoegerung={120} className="mt-6">
+                  {/* Submitted (03.12.2026, Emre): der Ort fuer das, was hin-
+                      und zurueckgeht. Jede Uebergabe eine eigene Karte: was
+                      gesendet wurde, wo sie steht, und was ReelForge
+                      zurueckschickt. Nur echte Werte, nichts dazu erfunden. */}
+                  <div className="area-head">
+                    <PackageCheck className="ic" />
+                    <h2>Submissions</h2>
+                    <span className="sub">What went out, and what comes back</span>
+                  </div>
+                  {collection.submissions.length === 0 ? (
+                    <div className="abgabe-leer">
+                      <span className="abgabe-leer-ic">
+                        <Inbox />
+                      </span>
+                      <b>Nothing here yet</b>
+                      <p>
+                        When you send this collection to {vorname} or to ReelForge, it appears here. {vorname}'s takes and ReelForge's deliveries come back here too.
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-2 mt-4">
+                        <button type="button" onClick={() => setSendOpen(true)} disabled={belowMinimum || archived} className="btn btn-dark">
+                          <Send />
+                          Send to ReelForge
+                        </button>
+                        <button type="button" onClick={() => setCreatorinOffen(true)} disabled={archived} className="btn btn-gold">
+                          <Smartphone />
+                          Send to {vorname}
+                        </button>
+                      </div>
+                      {belowMinimum && !archived && (
+                        <small>
+                          ReelForge needs {remainingToMinimum} more concept{remainingToMinimum === 1 ? "" : "s"} first
+                        </small>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {[...collection.submissions].reverse().map((s) => {
+                        const bilder = s.conceptIds
+                          .map((id) => collection.concepts.find((c) => c.video.id === id))
+                          .filter((c): c is CollectionConcept => !!c);
+                        const stufe =
+                          s.status === "Finished" ? 3 : s.status === "In Progress" || s.status === "Check Inbox" ? 2 : 1;
+                        const abgesagt = s.status === "Cancelled";
+                        return (
+                          <div key={s.id} className={`abgabe${s.status === "Check Inbox" ? " wartet" : ""}${abgesagt ? " abgesagt" : ""}`}>
+                            <div className="abgabe-kopf">
                               <div className="min-w-0">
-                                <p className="text-[12.5px] text-[#f5f5f5] leading-snug">Submission #{s.index}</p>
-                                <p className="mt-0.5 text-[11px] text-[#8c877e]">
-                                  {s.conceptIds.length} concepts · {s.sentAt}
-                                  {s.eta && s.status !== "Finished" && s.status !== "Cancelled" && <> · ETA {s.eta}</>}
-                                </p>
-                                {s.note && <p className="mt-1 text-[11.5px] text-[#cfd3d9] leading-relaxed">{s.note}</p>}
+                                <span className="abgabe-an">To ReelForge</span>
+                                <b>Submission #{s.index}</b>
+                                <small className="num">
+                                  {s.conceptIds.length} concept{s.conceptIds.length === 1 ? "" : "s"} · sent {s.sentAt}
+                                </small>
                               </div>
-                              {/* production status: read-only for the client */}
-                              <button
-                                onClick={() => s.status === "Check Inbox" && setInboxNoteId(inboxNoteId === s.id ? null : s.id)}
-                                title={s.status === "Check Inbox" ? "ReelForge needs something from you" : "Production status — set by ReelForge"}
-                                className={[
-                                  "shrink-0 inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-[11px] font-medium",
-                                  SUBMISSION_STATUS_STYLES[s.status],
-                                  s.status === "Check Inbox" ? "animate-pulse cursor-pointer" : "cursor-default",
-                                ].join(" ")}
-                              >
-                                {s.status === "Check Inbox" && <Inbox size={10} />}
-                                {s.status === "Cancelled" && <Ban size={10} />}
-                                {s.status}
-                              </button>
+                              {/* Stand der Produktion: setzt ReelForge, nur lesbar */}
+                              <span className={`tag${einreichungPunkt[s.status]}`} title="Production status, set by ReelForge">
+                                {s.status === "Check Inbox" ? <Inbox size={10} /> : s.status === "Cancelled" ? <Ban size={10} /> : <i />}
+                                {s.status === "Check Inbox" ? "Needs you" : s.status}
+                              </span>
                             </div>
-                            {inboxNoteId === s.id && (
-                              <p className="mt-2 rounded-[7px] border border-[#1a130b] px-2.5 py-2 text-[11.5px] text-[#cfd3d9] leading-relaxed animate-fade-in" style={{ background: KARTE_FUELLUNG }}>
-                                ReelForge needs additional information for this submission.
+
+                            {bilder.length > 0 && (
+                              <div className="abgabe-bilder">
+                                {bilder.slice(0, 8).map((c) => (
+                                  <button
+                                    key={c.video.id}
+                                    type="button"
+                                    onClick={() => void openConceptDetail(c)}
+                                    title={`@${c.video.username}`}
+                                    className="abgabe-bild"
+                                  >
+                                    {c.video.thumbnailUrl ? (
+                                      <img src={c.video.thumbnailUrl} alt="" loading="lazy" />
+                                    ) : (
+                                      <span style={{ background: c.video.thumbGradient ?? DEFAULT_THUMB_GRADIENT }} />
+                                    )}
+                                  </button>
+                                ))}
+                                {bilder.length > 8 && <span className="abgabe-mehr num">+{bilder.length - 8}</span>}
+                              </div>
+                            )}
+
+                            {!abgesagt && (
+                              <div className="abgabe-stufen">
+                                {["Sent", "In production", "Delivered"].map((l, i) => (
+                                  <span key={l} className={`abgabe-stufe${i + 1 <= stufe ? " an" : ""}${i + 1 === stufe && stufe < 3 ? " jetzt" : ""}`}>
+                                    <i />
+                                    {l}
+                                    {i === 1 && s.eta && stufe === 2 && <em>ETA {s.eta}</em>}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {s.note && (
+                              <p className="abgabe-notiz">
+                                <span>Your note</span>
+                                {s.note}
                               </p>
                             )}
+
+                            {s.status === "Check Inbox" && (
+                              <div className="abgabe-antwort wartet">
+                                <Inbox />
+                                <span>
+                                  <b>ReelForge needs something from you</b>
+                                  <small>The production team needs more information for this submission.</small>
+                                </span>
+                              </div>
+                            )}
+
                             {s.status === "Finished" && s.deliveryUrl && (
-                              <a
-                                href={s.deliveryUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-[#afb7c3] hover:text-[#D39448] transition-colors duration-150"
-                              >
-                                <DriveGlyph size={12} />
-                                Open in Drive
-                              </a>
+                              <div className="abgabe-antwort">
+                                <DriveGlyph size={16} />
+                                <span>
+                                  <b>Delivered by ReelForge</b>
+                                  <small>Your finished videos are ready in Drive.</small>
+                                </span>
+                                <a href={s.deliveryUrl} target="_blank" rel="noopener noreferrer" className="btn btn-gold">
+                                  Open in Drive
+                                </a>
+                              </div>
                             )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                </Auftritt>
-              )}
-
-              {reiter === "timeline" && (
-                <Auftritt verzoegerung={240} className="p-4">
-                  <div className={`${V3_KACHEL} p-[18px]`} style={V3_KACHEL_STIL}>
-                    <PanelKopf icon={Clock} titel="History" />
-                    {collection.history.length === 0 ? (
-                      <p className="mt-3 text-[12px] text-[#8c877e]">No activity yet.</p>
-                    ) : (
-                      // Das Neueste oben: ein Verlauf waechst nach oben.
-                      <div className="mt-3.5 divide-y divide-white/[0.06]">
-                        {[...collection.history].reverse().map((entry, i) => (
-                          <div key={i} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                            <span className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-[6px] h-[6px] rounded-full bg-[#D39448]/70 shrink-0" />
-                              <span className="text-[12.5px] text-[#e4e4e7] truncate">{entry.label}</span>
-                            </span>
-                            <span className="shrink-0 text-[11px] text-[#8c877e] tabular-nums">{entry.date}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Auftritt>
-              )}
-
-              {reiter === "notes" && (
-                <Auftritt verzoegerung={240} className="p-4">
-                  <div className={`${V3_KACHEL} p-[18px]`} style={V3_KACHEL_STIL}>
-                    <PanelKopf icon={MessageSquare} titel="Direction & notes" />
-                    <p className="mt-1.5 text-[11px] text-[#8c877e]">
-                      What the production team should know about this collection. Saves as you type.
-                    </p>
-                    <textarea
-                      value={notes}
-                      onChange={(e) => handleNotesChange(e.target.value)}
-                      rows={10}
-                      className="mt-3.5 w-full resize-none rounded-[9px] border border-[#1a130b] p-3.5 text-[13px] leading-[20px] text-[#e4e4e7] placeholder:text-[#6f7075] outline-none focus-glow"
-                      style={{ background: KARTE_FUELLUNG }}
-                      placeholder="Add direction, references, or constraints for the production team..."
-                    />
-                  </div>
-                </Auftritt>
-              )}
-                </div>
-              </Auftritt>
-            </div>
-
-            {/* ================================================= Rechte Spalte */}
-            <div className="space-y-3.5">
-              <Auftritt verzoegerung={80}>
-                <div className={`${V3_KARTE} p-4`} style={V3_KARTE_STIL}>
-                  <PanelKopf icon={FileText} titel="Collection Brief" />
-                  {notes.trim() ? (
-                    <p className="mt-2.5 text-[12px] leading-[17px] text-[#cfd3d9] whitespace-pre-line line-clamp-6">{notes}</p>
-                  ) : (
-                    <button
-                      onClick={() => setReiter("notes")}
-                      className="mt-2.5 text-left text-[12px] leading-[17px] text-[#8c877e] hover:text-[#D39448] transition-colors"
-                    >
-                      No direction yet — add it under Notes.
-                    </button>
-                  )}
-                  <div className="my-3 border-t border-white/[0.06]" />
-                  <div className="grid grid-cols-[14px_78px_minmax(0,1fr)] gap-x-2 gap-y-2 items-start">
-                    {briefZeilen.map(({ icon: Icon, label, wert }) => (
-                      <div key={label} className="contents">
-                        <Icon size={13} className="text-[#D39448] mt-[1px]" strokeWidth={1.9} />
-                        <span className="text-[11.5px] font-medium text-[#afb7c3] leading-[16px]">{label}:</span>
-                        <span className="text-[11.5px] text-[#dcdcde] leading-[16px] line-clamp-3" title={wert || undefined}>
-                          {wert?.trim() ? wert : "—"}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Auftritt>
-
-              <Auftritt verzoegerung={150}>
-                <div className={`${V3_KARTE} p-4`} style={V3_KARTE_STIL}>
-                  <PanelKopf icon={Users} titel="Assignment" />
-                  <div className="mt-3 flex items-center">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <Initialen creator={creator} groesse={34} />
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold text-[#f5f5f5] leading-[16px] truncate">{creator?.name ?? "Unknown creator"}</p>
-                        <p className="text-[11px] text-[#8c877e] truncate">{creator?.handle ? `@${creator.handle.replace(/^@/, "")}` : "—"}</p>
-                      </div>
-                    </div>
-                    <div className="w-px h-10 bg-white/[0.06] mx-3" />
-                    {/* Deadline und Prioritaet wie in Emres Vorlage (13.11.2026):
-                        Klick auf das Datum oeffnet den Kalender, Klick auf die
-                        Pille die Auswahl Low / Medium / High. */}
-                    <div className="min-w-0 flex-[1.6] space-y-2.5">
-                      <div className="relative flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-[11px] text-[#afb7c3]">
-                          <CalendarDays size={13} className="text-[#D39448]" strokeWidth={1.8} />
-                          Deadline
-                        </span>
-                        <button
-                          onClick={onSetPlanning ? () => setKalender((k) => (k === "kasten" ? null : "kasten")) : undefined}
-                          disabled={!onSetPlanning}
-                          title={collection.deadline ? `${deadlineAnzeige(collection.deadline)} — click to change` : "Pick a deadline"}
-                          className="h-[24px] px-2.5 rounded-full border border-white/[0.10] text-[11px] font-medium text-[#f5f5f5] tabular-nums whitespace-nowrap hover:border-[rgba(211,148,72,0.55)] hover:text-[#EAC088] transition-colors"
-                        >
-                          {collection.deadline ? deadlineKurz(collection.deadline) : <span className="text-[#8c877e]">Set date</span>}
-                        </button>
-                        {kalender === "kasten" && onSetPlanning && (
-                          <DeadlineKalender
-                            wert={collection.deadline}
-                            onWahl={(d) => void onSetPlanning({ deadline: d })}
-                            onSchliessen={() => setKalender(null)}
-                          />
-                        )}
-                      </div>
-                      <div className="relative flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-[11px] text-[#afb7c3]">
-                          <Flag size={13} className="text-[#D39448]" strokeWidth={1.8} />
-                          Priority
-                        </span>
-                        <button
-                          onClick={onSetPlanning ? () => setPrioMenue((v) => !v) : undefined}
-                          disabled={!onSetPlanning}
-                          title="Set priority"
-                          className={[
-                            "h-[24px] px-3 rounded-full border text-[11px] font-medium transition-colors",
-                            collection.priority === "High"
-                              ? "border-[rgba(211,148,72,0.7)] bg-[rgba(211,148,72,0.14)] text-[#EAC088] shadow-[0_0_10px_rgba(211,148,72,0.2)]"
-                              : collection.priority === "Medium"
-                                ? "border-[rgba(242,181,82,0.4)] bg-[rgba(242,181,82,0.08)] text-[#f2b552]"
-                                : collection.priority === "Low"
-                                  ? "border-white/[0.14] bg-white/[0.04] text-[#cfd3d9]"
-                                  : "border-white/[0.10] text-[#8c877e] hover:text-[#cfd3d9]",
-                          ].join(" ")}
-                        >
-                          {collection.priority ?? "Set"}
-                        </button>
-                        {prioMenue && onSetPlanning && (
-                          <div
-                            onMouseLeave={() => setPrioMenue(false)}
-                            className="absolute right-0 top-[calc(100%+6px)] z-40 w-[132px] rounded-[9px] surface-panel-strong p-1 animate-fade-in"
-                          >
-                            {(["High", "Medium", "Low"] as CollectionPriority[]).map((p) => (
-                              <button
-                                key={p}
-                                onClick={() => {
-                                  void onSetPlanning({ priority: p });
-                                  setPrioMenue(false);
-                                }}
-                                className={[
-                                  "w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] transition-colors",
-                                  collection.priority === p ? "text-[#f5f5f5] bg-white/[0.06]" : "text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5]",
-                                ].join(" ")}
-                              >
-                                {p}
-                              </button>
-                            ))}
-                            {collection.priority && (
-                              <button
-                                onClick={() => {
-                                  void onSetPlanning({ priority: null });
-                                  setPrioMenue(false);
-                                }}
-                                className="w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] text-[#8c877e] hover:bg-white/[0.06]"
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <GoldKnopf
-                    onClick={creator && onOpenCreator ? () => onOpenCreator(creator.id) : undefined}
-                    disabled={!creator || !onOpenCreator}
-                    title={creator ? "Open this creator's profile" : "No creator"}
-                    className="mt-3.5 w-full !h-[34px] !text-[12px]"
-                  >
-                    <ExternalLink size={12} />
-                    Open Creator Profile
-                  </GoldKnopf>
-                </div>
-              </Auftritt>
-
-              <Auftritt verzoegerung={220}>
-                <div className={`${V3_KARTE} p-4`} style={V3_KARTE_STIL}>
-                  <PanelKopf icon={Clock} titel="Timeline" rechts={{ label: "View all", onClick: () => setReiter("timeline") }} />
-                  <div className="relative mt-3">
-                    <div className="absolute left-[8px] top-[16px] bottom-[16px] w-px bg-white/[0.08]" />
-                    {zeitleiste.map((z) => (
-                      <div key={z.label} className="relative flex items-center gap-2.5 py-[6px]">
-                        <span
-                          className="relative z-[1] w-[17px] h-[17px] rounded-full flex items-center justify-center shrink-0"
-                          style={
-                            z.zustand === "fertig"
-                              ? { background: "#63c07f", boxShadow: "0 0 8px rgba(99,192,127,0.35)" }
-                              : z.zustand === "aktiv"
-                                ? { border: "2px solid #5eb1ff", background: "#020203", boxShadow: "0 0 8px rgba(94,177,255,0.35)" }
-                                : { border: "2px solid #3a3a40", background: "#020203" }
-                          }
-                        >
-                          {z.zustand === "fertig" && (
-                            <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-                              <path d="M2 5.2 4.1 7.3 8 3.2" stroke="#031006" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </span>
-                        <span className="flex-1 min-w-0">
-                          <span className={["block text-[12px] leading-[16px] truncate", z.zustand === "offen" ? "text-[#8c877e]" : "text-[#e4e4e7]"].join(" ")}>
-                            {z.label}
-                          </span>
-                          <span className="block text-[10.5px] leading-[14px] text-[#8c877e] tabular-nums truncate">{z.zeit}</span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Auftritt>
-
-              <Auftritt verzoegerung={290}>
-                <div className={`${V3_KARTE} p-4`} style={V3_KARTE_STIL}>
-                  <PanelKopf icon={Activity} titel="Recent Activity" rechts={{ label: "View all", onClick: () => setReiter("timeline") }} />
-                  {letzteAktivitaet.length === 0 ? (
-                    <p className="mt-3 text-[12px] text-[#8c877e]">Nothing has happened yet.</p>
-                  ) : (
-                    <div className="mt-2 divide-y divide-white/[0.06]">
-                      {letzteAktivitaet.map((e, i) => {
-                        const Icon = /note|renamed|direction|updated/i.test(e.label) ? Pencil : Upload;
-                        return (
-                          <div key={i} className="flex items-center gap-2.5 py-2.5 first:pt-2 last:pb-0">
-                            <span className="w-[26px] h-[26px] rounded-[7px] border border-white/[0.08] bg-white/[0.03] flex items-center justify-center shrink-0">
-                              <Icon size={12} className="text-[#afb7c3]" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-[12px] text-[#e4e4e7] leading-[16px] truncate">{e.label}</p>
-                              <p className="text-[10.5px] text-[#8c877e] leading-[14px]">{e.date}</p>
-                            </div>
                           </div>
                         );
                       })}
                     </div>
                   )}
-                </div>
-              </Auftritt>
-            </div>
+                </Auftritt>
+              )}
+
+              {reiter === "timeline" && onPlanConcept && (
+                <Auftritt verzoegerung={120} className="mt-6">
+                  <ReelPlaner
+                    concepts={collection.concepts}
+                    deadline={collection.deadline}
+                    onPlan={onPlanConcept}
+                    onOpen={(c) => void openConceptDetail(c)}
+                  />
+                </Auftritt>
+              )}
+
+              {reiter === "notes" && (
+                <Auftritt verzoegerung={120} className="mt-6">
+                  <div className="area-head">
+                    <MessageSquare className="ic" />
+                    <h2>Brief</h2>
+                    <span className="sub">What the production team should know about this collection. Saves as you type.</span>
+                  </div>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => handleNotesChange(e.target.value)}
+                    rows={10}
+                    className="field"
+                    placeholder="Add direction, references, or constraints for the production team..."
+                  />
+                </Auftritt>
+              )}
+            </section>
           </div>
+
+          {/* =================================================== Rechte Spalte */}
+          <aside className="side">
+            <Auftritt verzoegerung={80} className="area">
+              <div className="area-head">
+                <FileText className="ic" />
+                <h2>Collection Brief</h2>
+              </div>
+              {notes.trim() ? (
+                <p className="text-[12.5px] leading-[19px] text-[#a9a7a2] whitespace-pre-line line-clamp-6">{notes}</p>
+              ) : (
+                <button type="button" onClick={() => setReiter("notes")} className="brief-leer">
+                  <span className="plus">
+                    <Plus />
+                  </span>
+                  <span className="min-w-0">
+                    <b>Add direction</b>
+                    <small>What should the production team know?</small>
+                  </span>
+                </button>
+              )}
+              {/* Die vier Zeilen kommen aus dem Creator-Profil -- das steht
+                  jetzt dran, damit klar ist, wo man sie aendert. */}
+              <p className="panel-label mt-5 pt-4 border-t border-white/[0.05] mb-3 truncate">
+                From {creator?.name ? `${creator.name}'s` : "the creator"} profile
+              </p>
+              <div className="grid grid-cols-[14px_84px_minmax(0,1fr)] gap-x-2.5 gap-y-2.5 items-start">
+                {briefZeilen.map(({ icon: Icon, label, wert }) => (
+                  <div key={label} className="contents">
+                    <Icon size={13} className="text-[#d9a863] mt-[2px]" strokeWidth={1.8} />
+                    <span className="text-[12.5px] text-[#8b8984] leading-[17px]">{label}</span>
+                    <span className="text-[12.5px] text-[#f2f1ee] leading-[17px] line-clamp-3" title={wert || undefined}>
+                      {wert?.trim() ? wert : <span className="text-[#6b6964]">Not set</span>}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Auftritt>
+
+            <Auftritt verzoegerung={150} className="area">
+              <div className="area-head">
+                <Users className="ic" />
+                <h2>Assignment</h2>
+              </div>
+              <div className="flex items-center gap-3">
+                <Initialen creator={creator} groesse={32} />
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-medium text-[#f2f1ee] leading-[17px] truncate">{creator?.name ?? "Unknown creator"}</p>
+                  {creator?.handle && <p className="text-[12px] text-[#8b8984] truncate">@{creator.handle.replace(/^@/, "")}</p>}
+                </div>
+              </div>
+              {/* Deadline und Prioritaet wie in Emres Vorlage (13.11.2026):
+                  Klick auf das Datum oeffnet den Kalender, Klick auf die
+                  Pille die Auswahl Low / Medium / High. */}
+              <div className="mt-4 space-y-2.5">
+                <div className="relative flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-[12.5px] text-[#a9a7a2]">
+                    <CalendarDays size={14} className="text-[#d9a863]" strokeWidth={1.8} />
+                    Deadline
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onSetPlanning ? () => setKalender((k) => (k === "kasten" ? null : "kasten")) : undefined}
+                    disabled={!onSetPlanning}
+                    title={collection.deadline ? `${deadlineAnzeige(collection.deadline)}, click to change` : "Pick a deadline"}
+                    className="tag tabular-nums hover:text-[#EAC088] transition-colors"
+                  >
+                    {collection.deadline ? deadlineKurz(collection.deadline) : <span className="text-[#8b8984]">Set date</span>}
+                  </button>
+                  {kalender === "kasten" && onSetPlanning && (
+                    <DeadlineKalender
+                      wert={collection.deadline}
+                      onWahl={(d) => void onSetPlanning({ deadline: d })}
+                      onSchliessen={() => setKalender(null)}
+                    />
+                  )}
+                </div>
+                <div className="relative flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-[12.5px] text-[#a9a7a2]">
+                    <Flag size={14} className="text-[#d9a863]" strokeWidth={1.8} />
+                    Priority
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onSetPlanning ? () => setPrioMenue((v) => !v) : undefined}
+                    disabled={!onSetPlanning}
+                    title="Set priority"
+                    className={`tag${collection.priority === "High" ? " gold" : collection.priority === "Medium" ? " production" : collection.priority ? "" : " quiet"} hover:text-[#EAC088] transition-colors`}
+                  >
+                    {collection.priority && <i />}
+                    {collection.priority ?? "Set"}
+                  </button>
+                  {prioMenue && onSetPlanning && (
+                    <div onMouseLeave={() => setPrioMenue(false)} className="menu right-0 top-[calc(100%+6px)] !min-w-[132px] animate-fade-in">
+                      {(["High", "Medium", "Low"] as CollectionPriority[]).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            void onSetPlanning({ priority: p });
+                            setPrioMenue(false);
+                          }}
+                          className={collection.priority === p ? "!text-[#f2f1ee] !bg-white/[0.06]" : ""}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      {collection.priority && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void onSetPlanning({ priority: null });
+                            setPrioMenue(false);
+                          }}
+                          className="!text-[#8b8984]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={creator && onOpenCreator ? () => onOpenCreator(creator.id) : undefined}
+                disabled={!creator || !onOpenCreator}
+                title={creator ? "Open this creator's profile" : "No creator"}
+                className="btn btn-dark w-full justify-center mt-5"
+              >
+                <ExternalLink />
+                Open Creator Profile
+              </button>
+            </Auftritt>
+
+            <Auftritt verzoegerung={220} className="area">
+              <div className="area-head">
+                <Clock className="ic" />
+                <h2>Timeline</h2>
+              </div>
+              <div className="relative">
+                <div className="absolute left-[8px] top-[16px] bottom-[16px] w-px bg-white/[0.08]" />
+                {zeitleiste.map((z) => (
+                  <div key={z.label} className="relative flex items-center gap-3 py-[7px]">
+                    <span
+                      className="relative z-[1] w-[17px] h-[17px] rounded-full flex items-center justify-center shrink-0"
+                      style={
+                        z.zustand === "fertig"
+                          ? { background: "#63c07f", boxShadow: "0 0 8px rgba(99,192,127,0.35)" }
+                          : z.zustand === "aktiv"
+                            ? { border: "2px solid #5eb1ff", background: "#0e0e10", boxShadow: "0 0 8px rgba(94,177,255,0.35)" }
+                            : { border: "2px solid #3a3a40", background: "#0e0e10" }
+                      }
+                    >
+                      {z.zustand === "fertig" && (
+                        <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
+                          <path d="M2 5.2 4.1 7.3 8 3.2" stroke="#031006" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className={["block text-[13px] leading-[17px] truncate", z.zustand === "offen" ? "text-[#8b8984]" : "text-[#f2f1ee]"].join(" ")}>
+                        {z.label}
+                      </span>
+                      <span className="block text-[12px] leading-[16px] text-[#8b8984] tabular-nums truncate">{z.zeit}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Auftritt>
+
+            <Auftritt verzoegerung={290} className="area">
+              <div className="area-head">
+                <Activity className="ic" />
+                <h2>Recent Activity</h2>
+              </div>
+              {letzteAktivitaet.length === 0 ? (
+                <p className="quiet-text">Nothing has happened yet.</p>
+              ) : (
+                <div className="list">
+                  {letzteAktivitaet.map((e, i) => {
+                    const Icon = /note|renamed|direction|updated/i.test(e.label) ? Pencil : Upload;
+                    return (
+                      <div key={i} className="flex items-center gap-3 py-2.5">
+                        <span className="w-[28px] h-[28px] rounded-full bg-[#141416] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0">
+                          <Icon size={13} className="text-[#d9a863]" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13px] text-[#f2f1ee] leading-[17px] truncate">{e.label}</p>
+                          <p className="text-[12px] text-[#8b8984] leading-[16px]">{e.date}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Auftritt>
+          </aside>
         </div>
-      </div>
+      </main>
 
       <SendToReelForgePanel
         open={sendOpen}
@@ -1199,6 +1346,14 @@ export function CollectionWorkspace({
         overlapSubmissionIndexes={overlapSubmissionIndexes}
         onClose={() => setSendOpen(false)}
         onConfirm={(note) => onSendSubmission(note)}
+      />
+
+      <SendToCreatorPanel
+        open={creatorinOffen}
+        creator={creator}
+        collectionName={collection.name}
+        concepts={collection.concepts}
+        onClose={() => setCreatorinOffen(false)}
       />
 
       {onSendToSyd && (

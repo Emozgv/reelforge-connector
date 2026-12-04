@@ -1589,6 +1589,22 @@ export function useLiveResearchSession(workspaceId: string | undefined) {
 
   useEffect(() => () => void endSession(), [endSession]);
 
+  // "Close Connector" (04.12.2026, Emre): laeuft eine Recherche, wird sie
+  // zuerst sauber beendet (Sperre des Kontos frei, Connector quittiert die
+  // Sitzung), danach wird der Connector gebeten, sich ganz zu schliessen.
+  // "zu_alt": der installierte Connector kennt den Befehl noch nicht.
+  const connectorSchliessen = useCallback(async (): Promise<"ok" | "zu_alt" | "fehler"> => {
+    if (sessionRef.current) await endSession();
+    try {
+      const res = await fetch(`${SESSION_SERVER_URL}/beenden`, { method: "POST", signal: AbortSignal.timeout(4000) });
+      if (res.ok) return "ok";
+      if (res.status === 404) return "zu_alt";
+      return "fehler";
+    } catch {
+      return "fehler";
+    }
+  }, [endSession]);
+
   function uebernehmeLiveReel(roh: RawLiveReel | null) {
     setCurrentReel(roh ? liveReelToVideo(roh, platformRef.current) : null);
   }
@@ -1609,6 +1625,7 @@ export function useLiveResearchSession(workspaceId: string | undefined) {
     startSession,
     endSession,
     checkInitialReachability,
+    connectorSchliessen,
     next,
     prev,
     like,

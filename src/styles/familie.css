@@ -1,0 +1,564 @@
+/* =====================================================================
+   ReelForge-Familie (01.12.2026)
+   Die Stilregeln des Dashboards (Entwurf 18, entwurf18.css) als Baukasten
+   fuer alle anderen Reiter. Werte 1:1 vom Dashboard -- nichts Neues
+   erfunden. Alles liegt unter .rf-fam, damit nichts auf Seiten
+   durchschlaegt, die noch nicht umgezogen sind. Das Dashboard selbst
+   bleibt auf seiner eigenen Datei und wird hiervon nicht beruehrt.
+
+   Die Regeln in einem Satz je Baustein:
+   - Flaeche: tiefes Schwarz aussen, darauf ein Blatt mit feinem Rand und
+     einem Hauch Gold oben rechts.
+   - Kopf: kleine goldene Kennung in Versalien, grosser Titel, ruhige
+     Unterzeile; Knoepfe rechts.
+   - Bereiche: getrennt durch feine Linien statt durch Kaesten.
+   - Gold nur als Akzent: Hauptknopf, aktive Wahl, Hover-Kante, Symbole.
+   - Karten: dunkle Flaeche mit feinem Rand; beim Darueberfahren eine
+     goldene Kante und der Titel wird hellgold.
+   - Status: kleiner Punkt in der Stufenfarbe + Text, nie bunte Flaechen.
+   ===================================================================== */
+.rf-fam {
+  --shell: #050506;
+  --sheet: #0e0e10;
+  --raise: #141416;
+  --line: rgba(255,255,255,0.075);
+  --kante: rgba(255,255,255,0.075);
+  --line-soft: rgba(255,255,255,0.05);
+  --track: rgba(255,255,255,0.06);
+  --t1: #f2f1ee;
+  --t2: #a9a7a2;
+  --t3: #8b8984;
+  --num-quiet: #6b6964;
+  --gold: #D39448;
+  --gold-light: #EAC088;
+  --gold-icon: #d9a863;
+  --gold-ink: #1c1206;
+  --saved: #8b93a0;
+  --review: #5eb1ff;
+  --production: #f1a846;
+  --delivered: #63c07f;
+  --cancelled: #e0664f;
+  --pad: 36px;
+  --r-sm: 7px; --r-md: 10px; --r-lg: 13px; --r-xl: 16px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  background: var(--shell);
+  color: var(--t1);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.004em;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-font-smoothing: antialiased;
+}
+.rf-fam :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; border-radius: var(--r-sm); }
+/* Textfelder zeigen ihren Fokus selbst (Rahmen des Feldes) -- der goldene
+   Tastatur-Ring gehoert nur an Knoepfe, nicht in ein Eingabefeld (03.12.2026). */
+.rf-fam input:focus-visible, .rf-fam textarea:focus-visible, .rf-fam select:focus-visible { outline: none; }
+.rf-fam .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; }
+
+/* ---------- Flaeche ---------- */
+.rf-fam .sheet { margin: 8px; min-width: 0; min-height: calc(100% - 16px); padding-bottom: 24px; border-radius: var(--r-xl); background: radial-gradient(1000px 300px at 75% -140px, rgba(211,148,72,0.09), transparent 70%), var(--sheet); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.9); }
+.rf-fam .sec { padding: 0 var(--pad); }
+.rf-fam .rule { height: 1px; background: var(--line); }
+
+/* ---------- Kopf ---------- */
+.rf-fam .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; padding: 30px var(--pad) 28px; }
+.rf-fam .kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t3); }
+.rf-fam .kicker b { font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; font-size: 10.5px; color: var(--gold); }
+.rf-fam .kicker i { width: 3px; height: 3px; border-radius: 50%; background: var(--t3); }
+.rf-fam .title { margin: 12px 0 0; font-size: 38px; line-height: 44px; font-weight: 600; letter-spacing: -0.028em; }
+.rf-fam .lede { margin: 6px 0 0; max-width: 640px; font-size: 15px; line-height: 22px; color: var(--t2); }
+.rf-fam .hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+
+/* ---------- Knoepfe ---------- */
+.rf-fam .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 9px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: filter var(--dur-micro), background var(--dur-micro); }
+.rf-fam .btn svg { width: 15px; height: 15px; flex: none; }
+/* Gold der Knoepfe (03.12.2026, Emres Wahl): das fruehere Orange-Gold
+   #EAC088 -> #D39448 wie GoldKnopf/"Start Research", nicht das blasse
+   Champagner aus Entwurf 18. */
+.rf-fam .btn-gold { color: var(--gold-ink); font-weight: 600; background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); border: 1px solid #D39448; box-shadow: inset 0 1px 3px rgba(255,236,206,0.3), 0 0 18px rgba(211,148,72,0.28); }
+.rf-fam .btn-gold:hover { filter: brightness(1.06); }
+.rf-fam .btn-gold:active { filter: brightness(0.94); }
+.rf-fam .btn-dark { color: var(--t1); border: 1px solid transparent; background: linear-gradient(180deg, #19191c, #121214) padding-box, linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05)) border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.rf-fam .btn-dark:hover { background: linear-gradient(180deg, #1d1d21, #141417) padding-box, linear-gradient(180deg, rgba(234,192,136,0.35), rgba(255,255,255,0.06)) border-box; }
+.rf-fam .btn-dark:active { filter: brightness(0.9); }
+.rf-fam .btn-dark svg { color: var(--gold-icon); }
+.rf-fam .more { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px; margin: -6px -6px -6px 0; border-radius: var(--r-sm); font-size: 12.5px; color: var(--t3); white-space: nowrap; cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .more svg { width: 13px; height: 13px; }
+.rf-fam .more:hover { color: var(--gold-light); background: rgba(255,255,255,0.035); }
+
+/* ---------- Auswahl-Chips (wie die Zeitraum-Wahl im Dashboard) ---------- */
+.rf-fam .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rf-fam .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--r-md); font-size: 12.5px; color: var(--t2); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); white-space: nowrap; cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro), box-shadow var(--dur-micro); }
+.rf-fam .chip.with-av { padding-left: 5px; }
+.rf-fam .chip .av { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+.rf-fam .chip .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rf-fam .chip:hover { color: var(--t1); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.3); }
+.rf-fam .chip.on { color: var(--gold-ink); font-weight: 600; background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); box-shadow: inset 0 1px 3px rgba(255,236,206,0.3), 0 0 14px rgba(211,148,72,0.25); }
+
+/* ---------- Bereiche ---------- */
+.rf-fam .area { padding: 28px var(--pad) 30px; }
+.rf-fam .area + .area { border-top: 1px solid var(--line); }
+.rf-fam .area-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; min-width: 0; }
+.rf-fam .area-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .area-head .sub { min-width: 0; font-size: 12.5px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .area-head .right { margin-left: auto; }
+.rf-fam .area-head .av { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+.rf-fam .area-head .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- Karten ---------- */
+.rf-fam .card { position: relative; border-radius: var(--r-lg); background: var(--raise); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); cursor: pointer; transition: box-shadow var(--dur-short) var(--ease), background-color var(--dur-micro); }
+.rf-fam .card:hover { background: #17171a; box-shadow: inset 0 0 0 1px rgba(234,192,136,0.55), 0 22px 40px -26px rgba(0,0,0,0.95); }
+.rf-fam .card .card-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-micro); }
+.rf-fam .card:hover .card-title { color: var(--gold-light); }
+
+/* ---------- Status: Punkt + Text ---------- */
+.rf-fam .tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 500; color: #ece8df; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09); white-space: nowrap; }
+.rf-fam .tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--saved); flex: none; }
+.rf-fam .tag.review i { background: var(--review); }
+.rf-fam .tag.production i { background: var(--production); }
+.rf-fam .tag.delivered i { background: var(--delivered); }
+.rf-fam .tag.cancelled i { background: var(--cancelled); }
+.rf-fam .tag.quiet { color: var(--t3); }
+
+/* ---------- Menues ---------- */
+.rf-fam .menu { position: absolute; z-index: 20; min-width: 168px; padding: 4px; border-radius: var(--r-md); background: #151517; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 18px 40px -12px rgba(0,0,0,0.9); }
+.rf-fam .menu button { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--t2); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.rf-fam .menu button:hover { background: rgba(255,255,255,0.05); color: var(--t1); }
+.rf-fam .menu button.gold { color: var(--gold-light); }
+.rf-fam .menu button.danger { color: #f2a08f; }
+
+/* ---------- Leer- und Fehlerzustaende ---------- */
+.rf-fam .empty { padding: 40px 0 16px; text-align: center; }
+.rf-fam .empty svg { width: 20px; height: 20px; margin: 0 auto 10px; color: var(--t3); }
+.rf-fam .empty p { margin: 0; font-size: 13px; color: var(--t2); }
+.rf-fam .empty small { display: block; margin-top: 4px; font-size: 12px; color: var(--t3); }
+.rf-fam .fehler { margin: 0 var(--pad) 14px; padding: 9px 12px; border-radius: var(--r-md); font-size: 12.5px; color: #f2a08f; background: rgba(224,102,79,0.08); box-shadow: inset 0 0 0 1px rgba(224,102,79,0.22); max-width: 640px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rf-fam .appear { animation: rf-fam-appear .5s var(--ease) both; }
+  .rf-fam .d1 { animation-delay: 60ms; } .rf-fam .d2 { animation-delay: 120ms; }
+}
+@keyframes rf-fam-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   Arbeitsseiten mit Seitenspalte (wie Dashboard: Hauptteil + rechte
+   Spalte, getrennt durch eine Linie) -- zuerst fuer die Collection-
+   Detailseite.
+   ===================================================================== */
+.rf-fam .back { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin: 0 0 14px -6px; padding: 0 6px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--t3); cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .back svg { width: 14px; height: 14px; }
+.rf-fam .back:hover { color: var(--gold-light); background: rgba(255,255,255,0.035); }
+.rf-fam .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; font-size: 13px; color: var(--t2); }
+.rf-fam .meta .sep { width: 1px; height: 14px; background: var(--line); }
+.rf-fam .meta svg { width: 14px; height: 14px; color: var(--gold-icon); }
+.rf-fam .meta .link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--t3); cursor: pointer; transition: color var(--dur-micro); }
+.rf-fam .meta .link:hover { color: var(--gold-light); }
+.rf-fam .meta .link svg { width: 12px; height: 12px; color: currentColor; }
+.rf-fam .btn:disabled { opacity: .45; cursor: default; filter: none; }
+.rf-fam .btn.icon-only { width: 38px; padding: 0; justify-content: center; }
+.rf-fam .band { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 var(--pad) 18px; padding: 10px 14px; border-radius: var(--r-md); font-size: 12.5px; color: var(--t2); background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--kante); }
+
+.rf-fam .work-split { display: grid; grid-template-columns: minmax(0,2.15fr) minmax(330px,1fr); }
+.rf-fam .work-split > * { min-width: 0; }
+.rf-fam .side { border-left: 1px solid var(--line); background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0) 60%); }
+.rf-fam .side .area { padding: 28px 30px 28px; }
+.rf-fam .area-head .ic { width: 15px; height: 15px; color: var(--gold-icon); flex: none; }
+
+/* Kennzahlen ohne Kaesten -- wie das Kennzahlenband im Dashboard */
+.rf-fam .krow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 24px; }
+.rf-fam .kpi { min-width: 0; }
+.rf-fam .kpi-label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .kpi-label svg { width: 15px; height: 15px; color: var(--t3); flex: none; }
+.rf-fam .kpi-value { margin-top: 8px; font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -0.035em; }
+.rf-fam .kpi-value.zero { color: var(--num-quiet); }
+.rf-fam .progress-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; }
+.rf-fam .progress-head b { font-size: 13px; font-weight: 500; color: var(--t2); }
+.rf-fam .progress-head span { font-size: 12.5px; color: var(--t3); }
+.rf-fam .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; font-size: 12.5px; color: var(--t2); }
+.rf-fam .legend span { display: inline-flex; align-items: center; gap: 8px; }
+.rf-fam .legend i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+
+/* Umschalter (Reiter, Ansicht) -- wie die Zeitraum-Wahl im Dashboard */
+.rf-fam .seg { display: inline-flex; padding: 3px; border-radius: var(--r-md); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
+.rf-fam .seg button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--t3); white-space: nowrap; cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .seg button svg { width: 14px; height: 14px; }
+.rf-fam .seg button:hover { color: var(--t1); }
+.rf-fam .seg button.on { color: var(--gold-ink); font-weight: 600; background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); box-shadow: inset 0 1px 3px rgba(255,236,206,0.3), 0 0 14px rgba(211,148,72,0.25); }
+.rf-fam .seg.icons button { width: 34px; padding: 0; justify-content: center; }
+
+/* Eingabefelder und Auswahllisten */
+.rf-fam .field { width: 100%; height: 38px; padding: 0 12px; border-radius: var(--r-md); font-size: 13px; color: var(--t1); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); border: 0; outline: none; transition: box-shadow var(--dur-micro); }
+.rf-fam .field::placeholder { color: #6b6964; }
+.rf-fam .field:hover { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.28); }
+.rf-fam .field:focus { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.6); }
+.rf-fam select.field { appearance: none; padding-right: 30px; cursor: pointer; }
+.rf-fam select.field option { background: #0e0e10; color: var(--t1); }
+.rf-fam textarea.field { height: auto; padding: 12px 14px; line-height: 20px; resize: none; }
+
+/* Listen in Reitern und Seitenspalte */
+.rf-fam .list > * + * { border-top: 1px solid var(--line-soft); }
+.rf-fam .list .row { padding: 12px 0; }
+.rf-fam .list .row b { display: block; font-size: 13.5px; font-weight: 500; }
+.rf-fam .list .row small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); }
+.rf-fam .quiet-text { font-size: 12.5px; color: var(--t3); }
+.rf-fam .tag.gold i { background: var(--gold); }
+
+@media (max-width: 1260px) {
+  .rf-fam .work-split { grid-template-columns: 1fr; }
+  .rf-fam .side { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .rf-fam .side .area + .area { border-top: 0; }
+}
+
+/* =====================================================================
+   Panels fuer Arbeitsflaechen, die echte Kaesten brauchen (Research:
+   Kontext, Player, Kommentare nebeneinander). Wie der Stufenfluss im
+   Dashboard: angehobene Flaeche mit feiner Innenkante.
+   ===================================================================== */
+.rf-fam .panel { border-radius: var(--r-lg); background: var(--raise); box-shadow: inset 0 0 0 1px var(--kante); }
+/* Abschnitts-Ueberschrift in Panels: klein, gesperrt, wie "TRY" im Hub und die Kennung im Kopf (03.12.2026). */
+.rf-fam .panel-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
+
+/* Hub: Lichtstreif ueber die angedeuteten Reel-Karten waehrend des Ladens
+   (03.12.2026). Bei "weniger Bewegung" steht er still. */
+@keyframes rf-geist-streif { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+.rf-fam .hub-geist-laedt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(234,192,136,0.10) 50%, transparent 80%); transform: translateX(-120%); animation: rf-geist-streif 1.8s var(--ease) infinite; animation-delay: var(--geist-verzug, 0ms); }
+@media (prefers-reduced-motion: reduce) { .rf-fam .hub-geist-laedt::after { animation: none; opacity: 0; } }
+
+/* Hub-Leerzustand: Auftritt beim Betreten der Seite (03.12.2026).
+   Karten faechern von der Mitte auf, Text steigt nach, danach leises
+   Schweben und eine sanft leuchtende Lupe. Laeuft
+   bei jedem Oeffnen des Reiters neu, weil der Reiter dabei sichtbar wird. */
+@keyframes rf-geist-ein { from { opacity: 0; transform: translate(var(--geist-von-x, 0), 26px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes rf-geist-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--geist-hub, -4px)); } }
+@keyframes rf-geist-lupe { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(234,192,136,0.55)); } }
+@keyframes rf-text-ein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rf-fam .hub-geist-ein { animation: rf-geist-ein 760ms var(--ease) both; animation-delay: var(--geist-ein-verzug, 0ms); }
+.rf-fam .hub-geist-schwebt { animation: rf-geist-schweben var(--geist-takt, 5s) ease-in-out infinite; animation-delay: var(--geist-schwebe-verzug, 0ms); }
+.rf-fam .hub-geist-lupe { animation: rf-geist-lupe 3.2s ease-in-out infinite; animation-delay: 1100ms; }
+.rf-fam .hub-text-ein { animation: rf-text-ein 620ms var(--ease) both; animation-delay: var(--text-verzug, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .rf-fam .hub-geist-ein, .rf-fam .hub-geist-schwebt, .rf-fam .hub-geist-lupe, .rf-fam .hub-text-ein { animation: none; }
+}
+
+/* ---------- Ziehbare Collection-Karte: hellere Ecke oben links (03.12.2026) ----------
+   Ein Dreieck, das der Rundung der Karte folgt. Nur das Dreieck nimmt die
+   Maus an. Ruhig hell, etwas heller wenn die Karte unter der Maus ist, gold
+   wenn man die Ecke selbst greift. */
+.rf-fam .karte-ecke {
+  position: absolute; left: 0; top: 0; z-index: 10;
+  width: 22px; height: 22px;
+  border-top-left-radius: var(--r-lg);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, rgba(255,255,255,0.10) 50%, transparent 50%);
+  cursor: grab;
+  transition: opacity var(--dur-micro);
+}
+.rf-fam .karte-huelle:hover .karte-ecke { background: linear-gradient(135deg, rgba(255,255,255,0.18) 50%, transparent 50%); }
+.rf-fam .karte-huelle .karte-ecke:hover { background: linear-gradient(135deg, rgba(234,192,136,0.6) 50%, transparent 50%); }
+.rf-fam .karte-ecke:active { cursor: grabbing; }
+
+/* =====================================================================
+   Collection-Detailseite verfeinert (03.12.2026)
+   ===================================================================== */
+/* Cover im Kopf: die drei neuesten Reels als kleiner Faecher. */
+.rf-fam .kopf-cover { position: relative; flex: none; width: 112px; height: 128px; display: block; }
+.rf-fam .kopf-cover .blatt { position: absolute; left: 50%; top: 4px; width: 68px; height: 120px; margin-left: -34px; border-radius: 10px; overflow: hidden; background: #1a1a1d; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 14px 26px -12px rgba(0,0,0,0.95); transition: transform 380ms var(--ease); }
+.rf-fam .kopf-cover .blatt:not(.vorn) { filter: brightness(0.78) saturate(0.9); }
+.rf-fam .kopf-cover .blatt.vorn { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.38), 0 18px 32px -12px rgba(0,0,0,0.95), 0 0 24px -6px rgba(211,148,72,0.25); }
+.rf-fam .kopf-cover .blatt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.rf-fam .kopf-cover.leer .blatt { display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); border: 1px dashed rgba(255,255,255,0.1); }
+.rf-fam .kopf-cover.leer svg { width: 20px; height: 20px; color: var(--t3); }
+.rf-fam .hero:hover .kopf-cover .blatt:nth-child(1):not(.vorn) { transform: translate(-22px, 6px) rotate(-12deg) !important; }
+.rf-fam .hero:hover .kopf-cover .blatt:nth-child(2):not(.vorn) { transform: translate(22px, 6px) rotate(12deg) !important; }
+@media (prefers-reduced-motion: reduce) { .rf-fam .kopf-cover .blatt { transition: none; } }
+
+/* Wie weit bis zum Senden: zehn kleine Striche, gefuellte in Gold. */
+.rf-fam .progress-head .bereit { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--t2); }
+.rf-fam .progress-head .bereit-punkte { display: inline-flex; gap: 3px; }
+.rf-fam .bereit-punkte i { width: 11px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); }
+.rf-fam .bereit-punkte i.an { background: linear-gradient(90deg, #EAC088, #D39448); box-shadow: 0 0 6px rgba(211,148,72,0.35); }
+.rf-fam .progress-head .bereit.fertig { gap: 6px; color: var(--gold-light); }
+.rf-fam .bereit.fertig svg { width: 14px; height: 14px; }
+
+/* Anzahl im Reiter */
+.rf-fam .seg button .zahl { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: -1px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--t2); background: rgba(255,255,255,0.07); }
+.rf-fam .seg button.on .zahl { color: var(--gold-ink); background: rgba(28,18,6,0.14); }
+
+/* Leerer Brief: eine einladende Flaeche statt eines grauen Satzes. */
+.rf-fam .brief-leer { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border-radius: var(--r-md); border: 1px dashed rgba(255,255,255,0.11); background: rgba(255,255,255,0.015); cursor: pointer; transition: border-color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .brief-leer .plus { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(211,148,72,0.1); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.25); }
+.rf-fam .brief-leer .plus svg { width: 14px; height: 14px; color: var(--gold-light); }
+.rf-fam .brief-leer b { display: block; font-size: 13px; font-weight: 500; color: var(--t1); }
+.rf-fam .brief-leer small { display: block; margin-top: 1px; font-size: 12px; color: var(--t3); }
+.rf-fam .brief-leer:hover { border-color: rgba(234,192,136,0.45); background: rgba(211,148,72,0.04); }
+.rf-fam .brief-leer:hover b { color: var(--gold-light); }
+
+/* =====================================================================
+   Drei-Punkte-Menue der Collection (03.12.2026): Symbol, Name, kurze
+   Erklaerung; Loeschen fragt im Menue selbst nach.
+   ===================================================================== */
+.rf-fam .btn.offen { background: linear-gradient(180deg, #1d1d21, #141417) padding-box, linear-gradient(180deg, rgba(234,192,136,0.45), rgba(255,255,255,0.06)) border-box; }
+.rf-fam .mehr-menue { position: absolute; right: 0; top: 46px; z-index: 30; width: 268px; padding: 6px; border-radius: 14px; background: rgba(21,21,23,0.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 48px -16px rgba(0,0,0,0.95), 0 0 0 1px rgba(0,0,0,0.4); transform-origin: top right; }
+.rf-fam .mehr-menue > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border-radius: 9px; text-align: left; font-size: 13px; font-weight: 500; color: var(--t1); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.rf-fam .mehr-menue > button > svg { width: 16px; height: 16px; flex: none; color: var(--gold-icon); }
+.rf-fam .mehr-menue > button span { min-width: 0; display: block; }
+.rf-fam .mehr-menue > button small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 400; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .mehr-menue > button:hover { background: rgba(255,255,255,0.055); }
+.rf-fam .mehr-menue > button:hover > svg { color: var(--gold-light); }
+.rf-fam .mehr-menue > button.gefahr { color: #f2a08f; }
+.rf-fam .mehr-menue > button.gefahr > svg { color: #e0664f; }
+.rf-fam .mehr-menue > button.gefahr:hover { background: rgba(224,102,79,0.1); }
+.rf-fam .mehr-linie { height: 1px; margin: 5px 8px; background: var(--line); }
+.rf-fam .mehr-frage { padding: 14px 12px 10px; }
+.rf-fam .mehr-frage-ic { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 12px; background: rgba(224,102,79,0.1); box-shadow: inset 0 0 0 1px rgba(224,102,79,0.25); }
+.rf-fam .mehr-frage-ic svg { width: 16px; height: 16px; color: #e0664f; }
+.rf-fam .mehr-frage b { display: block; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-fam .mehr-frage p { margin: 6px 0 0; font-size: 12.5px; line-height: 18px; color: var(--t2); }
+.rf-fam .mehr-frage-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.rf-fam .mehr-frage-knoepfe .btn { height: 34px; justify-content: center; }
+.rf-fam .btn-gefahr { color: #fff; font-weight: 600; background: linear-gradient(180deg, #e0664f, #c4513c); border: 1px solid #c4513c; box-shadow: inset 0 1px 2px rgba(255,220,210,0.25), 0 0 16px rgba(224,102,79,0.25); }
+.rf-fam .btn-gefahr:hover { filter: brightness(1.07); }
+
+/* =====================================================================
+   Kalender im Timeline-Reiter (03.12.2026): Reels auf Tage legen.
+   ===================================================================== */
+.rf-fam .planer-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.rf-fam .planer-pfeil { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--t2); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); cursor: pointer; transition: color var(--dur-micro), box-shadow var(--dur-micro); }
+.rf-fam .planer-pfeil:hover { color: var(--gold-light); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.35); }
+.rf-fam .planer-pfeil svg { width: 15px; height: 15px; }
+.rf-fam .planer-titel { margin: 0 4px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; white-space: nowrap; }
+.rf-fam .planer-heute { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12px; color: var(--t2); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); cursor: pointer; transition: color var(--dur-micro), box-shadow var(--dur-micro); }
+.rf-fam .planer-heute:hover { color: var(--gold-light); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.35); }
+.rf-fam .planer-stand { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t2); white-space: nowrap; }
+.rf-fam .planer-stand svg { width: 14px; height: 14px; color: var(--gold-icon); }
+
+/* Ablage: was noch keinen Tag hat */
+.rf-fam .planer-ablage { margin-top: 18px; padding: 12px 14px 14px; border-radius: var(--r-lg); background: rgba(255,255,255,0.022); box-shadow: inset 0 0 0 1px var(--kante); transition: background-color var(--dur-short), box-shadow var(--dur-short); }
+.rf-fam .planer-ablage.ueber { background: rgba(211,148,72,0.06); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.5); }
+.rf-fam .ablage-kopf { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.rf-fam .ablage-kopf b { font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t2); }
+.rf-fam .ablage-kopf span { font-size: 11px; font-weight: 600; color: var(--gold-light); }
+.rf-fam .ablage-kopf small { margin-left: auto; font-size: 12px; color: var(--t3); }
+.rf-fam .ablage-reihe { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.rf-fam .ablage-reel { position: relative; flex: none; width: 54px; height: 96px; border-radius: 9px; overflow: hidden; cursor: grab; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); transition: transform var(--dur-short) var(--ease), box-shadow var(--dur-short), opacity var(--dur-micro); }
+.rf-fam .ablage-reel:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(234,192,136,0.7), 0 12px 22px -10px rgba(0,0,0,0.9); }
+.rf-fam .ablage-reel:active { cursor: grabbing; }
+.rf-fam .ablage-reel.zieht, .rf-fam .plan-reel.zieht { opacity: 0.35; }
+.rf-fam .ablage-griff { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); width: 18px; height: 14px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(0,0,0,0.55); opacity: 0; transition: opacity var(--dur-micro); }
+.rf-fam .ablage-griff svg { width: 11px; height: 11px; color: #fff; transform: rotate(90deg); }
+.rf-fam .ablage-reel:hover .ablage-griff { opacity: 1; }
+.rf-fam .ablage-leer { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--t2); }
+.rf-fam .ablage-leer svg { width: 15px; height: 15px; color: var(--delivered); }
+
+/* Raster: Wochentage + Tage */
+.rf-fam .planer-raster { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; margin-top: 16px; }
+.rf-fam .planer-wt { padding: 0 4px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
+.rf-fam .planer-tag { position: relative; min-width: 0; padding: 7px; border-radius: 11px; background: rgba(255,255,255,0.02); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); transition: background-color var(--dur-short), box-shadow var(--dur-short); }
+.rf-fam .planer-raster.woche .planer-tag { min-height: 236px; }
+.rf-fam .planer-raster.monat .planer-tag { min-height: 96px; }
+.rf-fam .planer-tag.vorbei { background: transparent; }
+.rf-fam .planer-tag.vorbei .nr { color: #55534f; }
+.rf-fam .planer-tag.fremd { opacity: 0.4; }
+.rf-fam .planer-tag.heute { background: rgba(211,148,72,0.05); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.32); }
+.rf-fam .planer-tag.heute .nr { color: var(--gold-ink); background: linear-gradient(113.9deg, #EAC088 0%, #D39448 100%); font-weight: 600; }
+.rf-fam .planer-tag.ueber { background: rgba(211,148,72,0.1); box-shadow: inset 0 0 0 1.5px rgba(234,192,136,0.75), 0 0 22px -6px rgba(211,148,72,0.4); }
+.rf-fam .planer-tag-kopf { display: flex; align-items: center; gap: 6px; min-height: 22px; margin-bottom: 7px; }
+.rf-fam .planer-tag .nr { min-width: 22px; height: 22px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--t2); }
+.rf-fam .planer-tag .mon { font-size: 11px; color: var(--t3); }
+.rf-fam .planer-tag .frist { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 6px; font-size: 10.5px; font-weight: 600; color: #f2a08f; background: rgba(224,102,79,0.1); }
+.rf-fam .planer-tag .frist svg { width: 11px; height: 11px; }
+.rf-fam .planer-tag.deadline { box-shadow: inset 0 0 0 1px rgba(224,102,79,0.35); }
+.rf-fam .planer-tag-stapel { display: flex; flex-direction: column; gap: 7px; }
+.rf-fam .planer-tag-reihe { display: flex; flex-wrap: wrap; gap: 4px; }
+.rf-fam .planer-mehr { align-self: center; font-size: 11px; color: var(--t3); padding: 0 2px; }
+
+/* Reel im Tag */
+.rf-fam .plan-reel { position: relative; flex: none; width: 28px; height: 50px; border-radius: 6px; overflow: hidden; cursor: grab; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); transition: transform var(--dur-short) var(--ease), box-shadow var(--dur-short), opacity var(--dur-micro); }
+.rf-fam .plan-reel.gross { width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 9px; }
+.rf-fam .plan-reel:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(234,192,136,0.75), 0 12px 22px -10px rgba(0,0,0,0.9); }
+.rf-fam .plan-reel:active { cursor: grabbing; }
+.rf-fam .plan-reel.gross::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0) 45%); pointer-events: none; }
+.rf-fam .plan-reel.benutzt > span:first-child { filter: grayscale(0.6) brightness(0.7); }
+.rf-fam .plan-reel-plattform { position: absolute; left: 6px; top: 6px; z-index: 1; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(0,0,0,0.55); }
+.rf-fam .plan-reel-fuss { position: absolute; left: 7px; right: 7px; bottom: 6px; z-index: 1; display: block; min-width: 0; }
+.rf-fam .plan-reel-fuss b { display: block; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .plan-reel-fuss small { display: flex; align-items: center; gap: 3px; margin-top: 1px; font-size: 10.5px; color: rgba(255,255,255,0.75); }
+.rf-fam .plan-reel-weg { position: absolute; right: 4px; top: 4px; z-index: 2; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0,0,0,0.65); color: #fff; opacity: 0; cursor: pointer; transition: opacity var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .plan-reel:not(.gross) .plan-reel-weg { right: 2px; top: 2px; width: 14px; height: 14px; }
+.rf-fam .plan-reel-weg svg { width: 10px; height: 10px; }
+.rf-fam .plan-reel:hover .plan-reel-weg { opacity: 1; }
+.rf-fam .plan-reel-weg:hover { background: #e0664f; }
+@media (prefers-reduced-motion: reduce) { .rf-fam .plan-reel, .rf-fam .ablage-reel { transition: none; } }
+
+/* =====================================================================
+   Submitted-Reiter (03.12.2026): jede Uebergabe eine ruhige Karte --
+   was ging raus, wo steht es, was kam zurueck.
+   ===================================================================== */
+.rf-fam .abgabe-leer { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 24px 40px; border-radius: var(--r-lg); border: 1px dashed rgba(255,255,255,0.09); background: rgba(255,255,255,0.012); }
+.rf-fam .abgabe-leer-ic { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 14px; background: rgba(211,148,72,0.08); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.22); }
+.rf-fam .abgabe-leer-ic svg { width: 18px; height: 18px; color: var(--gold-icon); }
+.rf-fam .abgabe-leer b { font-size: 14px; font-weight: 600; color: var(--t1); }
+.rf-fam .abgabe-leer p { margin: 6px 0 0; max-width: 380px; font-size: 12.5px; line-height: 19px; color: var(--t2); }
+.rf-fam .abgabe-leer small { margin-top: 8px; font-size: 12px; color: var(--t3); }
+
+.rf-fam .abgabe { padding: 16px 18px; border-radius: var(--r-lg); background: var(--raise); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+.rf-fam .abgabe.wartet { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.4), 0 0 26px -12px rgba(211,148,72,0.45); }
+.rf-fam .abgabe.abgesagt { opacity: 0.7; }
+.rf-fam .abgabe-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rf-fam .abgabe-kopf b { display: block; font-size: 14px; font-weight: 600; color: var(--t1); }
+.rf-fam .abgabe-kopf small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); }
+.rf-fam .abgabe-bilder { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.rf-fam .abgabe-bild { position: relative; width: 36px; height: 64px; flex: none; border-radius: 7px; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); transition: transform var(--dur-short) var(--ease), box-shadow var(--dur-short); }
+.rf-fam .abgabe-bild img, .rf-fam .abgabe-bild span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.rf-fam .abgabe-bild:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(234,192,136,0.7); }
+.rf-fam .abgabe-mehr { font-size: 12px; color: var(--t3); padding-left: 4px; }
+
+.rf-fam .abgabe-stufen { display: flex; align-items: center; gap: 0; margin-top: 16px; }
+.rf-fam .abgabe-stufe { position: relative; flex: 1; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--t3); white-space: nowrap; }
+.rf-fam .abgabe-stufe:not(:last-child)::after { content: ""; flex: 1; height: 1px; margin: 0 10px; background: rgba(255,255,255,0.08); }
+.rf-fam .abgabe-stufe.an:not(:last-child)::after { background: linear-gradient(90deg, rgba(234,192,136,0.5), rgba(234,192,136,0.15)); }
+.rf-fam .abgabe-stufe i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: rgba(255,255,255,0.12); }
+.rf-fam .abgabe-stufe.an { color: var(--t1); }
+.rf-fam .abgabe-stufe.an i { background: var(--gold); }
+.rf-fam .abgabe-stufe.jetzt i { box-shadow: 0 0 0 3px rgba(211,148,72,0.2), 0 0 10px rgba(211,148,72,0.5); }
+.rf-fam .abgabe-stufe em { font-style: normal; font-size: 11px; color: var(--gold-light); }
+.rf-fam .abgabe-stufe:last-child { flex: none; }
+
+.rf-fam .abgabe-notiz { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--r-md); font-size: 12.5px; line-height: 18px; color: var(--t2); background: rgba(255,255,255,0.025); }
+.rf-fam .abgabe-notiz span { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
+
+.rf-fam .abgabe-antwort { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: var(--r-md); background: rgba(99,192,127,0.06); box-shadow: inset 0 0 0 1px rgba(99,192,127,0.2); }
+.rf-fam .abgabe-antwort > span { flex: 1; min-width: 0; }
+.rf-fam .abgabe-antwort b { display: block; font-size: 13px; font-weight: 600; color: var(--t1); }
+.rf-fam .abgabe-antwort small { display: block; margin-top: 1px; font-size: 12px; color: var(--t2); }
+.rf-fam .abgabe-antwort .btn { height: 32px; }
+.rf-fam .abgabe-antwort.wartet { background: rgba(211,148,72,0.07); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.3); }
+.rf-fam .abgabe-antwort.wartet > svg { width: 16px; height: 16px; flex: none; color: var(--gold-light); }
+
+/* Empfaenger auf der Uebergabe-Karte */
+.rf-fam .abgabe-an { display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+
+/* =====================================================================
+   "Send to <Creatorin>" (03.12.2026): Vorschau auf den Weg ueber die
+   Creator-App. Sendet noch nichts.
+   ===================================================================== */
+.rf-fam .an-creatorin { position: relative; padding: 0 24px 22px; border-radius: 18px; background: radial-gradient(420px 200px at 50% 0, rgba(211,148,72,0.14), transparent 70%), #121214; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 80px -30px rgba(0,0,0,0.95); overflow: hidden; }
+.rf-fam .an-creatorin-zu { position: absolute; right: 12px; top: 12px; z-index: 20; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--t2); cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .an-creatorin-zu:hover { color: var(--t1); background: rgba(255,255,255,0.06); }
+.rf-fam .an-creatorin-zu svg { width: 16px; height: 16px; }
+.rf-fam .an-creatorin-buehne { position: relative; height: 178px; margin: 0 -24px; display: flex; align-items: flex-end; justify-content: center; }
+.rf-fam .an-creatorin-faecher { position: absolute; left: 50%; top: 26px; width: 0; height: 120px; }
+.rf-fam .an-creatorin-blatt { position: absolute; left: -34px; top: 0; width: 68px; height: 120px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 26px -12px rgba(0,0,0,0.95); animation: rf-text-ein 560ms var(--ease) both; }
+.rf-fam .an-creatorin-blatt img, .rf-fam .an-creatorin-blatt > span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.rf-fam .an-creatorin-av { position: relative; z-index: 15; width: 52px; height: 52px; margin-bottom: -10px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #26262b; box-shadow: 0 0 0 3px #121214, 0 0 0 4.5px #D39448, 0 0 24px rgba(211,148,72,0.35); }
+.rf-fam .an-creatorin-av img { width: 100%; height: 100%; object-fit: cover; }
+.rf-fam .an-creatorin-av b { font-size: 18px; color: #fff; }
+.rf-fam .an-creatorin-text { margin-top: 20px; text-align: center; }
+.rf-fam .an-creatorin-text h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.rf-fam .an-creatorin-text p { margin: 4px 0 0; font-size: 12.5px; color: var(--t3); }
+.rf-fam .an-creatorin-schritte { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+.rf-fam .an-creatorin-schritte li { display: flex; align-items: flex-start; gap: 12px; }
+.rf-fam .an-creatorin-schritte .nr { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: rgba(211,148,72,0.08); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.22); }
+.rf-fam .an-creatorin-schritte .nr svg { width: 15px; height: 15px; color: var(--gold-light); }
+.rf-fam .an-creatorin-schritte b { display: block; font-size: 13px; font-weight: 600; color: var(--t1); }
+.rf-fam .an-creatorin-schritte small { display: block; margin-top: 1px; font-size: 12px; line-height: 17px; color: var(--t2); }
+.rf-fam .an-creatorin-bald { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 11px 13px; border-radius: var(--r-md); font-size: 12px; line-height: 17px; color: var(--t2); background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--kante); }
+.rf-fam .an-creatorin-bald i { width: 7px; height: 7px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(211,148,72,0.6); }
+.rf-fam .an-creatorin-bald b { color: var(--t1); font-weight: 600; }
+
+/* =====================================================================
+   Versionen-Menue beim Darueberfahren (03.12.2026): deckend, ruhig,
+   gleitet sanft herein.
+   ===================================================================== */
+@keyframes rf-menue-ein { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+.rf-fam .versionen-menue { display: block; width: 272px; padding: 6px; border-radius: 14px; background: #151517; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 26px 50px -18px rgba(0,0,0,0.95), 0 0 0 1px rgba(0,0,0,0.5); transform-origin: top left; animation: rf-menue-ein 180ms var(--ease) both; cursor: default; }
+.rf-fam .versionen-kopf { display: block; padding: 6px 10px 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
+.rf-fam .versionen-menue > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: 9px; text-align: left; font-size: 13px; color: var(--t2); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.rf-fam .versionen-menue > button:hover { background: rgba(255,255,255,0.055); color: var(--t1); }
+.rf-fam .versionen-menue > button.on { color: var(--t1); background: rgba(211,148,72,0.08); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.22); }
+.rf-fam .versionen-menue .rechts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.rf-fam .versionen-menue .punkt { width: 6px; height: 6px; border-radius: 50%; background: var(--saved); }
+.rf-fam .versionen-menue .punkt.review { background: var(--review); }
+.rf-fam .versionen-menue .punkt.production { background: var(--production); }
+.rf-fam .versionen-menue .punkt.delivered { background: var(--delivered); }
+.rf-fam .versionen-menue .punkt.cancelled { background: var(--cancelled); }
+.rf-fam .versionen-menue .st { font-size: 11.5px; color: var(--t3); }
+.rf-fam .versionen-menue .haken { width: 13px; height: 13px; color: var(--gold-light); display: inline-block; }
+.rf-fam .versionen-linie { display: block; height: 1px; margin: 5px 8px; background: var(--line); }
+.rf-fam .versionen-menue > button.neu { justify-content: flex-start; gap: 10px; height: auto; padding: 8px 10px; color: var(--gold-light); font-weight: 500; }
+.rf-fam .versionen-menue > button.neu small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 400; color: var(--t3); }
+.rf-fam .versionen-menue .plus { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(211,148,72,0.1); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.28); }
+.rf-fam .versionen-menue .plus svg { width: 13px; height: 13px; }
+.rf-fam .versionen-menue > button.neu:hover { background: rgba(211,148,72,0.07); }
+@media (prefers-reduced-motion: reduce) { .rf-fam .versionen-menue { animation: none; } }
+.rf-fam .card:has(.versionen-menue) .karte-pfeil { opacity: 0 !important; }
+
+/* =====================================================================
+   Fenster "New Collection" (03.12.2026)
+   ===================================================================== */
+.rf-fam .neu-sammlung { position: relative; padding: 26px 26px 22px; border-radius: 18px; background: radial-gradient(460px 180px at 85% -40px, rgba(211,148,72,0.13), transparent 70%), #121214; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 80px -30px rgba(0,0,0,0.95); }
+.rf-fam .neu-sammlung-zu { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--t2); cursor: pointer; transition: color var(--dur-micro), background-color var(--dur-micro); }
+.rf-fam .neu-sammlung-zu:hover { color: var(--t1); background: rgba(255,255,255,0.06); }
+.rf-fam .neu-sammlung-zu svg { width: 16px; height: 16px; }
+.rf-fam .neu-sammlung-titel { margin: 10px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.022em; }
+.rf-fam .neu-sammlung-unter { margin: 4px 0 0; font-size: 13px; color: var(--t2); }
+.rf-fam .neu-sammlung-vorschau { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px; border-radius: var(--r-lg); background: var(--raise); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.22); }
+.rf-fam .neu-sammlung-ordner { width: 44px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px dashed rgba(234,192,136,0.35); background: rgba(211,148,72,0.06); }
+.rf-fam .neu-sammlung-ordner svg { width: 18px; height: 18px; color: var(--gold-light); }
+.rf-fam .neu-sammlung-vorschau b { display: block; font-size: 14px; font-weight: 600; color: var(--gold-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-micro); }
+.rf-fam .neu-sammlung-vorschau b.leer { color: #55534f; font-weight: 500; }
+.rf-fam .neu-sammlung-vorschau small { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--t2); white-space: nowrap; }
+.rf-fam .neu-sammlung-vorschau small i { width: 3px; height: 3px; border-radius: 50%; background: var(--t3); }
+.rf-fam .neu-sammlung-label { display: block; margin: 18px 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
+.rf-fam .neu-sammlung-label span { margin-left: 4px; letter-spacing: 0.04em; text-transform: none; font-weight: 400; color: #55534f; }
+.rf-fam .neu-sammlung .field { height: 42px; }
+.rf-fam .neu-sammlung textarea.field { height: auto; }
+.rf-fam .neu-sammlung-fuss { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 22px; }
+.rf-fam .neu-sammlung-fuss .btn { height: 42px; justify-content: center; }
+
+/* ---- Linien wie Emres Vorlage (04.12.2026), gleich wie auf dem Dashboard:
+   Rasterlinien deckend und rein grau (#262626), 1 px; ebenso der Rand der
+   Flaeche. Karten-Umrisse (--kante) bleiben wie sie waren. ---- */
+.rf-fam { --line: #262626; }
+.rf-fam .sheet { box-shadow: inset 0 0 0 1px #262626, 0 30px 60px -30px rgba(0,0,0,0.9); }
+
+/* ---- PROBE "Raster statt Karten" (04.12.2026, nur Research Accounts) ----
+   Emres Vorlage: ein durchgehendes Raster aus Feldern, Linien von Rand zu
+   Rand, keine runden Kaesten. Nur Aussehen. Rueckweg: diesen Block loeschen
+   und die Klasse "raster-probe" in ResearchAccountsPage entfernen. ---- */
+.rf-fam .raster-probe { gap: 0; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line); }
+.rf-fam .raster-probe .panel { border-radius: 0; background: transparent; box-shadow: none; }
+.rf-fam .raster-probe > * + * { box-shadow: inset 1px 0 0 var(--line); }
+.rf-fam .raster-probe > .flex-col { gap: 0; }
+.rf-fam .raster-probe > .flex-col > .panel + .panel { box-shadow: inset 0 1px 0 var(--line); }
+/* Zwischen 1000 und 1279 stehen Kontext und Player nebeneinander, die
+   Kommentarspalte rutscht in die zweite Zeile: dort Linie oben statt links.
+   Unter 1000 steht alles untereinander: ueberall Linie oben. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .rf-fam .raster-probe > :last-child { box-shadow: inset 0 1px 0 var(--line); }
+}
+@media (max-width: 999px) {
+  .rf-fam .raster-probe > * + * { box-shadow: inset 0 1px 0 var(--line); }
+}
+/* Probe: Steuerleiste naeher ans Reel (Emre: "zu viel Abstand"). Vorher
+   26 px Luft zum Reel, aber nur 18 px zur Linie rechts -- sie wirkte, als
+   gehoere sie zur Linie. Jetzt 12 px zum Reel, und Reel + Leiste stehen
+   mittig im Feld (links und rechts gleich viel Luft). */
+.rf-fam .raster-probe .left-full.ml-\[26px\] { margin-left: 12px; }
+/* Probe: ein Innenabstand fuer alle Felder (Emre: "da oben unstimmig").
+   Vorher standen die Ueberschriften 20 / 25 / 16 px von ihrer Linie und
+   oben 20 / 16 / 16 px. Jetzt ueberall 16 px links und oben. Im mittleren
+   Feld beginnt das Reel an derselben Kante wie die Ueberschrift, und die
+   Kopfzeile laeuft ueber Reel + Leiste (345 + 12 + 56 = 413 px). */
+.rf-fam .raster-probe > .flex-col > .panel { padding: 16px; }
+.rf-fam .raster-probe .w-\[464px\] > .panel { width: 100%; padding: 16px; align-items: flex-start; }
+.rf-fam .raster-probe .w-\[464px\] > .panel > .max-w-\[345px\] { max-width: 413px; }
+/* Probe: die feine Linie ueber "Current Reel" im selben Grau wie das Raster,
+   sonst stehen in einer Spalte zwei verschiedene Linien uebereinander. */
+.rf-fam .raster-probe .border-t.border-white\/\[0\.05\] { border-top-color: var(--line); }
