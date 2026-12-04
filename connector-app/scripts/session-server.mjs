@@ -6822,6 +6822,19 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // "Close Connector" aus Research Accounts (04.12.2026, Emre): die
+    // Web-App bittet den Connector, sich ganz zu beenden. Nur ReelForge
+    // selbst darf das -- sonst koennte jede beliebige Webseite, die man
+    // gerade offen hat, den Connector schliessen. Erst antworten, dann
+    // offene Sitzungen sauber schliessen und die App beenden.
+    if (req.method === "POST" && req.url === "/beenden") {
+      if (!vonReelForge(req)) return json(res, 403, { error: "Not allowed." });
+      console.log(`[beenden] Close Connector aus der Web-App (${req.headers.origin}).`);
+      json(res, 200, { ok: true });
+      setTimeout(() => void connectorBeenden(), 100);
+      return;
+    }
+
     if (req.method === "POST" && req.url === "/update-status") {
       // Local-only signal from lib.rs, not from the web app -- no
       // sessionSecret to check, same trust level as this server itself
@@ -7162,6 +7175,38 @@ leichenWegraeumen();
 // Account deshalb weiter als belegt, bis entweder die App "End Research"
 // schickt oder die Pacht von fuenf Minuten ablaeuft. Genau das ist am
 // 06.10.2026 bei einem Neustart waehrend laufender Sitzung passiert.
+// Wer "Close Connector" schicken darf: die echte ReelForge-Adresse, ihre
+// Vorschau-Fassungen auf Vercel und der lokale Entwicklungsrechner.
+function vonReelForge(req) {
+  const herkunft = String(req.headers.origin || "");
+  return (
+    herkunft === "https://reelforge-client-os.vercel.app" ||
+    /^https:\/\/reelforge-client-os-[a-z0-9-]+\.vercel\.app$/.test(herkunft) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(herkunft)
+  );
+}
+
+// Den ganzen Connector beenden: offene Sitzungen (Browser) schliessen, dann
+// die App selbst (der Elternprozess) und zuletzt diesen Server. Laeuft das
+// Skript direkt aus dem Projekt (ohne App), gibt es keinen Elternprozess --
+// dann endet nur der Server.
+async function connectorBeenden() {
+  if (beendetSich) return;
+  beendetSich = true;
+  console.log(`[beenden] ${sessions.size} laufende Sitzung(en) werden geschlossen, dann endet der Connector.`);
+  await Promise.allSettled([...sessions.values()].map((s) => s.close()));
+  sessions.clear();
+  if (PARENT_PID) {
+    try {
+      process.kill(PARENT_PID, "SIGTERM");
+    } catch (err) {
+      console.log(`[beenden] App ${PARENT_PID} liess sich nicht beenden: ${err?.message ?? err}`);
+    }
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
 let beendetSich = false;
 for (const zeichen of ["SIGINT", "SIGTERM"]) {
   process.on(zeichen, async () => {
