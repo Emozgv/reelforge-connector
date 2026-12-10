@@ -197,6 +197,12 @@ fn log_updater(handle: &AppHandle, msg: &str) {
 // that's what stops a second wake arriving mid-wait from starting its own
 // redundant check/wait loop instead of just letting the first one finish.
 static UPDATE_CHECK_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
+// Zaehlt laufende Anmeldefenster (Account verbinden). Solange eins offen
+// ist, wartet ein Update -- genau wie bei einer laufenden Recherche. Am
+// 10.12.2026 hat ein Update den Connector mitten in Emres Anmeldung neu
+// gestartet; die Anmeldung wurde nie gespeichert, der Account blieb auf
+// "connecting" stehen.
+static ANMELDUNGEN_OFFEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 // A Research session's own activeSessions count, as reported by the exact
 // same /health endpoint the web app's own checkHealth() already polls (see
@@ -212,6 +218,9 @@ static UPDATE_CHECK_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 // 30s retry loop, which means "unknown" here just means try again shortly,
 // never a stuck update.
 async fn research_session_active() -> bool {
+    if ANMELDUNGEN_OFFEN.load(Ordering::SeqCst) > 0 {
+        return true;
+    }
     let Ok(client) = reqwest::Client::builder()
         .timeout(std::time::Duration::from_millis(1500))
         .build()
@@ -458,7 +467,12 @@ async fn start_connect(
         }
 
         let mut child = match command.spawn() {
-            Ok(c) => c,
+            Ok(c) => {
+                if mode == "connect" {
+                    ANMELDUNGEN_OFFEN.fetch_add(1, Ordering::SeqCst);
+                }
+                c
+            }
             Err(e) => {
                 let _ = handle.emit(
                     "connect-progress",
@@ -479,7 +493,11 @@ async fn start_connect(
             }
         }
 
-        if let Ok(status) = child.wait() {
+        let beendet = child.wait();
+        if mode == "connect" {
+            ANMELDUNGEN_OFFEN.fetch_sub(1, Ordering::SeqCst);
+        }
+        if let Ok(status) = beendet {
             if !status.success() {
                 let _ = handle.emit(
                     "connect-progress",
