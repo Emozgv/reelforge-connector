@@ -304,7 +304,11 @@ async function connectMain(platform, account, token) {
     }
     throw err;
   }
-  const context = await browser.newContext();
+  // viewport: null -- die Seite fuellt immer das ganze Fenster. Ohne das
+  // setzt Playwright fest 1280x720: wird das Anmeldefenster groesser
+  // gezogen, blieb rechts und unten ein weisser Rand und Instagrams
+  // Fusszeile war abgeschnitten (Emre, 10.12.2026).
+  const context = await browser.newContext({ viewport: null });
 
   // The one thing that's still genuinely TikTok-specific: navigator.webdriver
   // reads true on Playwright's bundled Chromium, one of the simplest,
