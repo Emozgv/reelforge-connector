@@ -1,5 +1,5 @@
 import type { Submission, SubmissionStatus } from "../types";
-import { formatTimestampFromIso } from "./dateFormat";
+import { formatTimestampFromIso, tagAusIso } from "./dateFormat";
 
 // Shape of a row from client_os.submissions. status/delivery_url are
 // system-controlled — the client can SELECT/INSERT this table but has no
@@ -32,6 +32,8 @@ export function submissionFromRow(row: SubmissionRow, conceptIds: string[]): Sub
     index: row.index,
     conceptIds,
     sentAt: formatTimestampFromIso(row.submitted_at),
+    sentOn: tagAusIso(row.submitted_at),
+    finishedOn: row.status === "Finished" && row.updated_at ? tagAusIso(row.updated_at) : undefined,
     note: row.note ?? undefined,
     status: row.status,
     eta: row.eta ?? undefined,

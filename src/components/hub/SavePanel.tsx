@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Check, Zap, Plus, FolderHeart, ChevronDown } from "lucide-react";
+import { X, Check, Zap, Plus, FolderHeart, ChevronDown } from "../../lib/icons";
 import type { Collection, Creator, ReelVideo } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { groupCollectionsByFamily } from "../../lib/collectionNaming";

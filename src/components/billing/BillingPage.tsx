@@ -30,8 +30,8 @@ import {
   Wallet,
   X,
   Zap,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "../../lib/icons";
+import type { LucideIcon } from "../../lib/icons";
 import type { Creator } from "../../types";
 import { useCreatorBillingSummaries, type CreatorBillingSummary, type PlanChangePreview } from "../../state/useCreatorBillingSummaries";
 import { usePlanCatalog, type PlanCatalogEntry } from "../../lib/planCatalog";

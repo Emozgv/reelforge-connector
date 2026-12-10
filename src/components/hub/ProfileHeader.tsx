@@ -1,4 +1,4 @@
-import { BadgeCheck, Users, Heart, Film } from "lucide-react";
+import { BadgeCheck, Users, Heart, Film } from "../../lib/icons";
 import type { ReelProfileInfo } from "../../types";
 import { formatCompactNumber } from "../../lib/formatCount";
 import { PlatformIcon } from "./PlatformIcon";

@@ -1,4 +1,4 @@
-import { Search, ShieldCheck, ChevronRight, ImageOff } from "lucide-react";
+import { Search, ShieldCheck, ChevronRight, ImageOff } from "../../lib/icons";
 import type { AdminWorkspaceRow, ThumbnailBackfillResult, VideoBackfillResult } from "../../state/useAdminDashboard";
 
 const STATUS_STYLE: Record<AdminWorkspaceRow["status"], string> = {

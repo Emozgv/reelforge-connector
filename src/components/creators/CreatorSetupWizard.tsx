@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, ImagePlus, Loader2, X } from "lucide-react";
+import { ArrowLeft, Check, ImagePlus, Loader2, X } from "../../lib/icons";
 import type { CreatorsStore } from "../../state/useCreatorsStore";
 import type { Language } from "../../types";
 

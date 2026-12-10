@@ -1,0 +1,248 @@
+/* Kalender (05.12.2026) -- im Stil der ReelForge-Familie: Bereiche durch
+   feine Linien getrennt, ein durchgehendes Raster statt einzelner Kaesten,
+   Eintraege als flache Zeilen. Nur Aussehen, keine Logik. */
+.rf-fam.kal-portal { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: none; height: auto; overflow: visible; }
+.rf-fam.kal-portal > * { pointer-events: auto; }
+:where(.rf-fam .kal, .rf-fam.kal-portal) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.rf-fam [draggable="true"] { cursor: grab; }
+.rf-fam [draggable="true"]:active { cursor: grabbing; }
+.rf-fam .kal { --kal-kopf: #121214; --kal-zeile: #111113; }
+
+/* Creator-Chips: Zahl im Zeitraum */
+.rf-fam .kal-chip-n { font-size: 11px; color: var(--t3); }
+.rf-fam .chip.on .kal-chip-n { color: rgba(28,18,6,0.6); }
+.rf-fam .kal .chip svg { width: 13px; height: 13px; }
+.rf-fam .kal-nichts { color: var(--t3); }
+
+/* Kennzahlen ohne Kaesten, nur feine Linien dazwischen */
+.rf-fam .kal-zahlen { padding-top: 24px; padding-bottom: 24px; }
+.rf-fam .kal-zahlen .krow { gap: 0; }
+.rf-fam .kal-zahlen .kpi + .kpi { border-left: 1px solid var(--line); padding-left: 24px; }
+.rf-fam .kal-zahlen .kpi { padding-right: 24px; }
+.rf-fam .kal-zahlen .kpi-value { font-size: 28px; line-height: 32px; }
+.rf-fam .kal-einheit { font-size: 12.5px; font-weight: 500; color: var(--t3); letter-spacing: 0; margin-left: 6px; }
+.rf-fam .kal-flaeche { padding-top: 22px; }
+
+/* Leiste: Zeitraum, Pfeile, Today, Legende -- ohne eigenen Kasten */
+.rf-fam .kal-leiste { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; min-width: 0; }
+.rf-fam .kal-rechts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.rf-fam .kal .kal-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--t2); transition: background-color .12s, color .12s; }
+.rf-fam .kal .kal-icon:hover { background: rgba(255,255,255,0.06); color: var(--t1); }
+.rf-fam .kal-icon svg { width: 15px; height: 15px; }
+.rf-fam .kal .btn.kal-heute { height: 30px; padding: 0 12px; margin-left: 4px; font-size: 12.5px; }
+.rf-fam .kal-legende { display: flex; gap: 16px; font-size: 12px; color: var(--t3); }
+.rf-fam .kal-legende span { display: inline-flex; align-items: center; gap: 7px; color: var(--t3) !important; }
+.rf-fam .kal-legende i { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Raster: eine Flaeche mit feinem Rand, innen nur Linien */
+.rf-fam .kal-raster { border: 1px solid var(--line); border-radius: 13px; background: linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0) 240px); }
+
+/* Uebersicht */
+.rf-fam .kal-plan { display: grid; grid-template-columns: 230px repeat(7, minmax(0,1fr)); max-height: 660px; overflow: auto; }
+.rf-fam .kal-zeile { display: contents; }
+.rf-fam .kal-kopf { position: sticky; top: 0; z-index: 2; height: 40px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--t3); background: var(--kal-kopf); border-bottom: 1px solid var(--line); }
+.rf-fam .kal-kopf + .kal-kopf { border-left: 1px solid var(--line-soft); }
+.rf-fam .kal-kopf.heute { color: var(--gold-light); background: linear-gradient(180deg, rgba(211,148,72,0.10), rgba(211,148,72,0.04)), var(--kal-kopf); box-shadow: inset 0 2px 0 var(--gold); }
+.rf-fam .kal-kopf small { font-size: 12px; color: inherit; opacity: .75; }
+.rf-fam .kal-kopf.wer { padding-left: 16px; left: 0; z-index: 3; }
+.rf-fam .kal .kal-wer { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; position: sticky; left: 0; z-index: 1; text-align: left; background: var(--sheet); border-bottom: 1px solid var(--line-soft); min-width: 0; transition: background-color .12s; }
+.rf-fam .kal-wer-t { min-width: 0; flex: 1; }
+.rf-fam .kal-wer-t b { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .12s; }
+.rf-fam .kal-wer-t small { display: block; font-size: 11.5px; white-space: nowrap; }
+.rf-fam .kal-wer:hover .kal-wer-t b { color: var(--gold-light); }
+.rf-fam .kal-oeffnen { width: 14px; height: 14px; color: var(--gold-light); opacity: 0; transition: opacity .12s; flex: none; }
+.rf-fam .kal-wer:hover .kal-oeffnen { opacity: 1; }
+.rf-fam .kal-zelle { padding: 7px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--line-soft); border-left: 1px solid var(--line-soft); min-height: 80px; min-width: 0; transition: background-color .12s; }
+.rf-fam .kal-zeile:hover > .kal-zelle, .rf-fam .kal-zeile:hover > .kal-wer { background-color: var(--kal-zeile); }
+.rf-fam .kal-zelle.heute, .rf-fam .kal-zeile:hover > .kal-zelle.heute { background: rgba(211,148,72,0.035); }
+.rf-fam .kal-zelle.klickbar { cursor: pointer; }
+.rf-fam .kal-zeile:hover > .kal-zelle.klickbar:hover { background: rgba(255,255,255,0.035); }
+.rf-fam .kal-zelle.ziel, .rf-fam .kal-spalte.ziel { box-shadow: inset 0 0 0 1.5px var(--gold-light) !important; background: rgba(211,148,72,0.08) !important; }
+.rf-fam .kal-mehr { font-size: 11px; color: var(--t3); padding: 2px 0 0 10px; }
+
+/* 9:16-Cover */
+.rf-fam .kal-cv-reihe { display: flex; gap: 5px; }
+.rf-fam .kal-cv { position: relative; display: block; width: 34px; aspect-ratio: 9/16; border-radius: 6px; overflow: hidden; flex: none; background-color: var(--raise); background-position: center; background-size: cover; box-shadow: 0 0 0 1px rgba(255,255,255,0.08); transition: transform .12s; }
+.rf-fam .kal-cv:hover { transform: translateY(-2px); }
+.rf-fam .kal-cv::after { content: ""; position: absolute; inset: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--ring, transparent); }
+.rf-fam .kal-cv.gruen { --ring: #63c07f; } .rf-fam .kal-cv.orange { --ring: var(--production); } .rf-fam .kal-cv.rot { --ring: #e0664f; }
+.rf-fam .kal-cv.gross { width: 38px; }
+.rf-fam .kal-cv.stapel { overflow: visible; box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 3px -3px 0 -1px #2b2b30, 3px -3px 0 0 rgba(255,255,255,0.06); }
+.rf-fam .kal-cv.gepostet::before { content: "✓"; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: rgba(255,255,255,0.92); background: rgba(0,0,0,0.42); text-shadow: 0 1px 4px rgba(0,0,0,.6); border-radius: inherit; }
+.rf-fam .kal-cv-mehr { width: 34px; aspect-ratio: 9/16; border-radius: 6px; display: grid; place-items: center; font-size: 11.5px; font-weight: 600; color: var(--t2); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Production-Eintraege: flache Zeile mit farbigem Strich links */
+.rf-fam .kal .kal-ev { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; padding: 5px 6px 5px 10px; border-radius: 6px; text-align: left; box-shadow: inset 2px 0 0 var(--ev, var(--t3)); transition: background-color .12s; }
+.rf-fam .kal .kal-ev:hover { background: rgba(255,255,255,0.045); }
+.rf-fam .kal-ev b { font-size: 12px; font-weight: 500; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .12s; }
+.rf-fam .kal-ev:hover b { color: var(--gold-light); }
+.rf-fam .kal-ev small { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.rf-fam .kal-ev small svg { width: 11px; height: 11px; flex: none; }
+.rf-fam .kal-ev.a-frist { --ev: #EAC088; } .rf-fam .kal-ev.a-ueber { --ev: #e0664f; background: rgba(224,102,79,0.06); }
+.rf-fam .kal-ev.a-send { --ev: #5eb1ff; } .rf-fam .kal-ev.a-liefer { --ev: #63c07f; }
+
+/* Fokus: eine Creatorin -- Kopfzeile ohne Kasten */
+.rf-fam .kal-fokus { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; min-width: 0; }
+.rf-fam .kal .kal-zurueck { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; margin-left: -8px; border-radius: 8px; font-size: 12.5px; color: var(--t3); transition: color .12s, background-color .12s; }
+.rf-fam .kal .kal-zurueck:hover { color: var(--gold-light); background: rgba(255,255,255,0.04); }
+.rf-fam .kal-zurueck svg { width: 14px; height: 14px; }
+.rf-fam .kal-trenn { width: 1px; height: 20px; background: var(--line); flex: none; }
+.rf-fam .kal-fokus-n { min-width: 0; }
+.rf-fam .kal-fokus-n b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.rf-fam .kal-fokus-n small { color: var(--t3); font-size: 12px; }
+.rf-fam .kal-blaettern { display: flex; gap: 2px; margin-left: auto; }
+.rf-fam .kal-av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 8.5px; font-weight: 700; color: #0b0b0c; flex: none; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+.rf-fam .kal-av.gross { width: 34px; height: 34px; font-size: 11px; }
+
+/* Wochenbrett: ein Raster, Spalten durch Linien getrennt */
+.rf-fam .kal-brett { display: grid; grid-template-columns: 220px repeat(7, minmax(128px,1fr)); overflow-x: auto; }
+.rf-fam .kal-spalte { display: flex; flex-direction: column; min-width: 0; min-height: 440px; max-height: 680px; transition: background-color .12s; }
+.rf-fam .kal-spalte + .kal-spalte { border-left: 1px solid var(--line-soft); }
+.rf-fam .kal-spalte.heute { background: rgba(211,148,72,0.035); }
+.rf-fam .kal-spalte.backlog { background: rgba(255,255,255,0.015); }
+.rf-fam .kal-spalte.backlog + .kal-spalte { border-left-color: var(--line); }
+.rf-fam .kal-spalte-k { flex: none; height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12px; color: var(--t3); background: var(--kal-kopf); border-bottom: 1px solid var(--line); }
+.rf-fam .kal-spalte:first-child .kal-spalte-k { border-top-left-radius: 12px; padding-left: 14px; }
+.rf-fam .kal-spalte:last-child .kal-spalte-k { border-top-right-radius: 12px; }
+.rf-fam .kal-spalte-k b { font-weight: 600; color: var(--t1); }
+.rf-fam .kal-spalte.heute .kal-spalte-k { color: var(--gold-light); background: linear-gradient(180deg, rgba(211,148,72,0.10), rgba(211,148,72,0.04)), var(--kal-kopf); box-shadow: inset 0 2px 0 var(--gold); }
+.rf-fam .kal-spalte.heute .kal-spalte-k b { color: var(--gold-light); }
+.rf-fam .kal-spalte-k .n { margin-left: auto; font-size: 11.5px; color: var(--t3); }
+.rf-fam .kal-spalte-b { padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow: auto; flex: 1; }
+
+/* Eintraege im Wochenbrett: flache Zeilen, Hover hebt hervor */
+.rf-fam .kal .kal-karte { display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; text-align: left; min-width: 0; width: 100%; transition: background-color .12s; }
+.rf-fam .kal .kal-karte:hover { background: rgba(255,255,255,0.045); }
+.rf-fam .kal-karte:hover .kal-karte-t b { color: var(--gold-light); }
+.rf-fam .kal-karte.gepostet .kal-karte-t { opacity: .75; }
+.rf-fam .kal-karte .kal-cv.stapel { margin: 3px 3px 0 0; }
+.rf-fam .kal-karte-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.rf-fam .kal-karte-t b { font-size: 12px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .12s; }
+.rf-fam .kal-karte-t small { font-size: 11px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .kal-leer { padding: 22px 6px; color: var(--num-quiet); font-size: 11.5px; text-align: center; opacity: .7; }
+.rf-fam .kal-spalte:not(.backlog) .kal-leer { opacity: 0; transition: opacity .15s; }
+.rf-fam .kal-spalte:hover .kal-leer, .rf-fam .kal-spalte.ziel .kal-leer { opacity: .7; }
+.rf-fam .kal-gruppe { font-size: 11.5px; color: var(--production); display: flex; align-items: center; gap: 7px; padding: 8px 6px 4px; }
+.rf-fam .kal-gruppe svg { width: 13px; height: 13px; }
+.rf-fam .kal-gruppe .num { margin-left: auto; color: var(--t3); }
+
+/* Status-Punkt */
+.rf-fam .kal-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.rf-fam .kal-st i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.rf-fam .kal-st svg { width: 11px; height: 11px; }
+
+/* Kleines Fenster ueber der Zelle */
+.rf-fam .kal-pop { position: fixed; width: 280px; max-height: 360px; overflow-y: auto; padding: 12px; border-radius: 12px; background: #16161a; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 18px 40px -12px rgba(0,0,0,0.9); display: flex; flex-direction: column; gap: 6px; color: var(--t1); font-size: 13px; }
+.rf-fam .kal-pop-k { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); margin-bottom: 4px; }
+.rf-fam .kal-pop-k b { color: var(--t1); font-weight: 600; }
+.rf-fam .kal-pop-k span { margin-left: auto; color: var(--t3); }
+.rf-fam .kal-mp-zeile { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 28px 6px 6px; border-radius: 9px; background: #17171a; cursor: pointer; transition: background-color .12s; }
+.rf-fam .kal-mp-zeile:hover { background: rgba(255,255,255,0.07); }
+.rf-fam .kal-mp-zeile:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.35); }
+.rf-fam .kal-mp-zeile .kal-cv { width: 36px; }
+.rf-fam .kal-mp-zeile .kal-cv.stapel { margin: 3px 3px 0 0; }
+.rf-fam .kal-mp-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rf-fam .kal-mp-t b { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-fam .kal-mp-t small { font-size: 11px; color: var(--t3); }
+.rf-fam .kal-griff { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--t3); opacity: 0; transition: opacity .12s; }
+.rf-fam .kal-mp-zeile:hover .kal-griff { opacity: 1; }
+.rf-fam.kal-portal .kal-haken { flex: none; width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; color: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.28); transition: background-color .12s, color .12s, box-shadow .12s; }
+.rf-fam .kal-haken svg { width: 12px; height: 12px; }
+.rf-fam.kal-portal .kal-haken:hover { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.55); }
+.rf-fam.kal-portal .kal-haken.an { background: #63c07f; color: #0b0b0d; box-shadow: none; }
+
+/* Grosse Fenster */
+.rf-fam .kal-dunkel { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; }
+.rf-fam .kal-fenster { position: relative; display: flex; border-radius: 16px; overflow: hidden; background: #141416; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 30px 80px -20px #000; max-width: 94vw; color: var(--t1); font-size: 13px; }
+.rf-fam.kal-portal .kal-zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,0.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
+.rf-fam .kal-zu svg { width: 15px; height: 15px; }
+.rf-fam .kal-briefing { width: 320px; height: min(85vh, 720px); border-right: 1px solid rgba(255,255,255,0.07); padding: 20px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.rf-fam .kal-briefing h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.rf-fam .kal-briefing h3 svg { width: 15px; height: 15px; color: #EAC088; }
+.rf-fam .kal-briefing p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--t2); white-space: pre-wrap; }
+.rf-fam .kal-briefing p.leer { color: var(--t3); }
+.rf-fam .kal-video video, .rf-fam .kal-video-ersatz { height: min(85vh, 720px); aspect-ratio: 9/16; background: #000; object-fit: cover; display: block; }
+.rf-fam .kal-video-ersatz { background-size: cover; background-position: center; display: grid; place-items: center; }
+.rf-fam .kal-info { width: 300px; height: min(85vh, 720px); display: flex; flex-direction: column; }
+.rf-fam .kal-info .blk { padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 10px; }
+.rf-fam .kal-info .blk:first-child { padding-right: 56px; }
+.rf-fam .kal-info .acc { font-size: 14px; font-weight: 600; }
+.rf-fam .kal-zl { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t2); text-decoration: none; }
+.rf-fam a.kal-zl:hover { color: #EAC088; }
+.rf-fam .kal-zl svg { width: 14px; height: 14px; }
+.rf-fam .kal-zl > span { margin-left: auto; color: var(--t1); font-weight: 500; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
+.rf-fam .kal-fenster.sam { flex-direction: column; width: min(720px, 92vw); max-height: 90vh; padding: 22px; gap: 18px; }
+.rf-fam .kal-sf-kopf { display: flex; align-items: center; gap: 16px; padding-right: 40px; }
+.rf-fam .kal-sf-kopf .kal-cv { margin-top: 3px; }
+.rf-fam .kal-sf-kopf > div { min-width: 0; }
+.rf-fam .kal-sf-kopf .tt { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.rf-fam .kal-sf-kopf h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 3px 0 2px; }
+.rf-fam .kal-sf-kopf small { font-size: 12px; color: var(--t3); }
+.rf-fam .kal-sf-kopf .btn { margin-left: auto; flex: none; }
+.rf-fam .kal-sf-zeit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rf-fam .kal-sf-feld { padding: 12px 14px; border-radius: 11px; background: #17171a; display: flex; flex-direction: column; gap: 6px; }
+.rf-fam .kal-sf-feld small { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+.rf-fam .kal-sf-feld small svg { width: 13px; height: 13px; }
+.rf-fam .kal-sf-feld b { font-size: 14px; font-weight: 500; }
+.rf-fam .kal-sf-fort { display: flex; flex-direction: column; gap: 8px; }
+.rf-fam .kal-sf-fk { display: flex; align-items: baseline; font-size: 12.5px; color: var(--t2); }
+.rf-fam .kal-sf-fk b { margin-left: auto; font-weight: 600; color: var(--t1); }
+.rf-fam .kal-sf-spur { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.rf-fam .kal-sf-spur i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #EAC088, #D39448); }
+.rf-fam .kal-sf-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px; max-height: 46vh; overflow-y: auto; padding: 2px; }
+.rf-fam.kal-portal .kal-sf-raster .kal-cv { width: 100%; cursor: pointer; }
+
+/* Zeitraum: Titel als Knopf + Auswahlfenster (05.12.2026, nach Emres Vorlage).
+   Kompakt und ruhig: Gold nur als dezente Markierung, kein grosser Goldblock. */
+/* Feste Breite: das Datum ist je nach Woche unterschiedlich lang, die
+   Pfeile und "Today" sollen trotzdem immer an derselben Stelle stehen. */
+.rf-fam .kal .kal-zeit { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; width: 248px; flex: none; height: 34px; padding: 0 10px; margin: 0 2px 0 -10px; border-radius: 9px; transition: background-color .12s; }
+.rf-fam .kal-zeit h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rf-fam .kal .kal-zeit:hover, .rf-fam .kal .kal-zeit.offen { background: rgba(255,255,255,0.05); }
+.rf-fam .kal-zeit h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.rf-fam .kal-zeit svg { width: 14px; height: 14px; color: var(--t3); transition: transform .15s; }
+.rf-fam .kal-zeit.offen svg { transform: rotate(180deg); }
+
+.rf-fam .kal-zw { position: fixed; display: grid; grid-template-columns: 224px 252px; padding: 0; border-radius: 12px; background: #141416; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 20px 50px -16px rgba(0,0,0,0.9); color: var(--t1); font-size: 12.5px; }
+.rf-fam .kal-zw-block { display: flex; flex-direction: column; gap: 1px; }
+.rf-fam .kal-zw-block + .kal-zw-block { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); }
+.rf-fam.kal-portal .kal-zw-punkt { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; color: var(--t2); text-align: left; white-space: nowrap; transition: background-color .12s, color .12s; }
+.rf-fam .kal-zw-punkt small { margin-left: auto; font-size: 11.5px; color: var(--t3); }
+.rf-fam.kal-portal .kal-zw-punkt:hover { background: rgba(255,255,255,0.045); color: var(--t1); }
+.rf-fam.kal-portal .kal-zw-punkt.on { color: var(--gold-light, #EAC088); font-weight: 500; background: rgba(211,148,72,0.12); }
+.rf-fam .kal-zw-punkt.on small { color: rgba(234,192,136,0.7); }
+.rf-fam .kal-zw-punkt.jetzt span::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 7px; border-radius: 50%; background: var(--gold); vertical-align: 2px; }
+.rf-fam .kal-zw-kopf { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 2px; margin-bottom: 2px; }
+.rf-fam .kal-zw-kopf b { font-size: 12.5px; font-weight: 600; }
+.rf-fam.kal-portal .kal-zw-pfeil { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--t3); transition: background-color .12s, color .12s; }
+.rf-fam.kal-portal .kal-zw-pfeil:hover { background: rgba(255,255,255,0.06); color: var(--t1); }
+.rf-fam .kal-zw-pfeil svg { width: 13px; height: 13px; }
+.rf-fam .kal-zw-links { padding: 6px; border-right: 1px solid rgba(255,255,255,0.05); }
+.rf-fam .kal-zw-titel { font-size: 11px; color: var(--t3); padding: 6px 10px 4px; }
+.rf-fam .kal-zw-rechts { display: flex; flex-direction: column; padding: 8px 14px 14px; }
+.rf-fam .kal-zw-raster { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 3px; }
+.rf-fam .kal-zw-wt { height: 24px; display: grid; place-items: center; font-size: 10.5px; color: var(--t3); }
+.rf-fam.kal-portal .kal-zw-tag { height: 31px; display: grid; place-items: center; font-size: 12.5px; color: var(--t2); }
+.rf-fam .kal-zw-tag span { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 7px; transition: background-color .1s, color .1s; }
+.rf-fam .kal-zw-tag:hover span { background: rgba(255,255,255,0.07); color: var(--t1); }
+.rf-fam.kal-portal .kal-zw-tag.drin { background: rgba(211,148,72,0.07); color: var(--t1); }
+.rf-fam.kal-portal .kal-zw-tag.links { border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+.rf-fam.kal-portal .kal-zw-tag.rechts { border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
+.rf-fam .kal-zw-tag.ende span { color: #1c1206; font-weight: 600; background: linear-gradient(113.9deg, #EAC088, #D39448); }
+/* Heute: goldener Ring + Punkt darunter, auch im markierten Zeitraum. */
+.rf-fam .kal-zw-tag span { position: relative; }
+.rf-fam .kal-zw-tag.heute:not(.ende) span { color: var(--gold-light, #EAC088); font-weight: 600; box-shadow: inset 0 0 0 1.5px rgba(234,192,136,0.85); background: rgba(211,148,72,0.1); }
+.rf-fam .kal-zw-tag.heute span::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold-light, #EAC088); }
+.rf-fam .kal-zw-tag.heute.ende span::after { background: #1c1206; }
+.rf-fam .kal-zw-koernung { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 10px; }
+.rf-fam .kal-zw-koernung .kal-zw-titel { padding: 0; }
+.rf-fam .kal-zw-knoepfe { margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(255,255,255,0.035); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.rf-fam.kal-portal .kal-zw-knoepfe button { height: 24px; padding: 0 11px; border-radius: 6px; font-size: 12px; color: var(--t3); transition: background-color .12s, color .12s; }
+.rf-fam.kal-portal .kal-zw-knoepfe button:hover { color: var(--t1); }
+.rf-fam.kal-portal .kal-zw-knoepfe button.on { color: var(--gold-light, #EAC088); font-weight: 500; background: rgba(211,148,72,0.14); }
+.rf-fam .kal-zw-raster { margin-bottom: 12px; }
+/* Feste Breite bleibt (Pfeile stehen still), aber nur der Text-Teil wird
+   hinterlegt: der Hover-Grund faellt dafuer weg, der Text wird hellgold. */
+.rf-fam .kal .kal-zeit:hover, .rf-fam .kal .kal-zeit.offen { background: none; }
+.rf-fam .kal .kal-zeit:hover h2, .rf-fam .kal .kal-zeit.offen h2 { color: var(--gold-light); }
+.rf-fam .kal .kal-zeit:hover svg, .rf-fam .kal .kal-zeit.offen svg { color: var(--gold-light); }

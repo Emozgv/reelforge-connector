@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreHorizontal, ArrowUpRight } from "lucide-react";
+import { MoreHorizontal, ArrowUpRight } from "../../lib/icons";
 import type { Collection, Creator } from "../../types";
 import { formatRelativeTime } from "../../lib/relativeTime";
 import { isVersionableCollection, nextCollectionName } from "../../lib/collectionNaming";

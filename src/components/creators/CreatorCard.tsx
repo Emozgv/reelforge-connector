@@ -1,4 +1,4 @@
-import { ChevronRight, Clapperboard, FolderOpen, Layers, MoreHorizontal, Send } from "lucide-react";
+import { ChevronRight, Clapperboard, FolderOpen, Layers, MoreHorizontal, Send } from "../../lib/icons";
 import type { Creator, CreatorPackage } from "../../types";
 import { creatorSetupStatus } from "../../lib/creatorMapping";
 import { planBadgeLabel } from "../../lib/planDisplay";

@@ -1,4 +1,4 @@
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check } from "../../lib/icons";
 import { useState } from "react";
 import type { Creator } from "../../types";
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Apple, MonitorDown } from "lucide-react";
+import { Download, Apple, MonitorDown } from "../../lib/icons";
 import { detectConnectorOS, startConnectorDownload } from "../../lib/connectorDownload";
 
 // Shared by both variants below: click triggers an immediate download when

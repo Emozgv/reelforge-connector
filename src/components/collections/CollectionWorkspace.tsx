@@ -36,7 +36,7 @@ import {
   Trash2,
   CopyPlus,
   Smartphone,
-} from "lucide-react";
+} from "../../lib/icons";
 import type {
   Collection,
   CollectionConcept,
@@ -53,6 +53,7 @@ import { resolveReelVideo } from "../../lib/searchReels";
 import "../../styles/familie.css";
 import { ConceptGrid } from "./ConceptGrid";
 import { conceptBadge } from "./ConceptCard";
+import { uebergabeStand } from "../../lib/gesendet";
 import { SendToReelForgePanel } from "./SendToReelForgePanel";
 import { SendToSydPanel } from "./SendToSydPanel";
 import { SendToCreatorPanel } from "./SendToCreatorPanel";
@@ -101,7 +102,7 @@ const COLLECTION_PILL: Record<CollectionStatus | "Cancelled" | "In Progress", { 
 };
 
 type Reiter = "concepts" | "timeline" | "notes" | "submitted";
-type StatusFilter = "all" | ConceptStatus | "Sent";
+type StatusFilter = "all" | ConceptStatus | "Sent" | "In Production";
 type PlattformFilter = "all" | "instagram" | "tiktok";
 type Sortierung = "recent" | "oldest" | "views";
 type Ansicht = "raster" | "liste";
@@ -192,7 +193,7 @@ function Auswahl<T extends string>({
           </option>
         ))}
       </select>
-      <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8984]" />
+      <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#95938e]" />
     </div>
   );
 }
@@ -210,7 +211,6 @@ export function CollectionWorkspace({
   onSetPlanning,
   onReopen,
   onRemoveVideo,
-  onSetConceptStatus,
   onSetConceptNotes,
   onSendSubmission,
   onStartNext,
@@ -233,7 +233,15 @@ export function CollectionWorkspace({
   // (siblingCollections below is only this collection's own version family).
   allCollections: Collection[];
   saveError?: string | null;
-  siblingCollections: { id: string; name: string; status: CollectionStatus; submissions: Collection["submissions"] }[];
+  siblingCollections: {
+    id: string;
+    name: string;
+    status: CollectionStatus;
+    submissions: Collection["submissions"];
+    // Fuer die Vorschau im Versionen-Fenster (05.12.2026).
+    concepts?: Collection["concepts"];
+    updatedAt?: string;
+  }[];
   onBack: () => void;
   backLabel: string;
   onUpdateNotes: (notes: string) => void;
@@ -246,7 +254,6 @@ export function CollectionWorkspace({
   // a new round of work, without touching its existing submission history.
   onReopen: () => void;
   onRemoveVideo: (videoId: string) => void;
-  onSetConceptStatus: (videoId: string, status: ConceptStatus) => void;
   onSetConceptNotes: (videoId: string, notes: string) => void;
   onSendSubmission: (note: string) => Promise<{ ok: boolean; error?: string }>;
   // The next version's name is always computed fresh by the store at the
@@ -304,6 +311,7 @@ export function CollectionWorkspace({
   const [reiter, setReiter] = useState<Reiter>("concepts");
   const [suche, setSuche] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const reiterRef = useRef<HTMLElement>(null);
   const [plattformFilter, setPlattformFilter] = useState<PlattformFilter>("all");
   const [sortierung, setSortierung] = useState<Sortierung>("recent");
   const [ansicht, setAnsicht] = useState<Ansicht>("raster");
@@ -322,7 +330,7 @@ export function CollectionWorkspace({
   const [detailError, setDetailError] = useState<string | null>(null);
   const creator = creators.find((c) => c.id === collection.creatorId);
   const family = collectionFamily(collection.name, [
-    { id: collection.id, name: collection.name, status: collection.status, submissions: collection.submissions },
+    { id: collection.id, name: collection.name, status: collection.status, submissions: collection.submissions, concepts: collection.concepts, updatedAt: collection.updatedAt },
     ...siblingCollections,
   ]);
   // Display preview only — the actual name is always recomputed fresh by the
@@ -402,10 +410,13 @@ export function CollectionWorkspace({
 
   // Submission membership lives only in client_os.submission_concepts — derive
   // it here from the fetched Submissions rather than a per-Concept array.
-  const submittedConceptIds = useMemo(
-    () => new Set(collection.submissions.flatMap((s) => s.conceptIds)),
-    [collection.submissions]
+  // 05.12.2026: "Sent" heisst jetzt an ReelForge ODER an Sydney gegangen;
+  // abgebrochene Uebergaben zaehlen nicht mehr (lib/gesendet).
+  const uebergaben = useMemo(
+    () => uebergabeStand(collection),
+    [collection.concepts, collection.submissions, collection.sydSubmissions] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const submittedConceptIds = useMemo(() => new Set(uebergaben.keys()), [uebergaben]);
   const sendableConcepts = collection.concepts.filter((c) => c.status !== "Rejected");
   const overlapCount = sendableConcepts.filter((c) => submittedConceptIds.has(c.video.id)).length;
   // Which prior Submission(s) a resend would overlap with — shown in the warning
@@ -424,19 +435,24 @@ export function CollectionWorkspace({
   const belowMinimum = sendableConcepts.length < MIN_SEND_COUNT;
   const remainingToMinimum = MIN_SEND_COUNT - sendableConcepts.length;
 
-  // Die Zahlen oben: jedes Konzept zaehlt genau einmal.
+  // Die Zahlen oben: jedes Konzept zaehlt genau einmal, in derselben Etappe,
+  // die auch seine Kachel zeigt (05.12.2026): Unused > Sent > In Production
+  // > Submitted (= auf der Kachel "Done"). Alles kommt aus den Uebergaben.
+  const etappe = (c: CollectionConcept) => conceptBadge(c, uebergaben.get(c.video.id));
   const total = collection.concepts.length;
-  const used = collection.concepts.filter((c) => c.status === "Used").length;
-  const rejected = collection.concepts.filter((c) => c.status === "Rejected").length;
-  const sent = collection.concepts.filter((c) => conceptBadge(c, submittedConceptIds.has(c.video.id)) === "Sent").length;
-  const unused = total - used - rejected - sent;
+  const used = collection.concepts.filter((c) => etappe(c) === "Used").length;
+  const rejected = collection.concepts.filter((c) => etappe(c) === "Rejected").length;
+  const wartet = collection.concepts.filter((c) => etappe(c) === "Sent").length;
+  const inArbeit = collection.concepts.filter((c) => etappe(c) === "In Production").length;
+  const unused = total - used - rejected - wartet - inArbeit;
   const ohneAbgelehnte = total - rejected;
   const balkenAnteil = (n: number) => (ohneAbgelehnte <= 0 ? 0 : Math.round((n / ohneAbgelehnte) * 100));
+  const offenGesamt = unused + wartet + inArbeit;
 
   const sichtbareKonzepte = useMemo(() => {
     const q = suche.trim().toLowerCase();
     const list = collection.concepts.filter((c) => {
-      const badge = conceptBadge(c, submittedConceptIds.has(c.video.id));
+      const badge = conceptBadge(c, uebergaben.get(c.video.id));
       if (statusFilter !== "all" && badge !== statusFilter) return false;
       if (plattformFilter !== "all" && c.video.platform !== plattformFilter) return false;
       if (q) {
@@ -450,7 +466,7 @@ export function CollectionWorkspace({
     if (sortierung === "oldest") return [...list].reverse();
     if (sortierung === "views") return [...list].sort((a, b) => (b.video.viewsRaw ?? 0) - (a.video.viewsRaw ?? 0));
     return list;
-  }, [collection.concepts, suche, statusFilter, plattformFilter, sortierung, submittedConceptIds]);
+  }, [collection.concepts, suche, statusFilter, plattformFilter, sortierung, uebergaben]);
   const detailIndex = sichtbareKonzepte.findIndex((c) => c.video.id === detailConceptId);
 
 
@@ -504,16 +520,6 @@ export function CollectionWorkspace({
   // Familie (01.12.2026): Flaeche, Kopf, Kennzahlen, Umschalter und rechte
   // Spalte wie im Dashboard (styles/familie.css). Nur das Aussehen ist neu --
   // jede Handlung, jeder Wert und jede Farbe des Fortschrittsbalkens bleiben.
-  const kpis: [typeof Layers, number, string][] = [
-    [Layers, total, "Total Concepts"],
-    [CircleCheck, unused, "Unused"],
-    // Beschriftungen nach Emres Wunsch (13.11.2026): "Sent to ReelForge"
-    // heisst In Production, "Used" heisst Submissions. Die Zahlen dahinter
-    // sind dieselben wie zuvor.
-    [Video, sent, "In Production"],
-    [CloudUpload, used, "Submissions"],
-    [XCircle, rejected, "Rejected"],
-  ];
   const einreichungPunkt: Record<SubmissionStatus, string> = {
     Sent: "",
     "In Progress": " production",
@@ -556,7 +562,7 @@ export function CollectionWorkspace({
                 <h1 className="title cursor-default truncate">
                   {collection.name}
                   {family.length > 1 && (
-                    <span className="ml-3 text-[12px] font-normal tracking-normal text-[#8b8984] align-middle">
+                    <span className="ml-3 text-[12px] font-normal tracking-normal text-[#95938e] align-middle">
                       {family.length} versions
                     </span>
                   )}
@@ -566,7 +572,7 @@ export function CollectionWorkspace({
               <h1 className="title truncate">
                 {collection.name}
                 {family.length > 1 && (
-                  <span className="ml-3 text-[12px] font-normal tracking-normal text-[#8b8984] align-middle">
+                  <span className="ml-3 text-[12px] font-normal tracking-normal text-[#95938e] align-middle">
                     {family.length} versions
                   </span>
                 )}
@@ -580,11 +586,15 @@ export function CollectionWorkspace({
               </span>
               <span className="sep" />
               {/* Read-only: Draft/Sent/Completed reflect real submission
-                  state (set automatically), never a manual client pick. */}
-              <span className="tag">
-                <i style={{ background: pille.farbe }} />
-                {pille.text}
-              </span>
+                  state (set automatically), never a manual client pick.
+                  "Draft" ist der Normalzustand und sagt nichts -- das Schild
+                  erscheint erst, wenn sich etwas getan hat (05.12.2026). */}
+              {status !== "Draft" && (
+                <span className="tag">
+                  <i style={{ background: pille.farbe }} />
+                  {pille.text}
+                </span>
+              )}
               <span className="quiet-text">Updated {formatRelativeTime(collection.updatedAt)}</span>
               <span className="sep" />
               <span className="flex items-center gap-1.5">
@@ -798,6 +808,7 @@ export function CollectionWorkspace({
                 <b>Production Progress</b>
                 <span>
                   {total} concept{total === 1 ? "" : "s"} total
+                  {ohneAbgelehnte > 0 && (offenGesamt > 0 ? ` · ${offenGesamt} still to do` : " · all submitted")}
                 </span>
                 {/* Wie weit bis zum Senden (03.12.2026): der Gold-Knopf oben
                     ist bis zum Minimum gesperrt -- hier sieht man, warum und
@@ -820,65 +831,62 @@ export function CollectionWorkspace({
                   )
                 )}
               </div>
-              {/* Balken farbgenau nach Emres Vorlage (13.11.2026, Farben aus dem
-                  Bild gemessen): helles Gold #f2c674 (Unused), kraeftiges Gold
-                  #eaaf51 (In Production), Grau #868585 als Rest = Submitted --
-                  in der Vorlage ist das Grau die Spur selbst. Die Anteile
-                  beziehen sich auf alle nicht abgelehnten Konzepte, damit
-                  das Grau genau den eingereichten entspricht. */}
-              <div
-                className="h-[10px] rounded-full bg-[#868585] overflow-hidden flex"
-                title={`${unused} unused · ${sent} in production · ${used} submitted${rejected ? ` · ${rejected} rejected` : ""}`}
-              >
-                <div
-                  className="h-full bg-[linear-gradient(90deg,#f1c576_0%,#f3c978_15%,#f2c673_60%,#f1c36d_100%)] transition-[width] duration-700"
-                  style={{ width: `${balkenAnteil(unused)}%` }}
-                />
-                <div
-                  className="h-full bg-[linear-gradient(90deg,#ebb052_0%,#eaaf51_50%,#e9ae52_100%)] transition-[width] duration-700"
-                  style={{ width: `${balkenAnteil(sent)}%` }}
-                />
-              </div>
-              <div className="legend num">
-                <span>
-                  <i style={{ background: "#f1ca73" }} />
-                  {unused} Unused ({balkenAnteil(unused)}%)
-                </span>
-                <span>
-                  <i style={{ background: "#eeb44f" }} />
-                  {sent} In Production ({balkenAnteil(sent)}%)
-                </span>
-                <span>
-                  <i style={{ background: "#a7a7a6" }} />
-                  {used} Submitted ({balkenAnteil(used)}%)
-                </span>
-                {rejected > 0 && (
-                  <span className="text-[#8b8984]">
-                    <i style={{ background: "#3a3a40" }} />
-                    {rejected} Rejected
-                  </span>
-                )}
-              </div>
-
-              <div className="krow" style={{ marginTop: 28 }}>
-                {kpis.map(([Icon, wert, label]) => (
-                  <div key={label} className="kpi">
-                    <div className="kpi-label" title={label}>
+              {/* Drei bzw. vier Etappen nebeneinander, jede mit Zahl, Anteil
+                  und eigenem Balken (Variante C, Emre 04.12.2026). Gold =
+                  erledigt; je weiter rechts, desto kraeftiger. */}
+              {/* Etappen und Kennzahlen in einem (Emre, 04.12.2026: die
+                  Zahlen standen doppelt). Gesamtzahl steht im Kopf,
+                  Abgelehnte als leise Zeile darunter. */}
+              <div className="etappen">
+                {(
+                  [
+                    [CircleCheck, "Unused", unused, "offen"],
+                    [Send, "Sent", wartet, "gesendet"],
+                    [Video, "In Production", inArbeit, "laeuft"],
+                    [CloudUpload, "Submitted", used, "fertig"],
+                  ] as [typeof Layers, string, number, string][]
+                ).map(([Icon, name, n, art], i) => (
+                  <div key={name} className={`etappe${n ? "" : " null"}`}>
+                    <div className="kpi-label" title={name}>
                       <Icon />
-                      {label}
+                      {name}
                     </div>
-                    <div className={`kpi-value num${wert === 0 ? " zero" : ""}`}>
-                      <Zahl wert={wert} />
+                    <div className="etappe-wert">
+                      <span className={`kpi-value num${n === 0 ? " zero" : ""}`}>
+                        <Zahl wert={n} />
+                      </span>
                     </div>
+                    <div className="etappe-spur">
+                      <i className={art} style={{ width: `${balkenAnteil(n)}%` }} />
+                    </div>
+                    {i < 3 && <span className="etappe-pfeil" aria-hidden="true" />}
                   </div>
                 ))}
               </div>
+              {rejected > 0 && (
+                <p className="etappen-abgelehnt num">
+                  <XCircle />
+                  {rejected} rejected, not counted
+                  {/* Springt zu den Konzepten, gefiltert auf Rejected (Emre, 04.12.2026). */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReiter("concepts");
+                      setStatusFilter("Rejected");
+                      requestAnimationFrame(() => reiterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                    }}
+                  >
+                    Wanna check?
+                  </button>
+                </p>
+              )}
+
             </Auftritt>
 
             <div className="rule" />
 
             {/* ------------------------------------------------- Reiter */}
-            <section className="area">
+            <section ref={reiterRef} className="area">
               {/* Vier Reiter in der Reihenfolge des Originals (Emre,
                   13.11.2026): Concepts, Timeline, Notes, Submitted. */}
               <div className="seg">
@@ -910,7 +918,7 @@ export function CollectionWorkspace({
                   <Auftritt verzoegerung={120} className="mt-5">
                     <div className="flex items-center gap-2.5">
                       <div className="relative flex-1 min-w-0">
-                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8b8984] pointer-events-none" />
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#95938e] pointer-events-none" />
                         <input
                           ref={sucheRef}
                           value={suche}
@@ -927,7 +935,8 @@ export function CollectionWorkspace({
                           { wert: "all", label: "All Statuses" },
                           { wert: "Unused", label: "Unused" },
                           { wert: "Sent", label: "Sent" },
-                          { wert: "Used", label: "Used" },
+                          { wert: "In Production", label: "In Production" },
+                          { wert: "Used", label: "Done" },
                           { wert: "Rejected", label: "Rejected" },
                         ]}
                       />
@@ -976,13 +985,12 @@ export function CollectionWorkspace({
                   <Auftritt verzoegerung={180} className="mt-5">
                     <ConceptGrid
                       concepts={sichtbareKonzepte}
-                      submittedConceptIds={submittedConceptIds}
+                      uebergaben={uebergaben}
                       creators={creators}
                       collections={allCollections}
                       currentCreatorId={collection.creatorId}
                       ansicht={ansicht}
                       leerText={total > 0 ? "No concepts match these filters." : undefined}
-                      onStatusChange={onSetConceptStatus}
                       onRemove={onRemoveVideo}
                       onNotesChange={onSetConceptNotes}
                       onOpen={openConceptDetail}
@@ -1163,7 +1171,7 @@ export function CollectionWorkspace({
                 <h2>Collection Brief</h2>
               </div>
               {notes.trim() ? (
-                <p className="text-[12.5px] leading-[19px] text-[#a9a7a2] whitespace-pre-line line-clamp-6">{notes}</p>
+                <p className="text-[12.5px] leading-[19px] text-[#b7b5b0] whitespace-pre-line line-clamp-6">{notes}</p>
               ) : (
                 <button type="button" onClick={() => setReiter("notes")} className="brief-leer">
                   <span className="plus">
@@ -1184,9 +1192,9 @@ export function CollectionWorkspace({
                 {briefZeilen.map(({ icon: Icon, label, wert }) => (
                   <div key={label} className="contents">
                     <Icon size={13} className="text-[#d9a863] mt-[2px]" strokeWidth={1.8} />
-                    <span className="text-[12.5px] text-[#8b8984] leading-[17px]">{label}</span>
-                    <span className="text-[12.5px] text-[#f2f1ee] leading-[17px] line-clamp-3" title={wert || undefined}>
-                      {wert?.trim() ? wert : <span className="text-[#6b6964]">Not set</span>}
+                    <span className="text-[12.5px] text-[#95938e] leading-[17px]">{label}</span>
+                    <span className="text-[12.5px] text-[#f6f5f2] leading-[17px] line-clamp-3" title={wert || undefined}>
+                      {wert?.trim() ? wert : <span className="text-[#767470]">Not set</span>}
                     </span>
                   </div>
                 ))}
@@ -1201,8 +1209,8 @@ export function CollectionWorkspace({
               <div className="flex items-center gap-3">
                 <Initialen creator={creator} groesse={32} />
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-medium text-[#f2f1ee] leading-[17px] truncate">{creator?.name ?? "Unknown creator"}</p>
-                  {creator?.handle && <p className="text-[12px] text-[#8b8984] truncate">@{creator.handle.replace(/^@/, "")}</p>}
+                  <p className="text-[13.5px] font-medium text-[#f6f5f2] leading-[17px] truncate">{creator?.name ?? "Unknown creator"}</p>
+                  {creator?.handle && <p className="text-[12px] text-[#95938e] truncate">@{creator.handle.replace(/^@/, "")}</p>}
                 </div>
               </div>
               {/* Deadline und Prioritaet wie in Emres Vorlage (13.11.2026):
@@ -1210,7 +1218,7 @@ export function CollectionWorkspace({
                   Pille die Auswahl Low / Medium / High. */}
               <div className="mt-4 space-y-2.5">
                 <div className="relative flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[12.5px] text-[#a9a7a2]">
+                  <span className="flex items-center gap-2 text-[12.5px] text-[#b7b5b0]">
                     <CalendarDays size={14} className="text-[#d9a863]" strokeWidth={1.8} />
                     Deadline
                   </span>
@@ -1221,7 +1229,7 @@ export function CollectionWorkspace({
                     title={collection.deadline ? `${deadlineAnzeige(collection.deadline)}, click to change` : "Pick a deadline"}
                     className="tag tabular-nums hover:text-[#EAC088] transition-colors"
                   >
-                    {collection.deadline ? deadlineKurz(collection.deadline) : <span className="text-[#8b8984]">Set date</span>}
+                    {collection.deadline ? deadlineKurz(collection.deadline) : <span className="text-[#95938e]">Set date</span>}
                   </button>
                   {kalender === "kasten" && onSetPlanning && (
                     <DeadlineKalender
@@ -1232,7 +1240,7 @@ export function CollectionWorkspace({
                   )}
                 </div>
                 <div className="relative flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[12.5px] text-[#a9a7a2]">
+                  <span className="flex items-center gap-2 text-[12.5px] text-[#b7b5b0]">
                     <Flag size={14} className="text-[#d9a863]" strokeWidth={1.8} />
                     Priority
                   </span>
@@ -1256,7 +1264,7 @@ export function CollectionWorkspace({
                             void onSetPlanning({ priority: p });
                             setPrioMenue(false);
                           }}
-                          className={collection.priority === p ? "!text-[#f2f1ee] !bg-white/[0.06]" : ""}
+                          className={collection.priority === p ? "!text-[#f6f5f2] !bg-white/[0.06]" : ""}
                         >
                           {p}
                         </button>
@@ -1268,7 +1276,7 @@ export function CollectionWorkspace({
                             void onSetPlanning({ priority: null });
                             setPrioMenue(false);
                           }}
-                          className="!text-[#8b8984]"
+                          className="!text-[#95938e]"
                         >
                           Clear
                         </button>
@@ -1292,7 +1300,7 @@ export function CollectionWorkspace({
             <Auftritt verzoegerung={220} className="area">
               <div className="area-head">
                 <Clock className="ic" />
-                <h2>Timeline</h2>
+                <h2>ReelForge Timeline</h2>
               </div>
               <div className="relative">
                 <div className="absolute left-[8px] top-[16px] bottom-[16px] w-px bg-white/[0.08]" />
@@ -1315,10 +1323,10 @@ export function CollectionWorkspace({
                       )}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className={["block text-[13px] leading-[17px] truncate", z.zustand === "offen" ? "text-[#8b8984]" : "text-[#f2f1ee]"].join(" ")}>
+                      <span className={["block text-[13px] leading-[17px] truncate", z.zustand === "offen" ? "text-[#95938e]" : "text-[#f6f5f2]"].join(" ")}>
                         {z.label}
                       </span>
-                      <span className="block text-[12px] leading-[16px] text-[#8b8984] tabular-nums truncate">{z.zeit}</span>
+                      <span className="block text-[12px] leading-[16px] text-[#95938e] tabular-nums truncate">{z.zeit}</span>
                     </span>
                   </div>
                 ))}
@@ -1342,8 +1350,8 @@ export function CollectionWorkspace({
                           <Icon size={13} className="text-[#d9a863]" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[13px] text-[#f2f1ee] leading-[17px] truncate">{e.label}</p>
-                          <p className="text-[12px] text-[#8b8984] leading-[16px]">{e.date}</p>
+                          <p className="text-[13px] text-[#f6f5f2] leading-[17px] truncate">{e.label}</p>
+                          <p className="text-[12px] text-[#95938e] leading-[16px]">{e.date}</p>
                         </div>
                       </div>
                     );

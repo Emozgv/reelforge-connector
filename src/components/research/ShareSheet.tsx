@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Check, AlertTriangle, Link as LinkIcon, X } from "lucide-react";
+import { Loader2, Check, AlertTriangle, Link as LinkIcon, X } from "../../lib/icons";
 
 // Instagrams eigenes Teilen-Fenster, nachgebaut in ReelForge.
 //

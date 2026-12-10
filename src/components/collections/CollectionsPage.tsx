@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { FolderHeart, Plus, Archive, ArchiveRestore, ChevronRight } from "lucide-react";
+import { FolderHeart, Plus, Archive, ArchiveRestore, ChevronRight } from "../../lib/icons";
 import "../../styles/familie.css";
 import type { Creator } from "../../types";
 import type { CollectionsStore } from "../../state/useCollectionsStore";
 import { familienSortieren, groupCollectionsByFamily } from "../../lib/collectionNaming";
 import { supabase } from "../../lib/supabase";
+import { ordnerBeimSendenAnlegen } from "../../lib/lieferOrdner";
 import { CreatorFilterBar } from "./CreatorFilterBar";
 import { CollectionCard } from "./CollectionCard";
 import { CollectionWorkspace } from "./CollectionWorkspace";
@@ -153,9 +154,6 @@ export function CollectionsPage({
         onSetPlanning={(patch) => collectionsStore.setPlanning(activeCollection.id, patch)}
         onReopen={() => collectionsStore.updateStatus(activeCollection.id, "Draft")}
         onRemoveVideo={(videoId) => collectionsStore.removeVideoFromCollection(activeCollection.id, videoId)}
-        onSetConceptStatus={(videoId, status) =>
-          collectionsStore.setConceptStatus(activeCollection.id, videoId, status)
-        }
         onSetConceptNotes={(videoId, notes) =>
           collectionsStore.updateConceptNotes(activeCollection.id, videoId, notes)
         }
@@ -163,15 +161,21 @@ export function CollectionsPage({
         onOpenCreator={onOpenCreator}
         isSydOwner={isSydOwner}
         onSendToSyd={async (note) => {
-          const { error } = await supabase
+          const { data, error } = await supabase
             .schema("client_os")
             .rpc("create_syd_submission", { p_collection_id: activeCollection.id, p_note: note || null });
           if (error) return { ok: false, error: error.message };
+          collectionsStore.merkeSydUebergabe(activeCollection.id);
+          // 08.12.2026: Lieferungs-Ordner mit je einem Ordner pro Reel sofort anlegen.
+          const sydId = (data as { id?: string } | null)?.id;
+          if (sydId) {
+            void ordnerBeimSendenAnlegen("syd", sydId, activeCollection.concepts.filter((k) => k.status !== "Rejected").map((k) => k.video.id));
+          }
           return { ok: true };
         }}
         siblingCollections={collections
           .filter((c) => c.creatorId === activeCollection.creatorId && c.id !== activeCollection.id)
-          .map((c) => ({ id: c.id, name: c.name, status: c.status, submissions: c.submissions }))}
+          .map((c) => ({ id: c.id, name: c.name, status: c.status, submissions: c.submissions, concepts: c.concepts, updatedAt: c.updatedAt }))}
         onStartNext={async () => {
           const result = await collectionsStore.createNextVersion(activeCollection.id);
           if (result.id) setActiveCollectionId(result.id);
@@ -267,10 +271,6 @@ export function CollectionsPage({
             -- wie die Bereiche im Dashboard. */}
         <div className="appear d2">
           {groups.map(({ creator, families }) => {
-            const conceptTotal = families.reduce(
-              (sum, family) => sum + family[family.length - 1].concepts.length,
-              0
-            );
             return (
               <div
                 key={creator.id}
@@ -342,7 +342,7 @@ export function CollectionsPage({
                       onDragEnd={() => { setGezogen(null); setUeber(null); }}
                       title="Ziehen, um die Reihenfolge zu aendern"
                       aria-label="Reihenfolge aendern"
-                      className="shrink-0 -ml-5 -mr-1 w-4 h-8 flex items-center justify-center cursor-grab active:cursor-grabbing text-[#4a4946] hover:text-[#a9a7a2] transition-colors duration-150"
+                      className="shrink-0 -ml-5 -mr-1 w-4 h-8 flex items-center justify-center cursor-grab active:cursor-grabbing text-[#4a4946] hover:text-[#b7b5b0] transition-colors duration-150"
                     >
                       <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden>
                         {[0, 1, 2].map((r) =>
@@ -361,8 +361,9 @@ export function CollectionsPage({
                   </span>
                   <h2>{creator.name}</h2>
                   <span className="sub">
-                    {families.length} collection{families.length === 1 ? "" : "s"} · {conceptTotal} concept
-                    {conceptTotal === 1 ? "" : "s"} total
+                    {/* Nur die Zahl der Collections (Emre, 05.12.2026) -- die
+                        Konzepte stehen auf jeder Karte selbst. */}
+                    {families.length} collection{families.length === 1 ? "" : "s"}
                   </span>
 
                   {onOpenCreator && (

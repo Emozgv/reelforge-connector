@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, Check, CreditCard, LogOut } from "lucide-react";
+import { Building2, Check, CreditCard, LogOut } from "../../lib/icons";
 import { canViewBilling } from "../../lib/permissions";
 import { TeamSection } from "./TeamSection";
 
@@ -13,6 +13,7 @@ export function SettingsPage({
   onUpdateDisplayName,
   onSignOut,
   onOpenBilling,
+  zeigeSydney = false,
 }: {
   userId: string;
   userEmail?: string;
@@ -23,6 +24,8 @@ export function SettingsPage({
   onUpdateDisplayName: (name: string) => Promise<{ error: string | null }>;
   onSignOut: () => void;
   onOpenBilling: () => void;
+  /** Sydney gibt es nur fuer Emre (06.12.2026): sonst kein Sydney-Haekchen. */
+  zeigeSydney?: boolean;
 }) {
   const [nameInput, setNameInput] = useState(displayName ?? "");
   const [saving, setSaving] = useState(false);
@@ -124,7 +127,7 @@ export function SettingsPage({
             : "Everyone on your workspace's team — only the Owner can invite, change roles, or remove someone."}
         </p>
         <div className="mt-3">
-          <TeamSection workspaceId={workspaceId} currentUserId={userId} callerRole={role} />
+          <TeamSection workspaceId={workspaceId} currentUserId={userId} callerRole={role} zeigeSydney={zeigeSydney} />
         </div>
 
         <h2 className="mt-8 text-[13px] font-medium text-neutral-200">Coming soon</h2>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Auftritt } from "../shared/v3";
-import { Search, Shuffle, RefreshCw, Bookmark, SlidersHorizontal, Info, CloudOff, ChevronDown, Loader2, CornerDownLeft, Sparkles, X, Play } from "lucide-react";
+import { Search, Shuffle, RefreshCw, Bookmark, FolderOpen, SlidersHorizontal, Info, CloudOff, ChevronDown, Loader2, CornerDownLeft, Sparkles, X, Play } from "../../lib/icons";
 import { searchReels, fetchProfileReels, fetchMoreProfileReels } from "../../lib/searchReels";
 import { classifyContentStyle } from "../../lib/contentStyleClassifier";
 import type { Creator, Platform, ReelProfileInfo, ReelVideo } from "../../types";
@@ -293,12 +293,6 @@ export function CreativityHubPage({
     }
   }, [creators, selectedCreator]);
 
-  // Real persisted count for the selected creator — how many concepts across
-  // all their collections, not just the mock feed's local "saved" flag.
-  const savedCount = collectionsStore.collections
-    .filter((c) => c.creatorId === selectedCreator?.id)
-    .reduce((sum, c) => sum + c.concepts.length, 0);
-  const savedCountLabel = savedCount > 99 ? "99+" : String(savedCount);
   const ladeStufe = useLadeStufe(searching);
   const activeFilterCount = countActiveFilters(filters);
 
@@ -753,11 +747,11 @@ export function CreativityHubPage({
             </span>
             <span className="h-px w-5 bg-gradient-to-l from-transparent to-[#D39448]/60" />
           </div>
-          <h1 className="text-[46px] leading-[1.06] tracking-[-0.01em] font-hub-hero font-medium text-[#f2f1ee]">
+          <h1 className="text-[46px] leading-[1.06] tracking-[-0.01em] font-hub-hero font-medium text-[#f6f5f2]">
             Discover your next{" "}
             <span className="text-gradient-warm">winning concept</span>
           </h1>
-          <p className="mt-3.5 text-[14px] text-[#a9a7a2]">
+          <p className="mt-3.5 text-[14px] text-[#b7b5b0]">
             Curated Reels and TikToks, organized for{" "}
             <span className="text-[#D39448] font-medium">{selectedCreator.name}</span>
           </p>
@@ -775,7 +769,7 @@ export function CreativityHubPage({
                   : "inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 40px -20px rgba(0,0,0,0.95)",
               }}
             >
-              <Search size={18} className={`absolute left-[19px] transition-colors ${focused ? "text-[#EAC088]" : "text-[#8b8984]"}`} />
+              <Search size={18} className={`absolute left-[19px] transition-colors ${focused ? "text-[#EAC088]" : "text-[#95938e]"}`} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -785,7 +779,7 @@ export function CreativityHubPage({
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 placeholder={`What should ${selectedCreator.name} post next? Try "cute blonde girl"`}
-                className="w-full h-[60px] pl-[50px] pr-[124px] bg-transparent text-[15.5px] text-[#f2f1ee] placeholder:text-[#6b6964] outline-none"
+                className="w-full h-[60px] pl-[50px] pr-[124px] bg-transparent text-[15.5px] text-[#f6f5f2] placeholder:text-[#767470] outline-none"
               />
               <button
                 onClick={() => void runSearch(query)}
@@ -803,7 +797,7 @@ export function CreativityHubPage({
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b6964]">Try</span>
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#767470]">Try</span>
             {displayedChips.slice(0, 4).map((chip, i) => (
               <button
                 key={chip}
@@ -811,7 +805,7 @@ export function CreativityHubPage({
                   setQuery(chip);
                   void runSearch(chip);
                 }}
-                className="animate-chip-drift h-[30px] px-3.5 rounded-full text-[12px] text-[#a9a7a2] hover:text-[#f2f1ee] transition-[color,box-shadow] duration-150 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)]"
+                className="animate-chip-drift h-[30px] px-3.5 rounded-full text-[12px] text-[#b7b5b0] hover:text-[#f6f5f2] transition-[color,box-shadow] duration-150 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)]"
                 style={{
                   background: "rgba(255,255,255,0.035)",
                   animationDelay: `${i * 420}ms`,
@@ -889,12 +883,15 @@ export function CreativityHubPage({
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => setSavedPopoverOpen(true)}
-              title="See everything saved for this creator"
+              title="Open this creator's collections"
               className="press-feedback flex items-center gap-1.5 h-11 px-4 rounded-full border border-white/[0.06] hover:border-white/[0.14] hover:bg-white/[0.03] transition-colors text-[13px] text-neutral-100"
               style={HUB_CARD_STYLE}
             >
-              <Bookmark size={13} className="text-[#D39448]" style={{ filter: "drop-shadow(0 0 2px #D3944880)" }} />
-              <span className="tabular-nums font-semibold text-[#f2f1ee]">{savedCountLabel}</span><span className="text-[#a9a7a2]">saved</span>
+              {/* Frueher "N saved" -- die Zahl zaehlte alle je gespeicherten
+                  Reels und wuchs nur. Der Knopf oeffnet die Collections der
+                  Creatorin, also heisst er auch so (05.12.2026). */}
+              <FolderOpen size={14} className="text-[#D39448]" />
+              <span className="text-[#f6f5f2]">Collections</span>
             </button>
 
             {/* Neu laden und Mischen sind ein Paar -- ein Bauteil statt zwei
@@ -904,7 +901,7 @@ export function CreativityHubPage({
                 onClick={handleRefresh}
                 disabled={searching}
                 title="Refresh and go back to the Hub home"
-                className="press-feedback flex items-center justify-center w-11 h-full text-[#f2f1ee] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                className="press-feedback flex items-center justify-center w-11 h-full text-[#f6f5f2] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
               >
                 <RefreshCw size={15} className={refreshSpinning ? "animate-spin" : ""} />
               </button>
@@ -913,7 +910,7 @@ export function CreativityHubPage({
                 onClick={handleShuffle}
                 disabled={searching || !lastAction}
                 title={lastAction ? "Shuffle for a fresh batch on the same topic" : "Search or browse a profile first"}
-                className="press-feedback flex items-center justify-center w-11 h-full text-[#f2f1ee] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                className="press-feedback flex items-center justify-center w-11 h-full text-[#f6f5f2] hover:bg-white/[0.04] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
               >
                 <Shuffle size={15} className={shuffleSpinning ? "animate-spin" : ""} />
               </button>
@@ -1004,12 +1001,12 @@ export function CreativityHubPage({
                 Anzeige, keine neue Funktion. */}
             {lastAction && !searching && filtered.length > 0 && (
               <div className="mb-4 flex items-baseline gap-3">
-                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#f2f1ee]">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#f6f5f2]">
                   {lastAction.kind === "profile"
                     ? `@${lastAction.value.replace(/^@/, "")}`
                     : <>Results for <span className="text-[#EAC088]">“{lastAction.value}”</span></>}
                 </h2>
-                <span className="text-[12.5px] tabular-nums text-[#8b8984]">
+                <span className="text-[12.5px] tabular-nums text-[#95938e]">
                   {filtered.length} {filtered.length === 1 ? "reel" : "reels"}
                 </span>
               </div>
@@ -1023,7 +1020,7 @@ export function CreativityHubPage({
               // im Leerzustand, mittig im freien Raum, statt des Kastens.
               <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-14 text-center" role="status" aria-live="polite">
                 <GeisterKarten laedt />
-                <p className="mt-10 text-[19px] font-hub-hero text-[#f2f1ee]">
+                <p className="mt-10 text-[19px] font-hub-hero text-[#f6f5f2]">
                   {shuffleSpinning
                     ? "Shuffling in a fresh hand…"
                     : lastAction?.kind === "profile"
@@ -1031,10 +1028,10 @@ export function CreativityHubPage({
                       : `Scouting reels for ${selectedCreator.name}…`}
                 </p>
                 <p key={ladeStufe} className="mt-2 text-[13px] text-[#EAC088] animate-fade-in">{ladeStufe}</p>
-                <p className="mt-1.5 text-[12.5px] text-[#6b6964]">Good finds take a few seconds. Worth the wait.</p>
+                <p className="mt-1.5 text-[12.5px] text-[#767470]">Good finds take a few seconds. Worth the wait.</p>
                 <button
                   onClick={handleRefresh}
-                  className="mt-5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[12px] text-[#a9a7a2] hover:text-[#f2f1ee] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-[color,box-shadow] duration-150"
+                  className="mt-5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[12px] text-[#b7b5b0] hover:text-[#f6f5f2] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-[color,box-shadow] duration-150"
                   style={{ background: "rgba(255,255,255,0.03)" }}
                 >
                   <X size={12} />
@@ -1045,8 +1042,8 @@ export function CreativityHubPage({
               // Steht mittig im freien Raum unter der Leiste (03.12.2026).
               <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-14 text-center">
                 <GeisterKarten laedt={false} />
-                <p className="hub-text-ein mt-10 text-[19px] font-hub-hero text-[#f2f1ee]" style={{ ["--text-verzug" as string]: "420ms" }}>{`Thousands of reels out there. Let’s find ${selectedCreator.name}’s next one.`}</p>
-                <p className="hub-text-ein mt-2 text-[13px] text-[#8b8984]" style={{ ["--text-verzug" as string]: "540ms" }}>Describe a vibe, a hook or a niche above. Or study a creator to see what’s working for them.</p>
+                <p className="hub-text-ein mt-10 text-[19px] font-hub-hero text-[#f6f5f2]" style={{ ["--text-verzug" as string]: "420ms" }}>{`Thousands of reels out there. Let’s find ${selectedCreator.name}’s next one.`}</p>
+                <p className="hub-text-ein mt-2 text-[13px] text-[#95938e]" style={{ ["--text-verzug" as string]: "540ms" }}>Describe a vibe, a hook or a niche above. Or study a creator to see what’s working for them.</p>
               </div>
             ) : (
             <div className="rf-hub-video-grid">
@@ -1167,6 +1164,11 @@ export function CreativityHubPage({
         onCreateNextVersion={async (collectionId) => {
           const result = await collectionsStore.createNextVersion(collectionId);
           return result.id;
+        }}
+        onCreateCollection={async (name) => {
+          const ziel = creators.find((c) => c.id === selectedCreator?.id) ?? selectedCreator;
+          if (!ziel) return { id: null, error: "Pick a creator first." };
+          return collectionsStore.createCollection(name, ziel.id, "");
         }}
       />
 

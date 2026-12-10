@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, X } from "../../lib/icons";
 import { CONTENT_STYLES } from "../../data/mockData";
 import { DEFAULT_FILTERS, type HubFilters } from "./filterTypes";
 

@@ -1,16 +1,15 @@
-import { FolderHeart } from "lucide-react";
-import type { Collection, CollectionConcept, ConceptStatus, Creator } from "../../types";
+import { FolderHeart } from "../../lib/icons";
+import type { Collection, CollectionConcept, Creator } from "../../types";
 import { ConceptCard } from "./ConceptCard";
 
 export function ConceptGrid({
   concepts,
-  submittedConceptIds,
+  uebergaben,
   creators,
   collections,
   currentCreatorId,
   ansicht = "raster",
   leerText,
-  onStatusChange,
   onRemove,
   onNotesChange,
   onOpen,
@@ -18,14 +17,14 @@ export function ConceptGrid({
   onAssignToAnother,
 }: {
   concepts: CollectionConcept[];
-  submittedConceptIds: Set<string>;
+  /** Stand der juengsten gueltigen Uebergabe je Reel (lib/gesendet). */
+  uebergaben: Map<string, string>;
   creators: Creator[];
   collections: Collection[];
   currentCreatorId: string | undefined;
   ansicht?: "raster" | "liste";
   /** Eigener Leertext, z. B. wenn ein Filter nichts uebrig laesst. */
   leerText?: string;
-  onStatusChange: (videoId: string, status: ConceptStatus) => void;
   onRemove: (videoId: string) => void;
   onNotesChange: (videoId: string, notes: string) => void;
   onOpen: (concept: CollectionConcept) => void;
@@ -38,9 +37,9 @@ export function ConceptGrid({
         <span className="w-[40px] h-[40px] rounded-full bg-[rgba(211,148,72,0.08)] shadow-[inset_0_0_0_1px_rgba(211,148,72,0.2)] flex items-center justify-center mb-3">
           <FolderHeart size={17} className="text-[#d9a863]" />
         </span>
-        <p className="text-[13.5px] text-[#f2f1ee]">{leerText ?? "No concepts saved yet."}</p>
+        <p className="text-[13.5px] text-[#f6f5f2]">{leerText ?? "No concepts saved yet."}</p>
         {!leerText && (
-          <p className="text-[12px] text-[#8b8984] mt-1.5">
+          <p className="text-[12px] text-[#95938e] mt-1.5">
             Save Reels for this creator from the Creativity Hub to add them here.
           </p>
         )}
@@ -58,12 +57,11 @@ export function ConceptGrid({
         >
           <ConceptCard
             concept={concept}
-            submitted={submittedConceptIds.has(concept.video.id)}
+            uebergabe={uebergaben.get(concept.video.id)}
             creators={creators}
             collections={collections}
             currentCreatorId={currentCreatorId}
             ansicht={ansicht}
-            onStatusChange={(status) => onStatusChange(concept.video.id, status)}
             onRemove={() => onRemove(concept.video.id)}
             onNotesChange={(notes) => onNotesChange(concept.video.id, notes)}
             onOpen={() => onOpen(concept)}

@@ -9,7 +9,7 @@ import {
   Gift,
   CalendarClock,
   History,
-} from "lucide-react";
+} from "../../lib/icons";
 import { useAdminWorkspaceDetail } from "../../state/useAdminDashboard";
 import { usePlanCatalog } from "../../lib/planCatalog";
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRight } from "lucide-react";
+import type { LucideIcon } from "../../lib/icons";
+import { ArrowRight } from "../../lib/icons";
 import { panelStil, KARTE_FUELLUNG } from "../../lib/panelLook";
 
 // ===========================================================================

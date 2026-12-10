@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check } from "../../lib/icons";
 import type { Platform } from "../../types";
 import { PlatformIcon } from "./PlatformIcon";
 

@@ -1,0 +1,256 @@
+/* =====================================================================
+   Library (06.12.2026), Emres Wahl: Entwurf A, die rechte Karte laesst
+   sich ueber einen Griff an ihrer linken Kante gross aufklappen (C).
+   Flaeche, Kopf, Knoepfe, Leiste und Menues kommen aus dem Baukasten
+   (styles/familie.css) und aus Production (.rf-prod); hier steht nur,
+   was es allein in der Library gibt. Alles unter .rf-lib, Klassen mit lib-.
+   ===================================================================== */
+
+.rf-lib .lib-leiste { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.rf-lib .lib-leiste .such { margin-left: 0; width: 260px; }
+.rf-lib .lib-leiste .wahl { padding: 0 11px; gap: 6px; font-size: 12.5px; color: var(--t2); }
+.rf-lib .lib-leiste .wahl b { font-weight: 500; color: var(--t1); }
+.rf-lib .lib-leiste .wahl.aus { opacity: 0.45; cursor: default; }
+.rf-lib .lib-leiste .wahl.aus:hover { background: rgba(255,255,255,0.07); }
+.rf-lib .lib-leiste .seg .aus { cursor: default; }
+.rf-lib .lib-anzahl { margin-left: auto; font-size: 12.5px; color: var(--t3); }
+
+/* Bild-Kachel */
+.rf-lib .lib-cv { display: block; flex: none; border-radius: 6px; overflow: hidden; background: #141416; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.rf-lib .lib-cv img, .rf-lib .lib-cv > span { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Status und Quelle */
+.rf-lib .lib-st { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
+.rf-lib .lib-st i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.rf-lib .lib-st.lief { color: #8cc8ff; background: rgba(94,177,255,0.13); }
+.rf-lib .lib-st.ok { color: #8fd3a5; background: rgba(99,192,127,0.14); }
+.rf-lib .lib-quelle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t2); white-space: nowrap; }
+.rf-lib .lib-quelle img { width: 14px; height: 14px; object-fit: contain; }
+.rf-lib .lib-quelle svg { color: var(--t3); }
+.rf-lib .lib-syd { height: 18px; padding: 0 6px; border-radius: 5px; display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--gold-light); background: rgba(211,148,72,0.14); align-self: center; }
+
+/* Bereich: Liste links, Karte rechts. Aufgeklappt wird die Liste schmal. */
+.rf-lib .lib-raum { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 20px; align-items: start; }
+.rf-lib .lib-raum.gross { grid-template-columns: 360px minmax(0,1fr); }
+.rf-lib .lib-liste { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+/* Emre 07.12.2026: die Liste schneidet nichts mehr ab (sonst verschwand das
+   Drei-Punkte-Menue der letzten Zeile); die Ecken runden die Zeilen selbst. */
+.rf-lib .lib-gruppe:first-child > :first-child { border-radius: 14px 14px 0 0; }
+.rf-lib .lib-gruppe:last-child > :last-child { border-radius: 0 0 14px 14px; }
+
+/* Zeile (zugeklappt) */
+.rf-lib .lib-z { display: grid; grid-template-columns: 55px minmax(0,1fr) 118px 100px auto auto; align-items: center; gap: 14px; padding: 8px 10px 8px 12px; border-top: 1px solid var(--line); cursor: pointer; transition: background-color var(--dur-micro); }
+.rf-lib .lib-z:first-child { border-top: 0; }
+.rf-lib .lib-z:hover { background: rgba(255,255,255,0.025); }
+.rf-lib .lib-z.an { background: rgba(255,255,255,0.045); box-shadow: inset 2px 0 0 var(--gold-light); }
+.rf-lib .lib-z:focus-visible { outline: 2px solid rgba(234,192,136,0.6); outline-offset: -2px; }
+.rf-lib .lib-duo { display: flex; gap: 3px; }
+.rf-lib .lib-duo .lib-cv { width: 26px; height: 46px; }
+.rf-lib .lib-tt { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; }
+.rf-lib .lib-tt > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-lib .lib-tt small { flex: none; font-size: 11.5px; font-weight: 500; color: var(--t4); }
+.rf-lib .lib-wer { margin-top: 3px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--t2); white-space: nowrap; min-width: 0; }
+.rf-lib .lib-wer .grau { margin-left: 8px; color: var(--t3); overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-mitte { display: flex; align-items: center; gap: 14px; }
+.rf-lib .lib-akt { display: flex; gap: 2px; }
+.rf-lib .lib-akt > button, .rf-lib .lib-akt > a, .rf-lib .lib-akt > span { width: 48px; height: 40px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; color: var(--t2); text-decoration: none; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.rf-lib .lib-akt > button:hover, .rf-lib .lib-akt > a.da:hover { background: rgba(255,255,255,0.06); color: var(--t1); }
+.rf-lib .lib-akt .aus { opacity: 0.4; cursor: default; }
+.rf-lib .lib-drei-ort { position: relative; }
+.rf-lib .lib-drei { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--t3); transition: background-color var(--dur-micro), color var(--dur-micro); }
+.rf-lib .lib-drei:hover, .rf-lib .lib-drei.offen { color: var(--t1); background: rgba(255,255,255,0.06); }
+.rf-lib .lib-drei-ort .menue { left: auto; right: 0; top: 36px; width: 196px; }
+.rf-lib .lib-drei-ort .menue.hoch { top: auto; bottom: 36px; }
+.rf-lib .menue svg { flex: none; color: var(--t3); }
+.rf-lib .menue .herz { color: #f08aa0; }
+
+/* Kompakte Zeile (aufgeklappt) */
+.rf-lib .lib-k { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); cursor: pointer; transition: background-color var(--dur-micro); }
+.rf-lib .lib-k:first-child { border-top: 0; }
+.rf-lib .lib-k:hover { background: rgba(255,255,255,0.025); }
+.rf-lib .lib-k.an { background: rgba(255,255,255,0.045); box-shadow: inset 2px 0 0 var(--gold-light); }
+.rf-lib .lib-k:focus-visible { outline: 2px solid rgba(234,192,136,0.6); outline-offset: -2px; }
+.rf-lib .lib-k .lib-cv { width: 30px; height: 46px; }
+.rf-lib .lib-k b { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; min-width: 0; }
+.rf-lib .lib-k b > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rf-lib .lib-k small { display: block; margin-top: 3px; font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-k .r { display: flex; flex-direction: column; align-items: flex-end; }
+.rf-lib .lib-k .r small { margin-top: 4px; }
+
+/* Griff an der linken Kante der Karte */
+/* Emre 07.12.2026: fester Platz, gleich hoch in beiden Ansichten, egal wie lang die Karte ist. */
+.rf-lib .lib-griff { position: absolute; left: -10px; top: 240px; z-index: 3; width: 20px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--t3); background: #141417; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); transition: color var(--dur-micro), background-color var(--dur-micro), box-shadow var(--dur-micro); }
+/* Emre 07.12.2026: Griff Variante A -- schlanke Lasche, feiner Pfeil. */
+.rf-lib .lib-griff:hover { color: var(--gold-light); background: #1b1a17; box-shadow: inset 0 0 0 1px rgba(234,192,136,0.40); }
+.rf-lib .lib-griff:focus-visible { outline: 2px solid rgba(234,192,136,0.6); outline-offset: 2px; }
+
+/* Karte (zugeklappt) */
+.rf-lib .lib-karte { position: sticky; top: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); background: linear-gradient(180deg, rgba(234,192,136,0.07), transparent 180px); padding: 16px; animation: lib-ein 220ms var(--ease) both; }
+.rf-lib .lib-vor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rf-lib .lib-vor .lib-cv { width: 100%; aspect-ratio: 9/16; border-radius: 9px; }
+.rf-lib .lib-kk { margin-top: 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rf-lib .lib-kk h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.012em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rf-lib .lib-kk h2 small, .rf-lib .lib-gk h2 small { font-size: 13px; font-weight: 500; color: var(--t4); letter-spacing: 0; }
+.rf-lib .lib-person { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t2); white-space: nowrap; }
+.rf-lib .lib-person .h { color: var(--t4); }
+.rf-lib .lib-zahlen { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); margin-top: 16px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rf-lib .lib-zahlen > div { padding: 0 10px; min-width: 0; }
+.rf-lib .lib-zahlen > div:first-child { padding-left: 0; }
+.rf-lib .lib-zahlen > div + div { border-left: 1px solid var(--line); }
+.rf-lib .lib-zahlen small { display: block; font-size: 11.5px; color: var(--t3); }
+.rf-lib .lib-zahlen b { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-zahlen i { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--t4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.rf-lib .lib-knoepfe .btn { justify-content: center; text-decoration: none; }
+.rf-lib .lib-knoepfe .btn.voll { grid-column: span 2; }
+.rf-lib .btn.aus { opacity: 0.45; cursor: default; filter: none; }
+.rf-lib .lib-ab { margin-top: 18px; }
+.rf-lib .lib-ab-k { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: var(--t2); }
+.rf-lib .lib-ab-k button { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--t3); }
+.rf-lib .lib-ab-k button:hover { color: var(--t1); }
+.rf-lib .lib-inh { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rf-lib .lib-inh > div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--kante); min-width: 0; }
+.rf-lib .lib-inh svg { flex: none; color: var(--t3); }
+.rf-lib .lib-inh span { min-width: 0; }
+.rf-lib .lib-inh b { display: block; font-size: 13px; font-weight: 600; }
+.rf-lib .lib-inh small { display: block; font-size: 11.5px; color: var(--t4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-inh em { margin-left: auto; font-style: normal; font-size: 15px; font-weight: 600; }
+.rf-lib .lib-neu { display: flex; gap: 6px; flex-wrap: wrap; }
+.rf-lib .lib-neu button { position: relative; width: 56px; height: 76px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); transition: box-shadow var(--dur-micro); }
+.rf-lib .lib-neu button:hover { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.45); }
+.rf-lib .lib-neu .lib-cv { width: 100%; height: 100%; border-radius: 0; }
+.rf-lib .lib-dauer { position: absolute; left: 4px; bottom: 4px; padding: 1px 5px; border-radius: 5px; font-size: 10px; font-weight: 600; color: #fff; background: rgba(0,0,0,0.65); }
+
+/* Grosse Karte (aufgeklappt) */
+.rf-lib .lib-gk { position: relative; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); background: linear-gradient(180deg, rgba(234,192,136,0.08), transparent 200px); padding: 22px 24px; animation: lib-ein 220ms var(--ease) both; }
+.rf-lib .lib-gk-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.rf-lib .lib-gk h2 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.015em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rf-lib .lib-gk h2 small { font-size: 14px; }
+.rf-lib .lib-gk .lib-person { margin-top: 8px; gap: 20px; font-size: 13.5px; }
+.rf-lib .lib-gk .lib-person > span { display: inline-flex; align-items: center; gap: 8px; }
+.rf-lib .lib-gk-kn { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.rf-lib .lib-gk-kn .btn { text-decoration: none; }
+.rf-lib .lib-gk-kn .lib-drei { width: 38px; height: 38px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
+.rf-lib .lib-gk-kn .lib-drei-ort .menue { top: 44px; }
+.rf-lib .lib-gk-kn .lib-drei-ort .menue.hoch { top: auto; bottom: 44px; }
+.rf-lib .lib-gk .lib-zahlen { margin-top: 20px; }
+.rf-lib .lib-gk .lib-zahlen b { font-size: 17px; }
+.rf-lib .lib-reels { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.rf-lib .lib-reels button { position: relative; aspect-ratio: 9/16; border-radius: 9px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); transition: box-shadow var(--dur-micro); }
+.rf-lib .lib-reels button:hover { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.5); }
+.rf-lib .lib-reels .lib-cv { width: 100%; height: 100%; border-radius: 0; }
+.rf-lib .lib-reels .lib-dauer { left: 6px; bottom: 6px; font-size: 10.5px; }
+.rf-lib .lib-gk .lib-inh { margin-top: 18px; }
+
+@keyframes lib-ein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rf-lib .lib-karte, .rf-lib .lib-gk { animation: none; } }
+
+/* Schmaler: Quelle in der Zeile faellt weg, darunter alles untereinander. */
+@media (max-width: 1180px) {
+  .rf-lib .lib-raum, .rf-lib .lib-raum.gross { grid-template-columns: minmax(0,1fr); }
+  .rf-lib .lib-karte { position: static; }
+  .rf-lib .lib-griff { left: auto; right: 10px; top: 10px; transform: none; width: 30px; height: 30px; border-radius: 9px; }
+}
+
+/* Zugeklappt ist die Karte schmal: Kennzahlen zwei mal zwei statt in einer Reihe. */
+.rf-lib .lib-karte .lib-zahlen { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 12px; }
+.rf-lib .lib-karte .lib-zahlen > div:nth-child(3) { padding-left: 0; border-left: 0; }
+
+/* Emre 07.12.2026: Liste nach Creatorin, Spalte "From" statt Quelle.
+   Feste Spaltenbreiten, damit Absender und Status in jeder Zeile genau
+   untereinander stehen. */
+.rf-lib .lib-gruppe + .lib-gruppe { border-top: 1px solid var(--line); }
+.rf-lib .lib-ckopf { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--line); }
+.rf-lib .lib-ckopf b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-ckopf small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--t4); white-space: nowrap; }
+.rf-lib .lib-ckopf.klein { padding: 10px 12px; gap: 10px; }
+.rf-lib .lib-ckopf.klein b { font-size: 13px; }
+.rf-lib .lib-ckopf + .lib-z, .rf-lib .lib-ckopf + .lib-k { border-top: 0; }
+.rf-lib .lib-zaehl { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.rf-lib .lib-st.grau { color: var(--t2); background: rgba(255,255,255,0.06); }
+.rf-lib .lib-st-ort { display: flex; }
+.rf-lib .lib-art { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--t2); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); white-space: nowrap; }
+.rf-lib .lib-z .lib-wer .grau { margin-left: 0; }
+.rf-lib .lib-von { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.rf-lib .lib-von > span:last-child { min-width: 0; }
+.rf-lib .lib-von .z { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 9px; font-weight: 700; background: #18181b; color: var(--t2); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); }
+.rf-lib .lib-von .z img { width: 14px; height: 14px; object-fit: contain; filter: invert(1) brightness(0.92); }
+.rf-lib .lib-von .z.syd { background: #2a2418; color: var(--gold-light); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.3); }
+.rf-lib .lib-von b { display: block; font-size: 12.5px; font-weight: 600; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-lib .lib-von small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Status in der Liste: Punkt mit Text statt Schild (Emre 07.12.2026, Stil A). */
+.rf-lib .lib-st-ruhig { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--t1); white-space: nowrap; }
+.rf-lib .lib-st-ruhig i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.rf-lib .lib-st-ruhig.lief i { background: #8cc8ff; box-shadow: 0 0 0 3px rgba(94,177,255,0.16); }
+.rf-lib .lib-st-ruhig.ok { color: var(--t2); }
+.rf-lib .lib-st-ruhig.ok i { background: #8fd3a5; }
+.rf-lib .lib-k .lib-st-ruhig { font-size: 12px; }
+
+/* Platz (Emre 07.12.2026): die Liste richtet sich nach ihrer eigenen Breite,
+   nicht nach der Fensterbreite. Wird sie schmal, fallen zuerst Nebensachen
+   weg (Schild, Abstaende, der noch stille Download-Knopf), der Name bleibt. */
+.rf-lib .lib-liste { container-type: inline-size; container-name: lib-liste; }
+.rf-lib .lib-tt > span:first-child { min-width: 4ch; }
+@container lib-liste (max-width: 940px) {
+  .rf-lib .lib-z .lib-art { display: none; }
+}
+@container lib-liste (max-width: 800px) {
+  .rf-lib .lib-z { gap: 10px; }
+  .rf-lib .lib-z .lib-akt > button, .rf-lib .lib-z .lib-akt > a, .rf-lib .lib-z .lib-akt > span { width: 42px; }
+}
+@container lib-liste (max-width: 680px) {
+  .rf-lib .lib-z .lib-akt > span.aus { display: none; }
+}
+/* Kleine Bildschirme: die Karte wird etwas schmaler, und ganz eng zeigt
+   "From" nur noch das Zeichen (der Name steht im Hinweis beim Drueberfahren). */
+@media (max-width: 1360px) and (min-width: 1181px) {
+  .rf-lib .lib-raum { grid-template-columns: minmax(0,1fr) 320px; }
+  .rf-lib .lib-karte .lib-neu > :nth-child(n+5) { display: none; }
+}
+@container lib-liste (max-width: 620px) {
+  .rf-lib .lib-z { grid-template-columns: 55px minmax(0,1fr) 22px 96px auto auto; }
+  .rf-lib .lib-z .lib-von > span:last-child { display: none; }
+}
+
+/* Emre 07.12.2026: Creator-Kopf als Knopf (oeffnet das Fenster), Zaehler
+   ruhig wie der Status, hoechstens 10 Lieferungen je Creatorin mit
+   "Show all" darunter (wie in Production). */
+.rf-lib button.lib-ckopf { width: 100%; text-align: left; transition: background-color var(--dur-micro); }
+.rf-lib button.lib-ckopf:hover { background: rgba(255,255,255,0.04); }
+.rf-lib button.lib-ckopf:focus-visible { outline: 2px solid rgba(234,192,136,0.6); outline-offset: -2px; }
+.rf-lib .lib-zaehl { align-items: center; gap: 14px; }
+.rf-lib .lib-zahl { font-size: 12.5px; color: var(--t3); white-space: nowrap; }
+.rf-lib .lib-mehr { display: block; width: 100%; padding: 10px 12px 12px 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--gold); text-align: left; }
+.rf-lib .lib-mehr:hover { color: var(--gold-light); }
+.rf-lib .ton-blau { --c: #8cc8ff; }
+.rf-lib .fenster td .lib-von b { font-weight: 500; }
+.rf-lib .fenster td .t .grau { font-size: 12.5px; }
+
+/* =====================================================================
+   Feinschliff nach Production (Emre 07.12.2026): Liste als ruhige Flaeche
+   mit Innenabstand, Zeilen als runde Felder ohne Trennlinien, Creatorin als
+   Kapitel-Ueberschrift wie die Gruppen in Production, Karte mit leichtem
+   Schimmer in der Statusfarbe. Nur Aussehen, nichts an der Bedienung.
+   ===================================================================== */
+.rf-lib .lib-liste { padding: 10px; }
+.rf-lib .lib-gruppe + .lib-gruppe { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.rf-lib .lib-gruppe:first-child > :first-child, .rf-lib .lib-gruppe:last-child > :last-child { border-radius: 10px; }
+
+/* Creatorin: Kapitel statt Band */
+.rf-lib .lib-ckopf, .rf-lib .lib-ckopf.klein { padding: 6px 8px; gap: 10px; background: none; border-bottom: 0; border-radius: 10px; margin-bottom: 2px; }
+.rf-lib button.lib-ckopf:hover { background: rgba(255,255,255,0.04); }
+.rf-lib .lib-ckopf b { font-size: 13.5px; }
+.rf-lib .lib-ckopf small { display: none; }
+.rf-lib .lib-ckopf .av { width: 22px !important; height: 22px !important; }
+.rf-lib .lib-zahl { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--t2); background: rgba(255,255,255,0.07); }
+
+/* Zeilen: runde Felder, keine Trennlinien, Auswahl wie in Production */
+.rf-lib .lib-z, .rf-lib .lib-k { border-top: 0; border-radius: 10px; padding: 8px; }
+.rf-lib .lib-z:hover, .rf-lib .lib-k:hover { background: rgba(255,255,255,0.04); }
+.rf-lib .lib-z.an, .rf-lib .lib-k.an { background: rgba(255,255,255,0.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+.rf-lib .lib-mehr { margin: 4px 0 0; padding: 6px 8px; border-top: 0; border-radius: 8px; }
+
+/* Karte: Schimmer in der Statusfarbe (blau = To review, gruen = Approved) */
+.rf-lib .lib-karte.lief, .rf-lib .lib-gk.lief { background: linear-gradient(180deg, rgba(94,177,255,0.08), transparent 220px); }
+.rf-lib .lib-karte.ok, .rf-lib .lib-gk.ok { background: linear-gradient(180deg, rgba(99,192,127,0.08), transparent 220px); }

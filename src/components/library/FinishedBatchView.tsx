@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Eye, Heart, Lock, Play, RotateCcw, UploadCloud } from "lucide-react";
+import { ArrowLeft, Check, Eye, Heart, Lock, Play, RotateCcw, UploadCloud } from "../../lib/icons";
 import type { Collection, CollectionConcept, Creator, ReelVideo, RegenerationReason, Submission } from "../../types";
 import { isFreeReason } from "../../lib/regenerationMapping";
 import { resolveReelVideo } from "../../lib/searchReels";
@@ -23,10 +23,12 @@ const REASONS: RegenerationReason[] = [
 function BatchItemCard({
   concept,
   pending,
+  nurAnsehen,
   onSelect,
 }: {
   concept: CollectionConcept;
   pending: boolean;
+  nurAnsehen?: boolean;
   onSelect: () => void;
 }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
@@ -62,14 +64,14 @@ function BatchItemCard({
         )}
       </div>
 
-      <span
+      {!nurAnsehen && <span
         className={[
           "absolute bottom-8 left-2 text-[9px] font-medium px-1.5 py-[2px] rounded-[4px]",
           concept.finishedVideoUrl ? "text-emerald-300 bg-emerald-400/15" : "text-[#D39448] bg-[#D39448]/15",
         ].join(" ")}
       >
         {concept.finishedVideoUrl ? "Delivered" : "Request Regeneration"}
-      </span>
+      </span>}
 
       <div className="absolute bottom-2 left-2 right-2">
         <p className="text-[11.5px] text-white font-medium truncate">@{concept.video.username}</p>
@@ -91,6 +93,8 @@ function ItemDetail({
   onNextReel,
   hasPrevReel,
   hasNextReel,
+  nurAnsehen,
+  driveUrl,
 }: {
   collection: Collection;
   concept: CollectionConcept;
@@ -106,6 +110,10 @@ function ItemDetail({
   onNextReel: () => void;
   hasPrevReel: boolean;
   hasNextReel: boolean;
+  // Sydney-Lieferung (07.12.2026): nur anschauen. Das fertige Video liegt im
+  // Drive-Ordner, Hochladen und Nachbesserung gibt es dafuer nicht.
+  nurAnsehen?: boolean;
+  driveUrl?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [reason, setReason] = useState<RegenerationReason>(REASONS[0]);
@@ -215,7 +223,18 @@ function ItemDetail({
             </div>
             <div>
               <p className="mb-1.5 text-[10px] tracking-wide uppercase text-neutral-600">Delivered</p>
-              {concept.finishedVideoUrl ? (
+              {nurAnsehen ? (
+                <a
+                  href={driveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => { if (!driveUrl) e.preventDefault(); }}
+                  className="w-full aspect-[9/16] rounded-xl border border-white/10 flex flex-col items-center justify-center gap-1.5 text-neutral-400 hover:text-neutral-200 hover:border-white/25 transition-colors duration-150"
+                >
+                  <DriveGlyph size={16} />
+                  <span className="text-[10.5px]">{driveUrl ? "In the Drive folder" : "No Drive folder yet"}</span>
+                </a>
+              ) : concept.finishedVideoUrl ? (
                 <a
                   href={concept.finishedVideoUrl}
                   target="_blank"
@@ -264,7 +283,7 @@ function ItemDetail({
           )}
         </div>
 
-        <div className="rounded-lg surface-panel p-3.5">
+        {!nurAnsehen && <div className="rounded-lg surface-panel p-3.5">
           <h2 className="text-[13px] font-medium text-neutral-100 flex items-center gap-1.5">
             <RotateCcw size={13} className="text-[#D39448]" />
             Regeneration
@@ -331,7 +350,7 @@ function ItemDetail({
               </button>
             </>
           )}
-        </div>
+        </div>}
       </div>
 
       {videoOpen && !detailVideo && (
@@ -380,6 +399,7 @@ export function FinishedBatchView({
   onUploadFinishedVideo,
   onToggleFavorite,
   onApprove,
+  nurAnsehen,
 }: {
   collection: Collection;
   submission: Submission;
@@ -389,6 +409,8 @@ export function FinishedBatchView({
   onUploadFinishedVideo: (conceptId: string, file: File) => Promise<{ error: string | null }>;
   onToggleFavorite: () => void;
   onApprove: () => void;
+  // Sydney-Lieferung: ohne Nachbesserung und Hochladen (Favorit und Freigabe gehen).
+  nurAnsehen?: boolean;
 }) {
   const reels = collection.concepts.filter((c) => submission.conceptIds.includes(c.video.id));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -433,6 +455,8 @@ export function FinishedBatchView({
             }}
             hasPrevReel={selectedIndex > 0}
             hasNextReel={selectedIndex >= 0 && selectedIndex < reels.length - 1}
+            nurAnsehen={nurAnsehen}
+            driveUrl={submission.deliveryUrl}
           />
         ) : (
           <>
@@ -506,7 +530,7 @@ export function FinishedBatchView({
 
             <p className="mt-3 mb-5 text-[11.5px] text-neutral-600 leading-relaxed max-w-xl">
               This is the delivered copy of "{collection.name}" — locked, so what shipped stays exactly what
-              shipped. Click a reel for the reference/delivered comparison and regeneration.
+              shipped. {nurAnsehen ? "Click a reel to see its reference. The finished videos are in the Drive folder." : "Click a reel for the reference/delivered comparison and regeneration."}
             </p>
 
             <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-3">
@@ -514,7 +538,8 @@ export function FinishedBatchView({
                 <BatchItemCard
                   key={r.video.id}
                   concept={r}
-                  pending={collection.regenerationRequests.some((req) => req.conceptId === r.video.id && req.status !== "Done")}
+                  pending={!nurAnsehen && collection.regenerationRequests.some((req) => req.conceptId === r.video.id && req.status !== "Done")}
+                  nurAnsehen={nurAnsehen}
                   onSelect={() => setSelectedId(r.video.id)}
                 />
               ))}

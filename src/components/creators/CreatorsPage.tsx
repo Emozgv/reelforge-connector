@@ -16,7 +16,7 @@ import {
   Plus,
   Search,
   Users,
-} from "lucide-react";
+} from "../../lib/icons";
 import type { CollectionsStore } from "../../state/useCollectionsStore";
 import type { CreatorsStore } from "../../state/useCreatorsStore";
 import type { CreatorPackage } from "../../types";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X } from "../../lib/icons";
 
 // Comma-separated tag editor: type "blonde, cute, golf" and press Enter to turn
 // it into individual chips. Chips can be removed (×) or edited (click the text).

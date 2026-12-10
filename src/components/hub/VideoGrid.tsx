@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SearchX, Sparkles } from "lucide-react";
+import { SearchX, Sparkles } from "../../lib/icons";
 import type { ReelVideo } from "../../types";
 import { VideoCard } from "./VideoCard";
 

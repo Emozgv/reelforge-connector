@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLeiseAktualisieren } from "./useLeiseAktualisieren";
 import { supabase } from "../lib/supabase";
 import type { WorkspaceRole } from "../lib/permissions";
 
@@ -68,15 +69,17 @@ export function useTeamMembers(workspaceId: string | undefined) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (still = false) => {
     if (!workspaceId) {
       setMembers([]);
       setInvites([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
-    setError(null);
+    if (!still) {
+      setLoading(true);
+      setError(null);
+    }
 
     const [membersRes, invitesRes] = await Promise.all([
       supabase
@@ -95,12 +98,13 @@ export function useTeamMembers(workspaceId: string | undefined) {
     ]);
 
     if (membersRes.error) {
+      if (still) return;
       setError(membersRes.error.message);
       setLoading(false);
       return;
     }
 
-    setMembers(
+    const neueMitglieder: TeamMember[] = (
       ((membersRes.data ?? []) as MemberRow[]).map((r) => ({
         id: r.id,
         userId: r.user_id,
@@ -111,10 +115,12 @@ export function useTeamMembers(workspaceId: string | undefined) {
         joinedAt: r.created_at,
       }))
     );
+    // Nur neu zeichnen, wenn sich etwas geaendert hat (leises Aktualisieren).
+    setMembers((prev) => (JSON.stringify(prev) === JSON.stringify(neueMitglieder) ? prev : neueMitglieder));
     // A VA's RLS grant returns zero invite rows rather than an error — the
     // Team management UI just never renders for them, so this staying empty
     // silently is the correct outcome, not a failure to surface.
-    setInvites(
+    const neueEinladungen: PendingInvite[] = (
       ((invitesRes.data ?? []) as InviteRow[]).map((r) => ({
         id: r.id,
         email: r.email,
@@ -123,12 +129,16 @@ export function useTeamMembers(workspaceId: string | undefined) {
         sydAccess: !!r.grant_syd_access,
       }))
     );
+    setInvites((prev) => (JSON.stringify(prev) === JSON.stringify(neueEinladungen) ? prev : neueEinladungen));
     setLoading(false);
   }, [workspaceId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Leise neu holen (05.12.2026): z. B. wenn jemand eine Einladung annimmt.
+  useLeiseAktualisieren(() => void load(true), !!workspaceId);
 
   async function inviteMember(
     email: string,

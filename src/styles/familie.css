@@ -18,17 +18,17 @@
    - Status: kleiner Punkt in der Stufenfarbe + Text, nie bunte Flaechen.
    ===================================================================== */
 .rf-fam {
-  --shell: #050506;
+  --shell: #0c0c0e; /* Variante B (05.12.2026): gleicher Ton wie die Seitenleiste */
   --sheet: #0e0e10;
   --raise: #141416;
   --line: rgba(255,255,255,0.075);
   --kante: rgba(255,255,255,0.075);
   --line-soft: rgba(255,255,255,0.05);
   --track: rgba(255,255,255,0.06);
-  --t1: #f2f1ee;
-  --t2: #a9a7a2;
-  --t3: #8b8984;
-  --num-quiet: #6b6964;
+  --t1: #f6f5f2;
+  --t2: #b7b5b0;
+  --t3: #95938e;
+  --num-quiet: #767470;
   --gold: #D39448;
   --gold-light: #EAC088;
   --gold-icon: #d9a863;
@@ -38,7 +38,7 @@
   --production: #f1a846;
   --delivered: #63c07f;
   --cancelled: #e0664f;
-  --pad: 36px;
+  --pad: 24px; /* Emre 06.12.2026: etwas weniger Rand, Variante B (vorher 36) */
   --r-sm: 7px; --r-md: 10px; --r-lg: 13px; --r-xl: 16px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
@@ -53,7 +53,7 @@
   line-height: 1.45;
   letter-spacing: -0.004em;
   font-feature-settings: "cv11", "ss01", "ss03";
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: auto; /* kraeftigere Schrift, Kontrast-Wahl 04.12.2026 */
 }
 .rf-fam :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; border-radius: var(--r-sm); }
 /* Textfelder zeigen ihren Fokus selbst (Rahmen des Feldes) -- der goldene
@@ -124,6 +124,8 @@
 .rf-fam .tag.production i { background: var(--production); }
 .rf-fam .tag.delivered i { background: var(--delivered); }
 .rf-fam .tag.cancelled i { background: var(--cancelled); }
+/* Konzept fertig ("Done", 04.12.2026): ganz gruen, nicht nur der Punkt. */
+.rf-fam .tag.erledigt { color: #8fd9a5; background: rgba(99,192,127,0.1); box-shadow: inset 0 0 0 1px rgba(99,192,127,0.3); }
 .rf-fam .tag.quiet { color: var(--t3); }
 
 /* ---------- Menues ---------- */
@@ -194,7 +196,7 @@
 
 /* Eingabefelder und Auswahllisten */
 .rf-fam .field { width: 100%; height: 38px; padding: 0 12px; border-radius: var(--r-md); font-size: 13px; color: var(--t1); background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); border: 0; outline: none; transition: box-shadow var(--dur-micro); }
-.rf-fam .field::placeholder { color: #6b6964; }
+.rf-fam .field::placeholder { color: #767470; }
 .rf-fam .field:hover { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.28); }
 .rf-fam .field:focus { box-shadow: inset 0 0 0 1px rgba(234,192,136,0.6); }
 .rf-fam select.field { appearance: none; padding-right: 30px; cursor: pointer; }
@@ -477,26 +479,40 @@
    gleitet sanft herein.
    ===================================================================== */
 @keyframes rf-menue-ein { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
-.rf-fam .versionen-menue { display: block; width: 272px; padding: 6px; border-radius: 14px; background: #151517; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 26px 50px -18px rgba(0,0,0,0.95), 0 0 0 1px rgba(0,0,0,0.5); transform-origin: top left; animation: rf-menue-ein 180ms var(--ease) both; cursor: default; }
-.rf-fam .versionen-kopf { display: block; padding: 6px 10px 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
-.rf-fam .versionen-menue > button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: 9px; text-align: left; font-size: 13px; color: var(--t2); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
-.rf-fam .versionen-menue > button:hover { background: rgba(255,255,255,0.055); color: var(--t1); }
-.rf-fam .versionen-menue > button.on { color: var(--t1); background: rgba(211,148,72,0.08); box-shadow: inset 0 0 0 1px rgba(234,192,136,0.22); }
-.rf-fam .versionen-menue .rechts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+/* Versionen-Fenster, Entwurf C (05.12.2026): Vorschau je Version */
+@keyframes rf-versionen-ein { from { opacity: 0; transform: translateY(-8px) scale(0.965); } to { opacity: 1; transform: none; } }
+@keyframes rf-versionen-aus { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes rf-versionen-zeile { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.rf-fam .versionen-menue { display: block; width: 400px; padding: 8px; border-radius: 16px; background: #141416; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 30px 60px -20px rgba(0,0,0,0.95), 0 0 0 1px rgba(0,0,0,0.6); transform-origin: 24px 0; animation: rf-versionen-ein 300ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; cursor: default; text-align: left; letter-spacing: normal; }
+.rf-fam .versionen-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 10px 10px; }
+.rf-fam .versionen-kopf b { font-size: 13.5px; font-weight: 600; color: var(--t1); }
+.rf-fam .versionen-neu { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #1a1208; background: linear-gradient(135deg, #D39448, #EAC088); cursor: pointer; transition: filter var(--dur-micro); }
+.rf-fam .versionen-neu:hover { filter: brightness(1.07); }
+.rf-fam .versionen-neu svg { width: 12px; height: 12px; }
+.rf-fam .versionen-zeile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 12px; text-align: left; cursor: pointer; transition: background-color var(--dur-micro), box-shadow var(--dur-micro); }
+.rf-fam .versionen-zeile + .versionen-zeile { margin-top: 2px; }
+.rf-fam .versionen-zeile:hover { background: rgba(255,255,255,0.045); }
+.rf-fam .versionen-zeile.on { background: #1b1b1e; box-shadow: inset 0 0 0 1px rgba(234,192,136,0.35); cursor: default; }
+.rf-fam .versionen-stapel { display: flex; flex: none; width: 62px; }
+.rf-fam .versionen-stapel > * { display: block; width: 26px; height: 40px; flex: none; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 2px #141416; margin-left: -8px; }
+.rf-fam .versionen-stapel > :first-child { margin-left: 0; }
+.rf-fam .versionen-zeile:hover .versionen-stapel > * { box-shadow: 0 0 0 2px #1a1a1c; }
+.rf-fam .versionen-zeile.on .versionen-stapel > * { box-shadow: 0 0 0 2px #1b1b1e; }
+.rf-fam .versionen-leer { display: block; width: 62px; height: 40px; flex: none; border-radius: 6px; border: 1px dashed #333; }
+.rf-fam .versionen-zeile .mitte { flex: 1; min-width: 0; display: block; }
+.rf-fam .versionen-zeile .name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 550; color: var(--t1); }
+.rf-fam .versionen-zeile .offen { flex: none; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-light); background: rgba(211,148,72,0.12); padding: 2px 6px; border-radius: 5px; }
+.rf-fam .versionen-zeile small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--t3); }
+.rf-fam .versionen-zeile .pille { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; color: var(--t2); background: rgba(255,255,255,0.045); }
 .rf-fam .versionen-menue .punkt { width: 6px; height: 6px; border-radius: 50%; background: var(--saved); }
 .rf-fam .versionen-menue .punkt.review { background: var(--review); }
 .rf-fam .versionen-menue .punkt.production { background: var(--production); }
 .rf-fam .versionen-menue .punkt.delivered { background: var(--delivered); }
 .rf-fam .versionen-menue .punkt.cancelled { background: var(--cancelled); }
-.rf-fam .versionen-menue .st { font-size: 11.5px; color: var(--t3); }
-.rf-fam .versionen-menue .haken { width: 13px; height: 13px; color: var(--gold-light); display: inline-block; }
-.rf-fam .versionen-linie { display: block; height: 1px; margin: 5px 8px; background: var(--line); }
-.rf-fam .versionen-menue > button.neu { justify-content: flex-start; gap: 10px; height: auto; padding: 8px 10px; color: var(--gold-light); font-weight: 500; }
-.rf-fam .versionen-menue > button.neu small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 400; color: var(--t3); }
-.rf-fam .versionen-menue .plus { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(211,148,72,0.1); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.28); }
-.rf-fam .versionen-menue .plus svg { width: 13px; height: 13px; }
-.rf-fam .versionen-menue > button.neu:hover { background: rgba(211,148,72,0.07); }
-@media (prefers-reduced-motion: reduce) { .rf-fam .versionen-menue { animation: none; } }
+.rf-fam .versionen-menue.zu { animation: rf-versionen-aus 150ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
+.rf-fam .versionen-menue .versionen-zeile { animation: rf-versionen-zeile 320ms cubic-bezier(0.32, 0.72, 0, 1) both; animation-delay: calc(60ms + var(--i, 0) * 35ms); }
+.rf-fam .versionen-menue.zu .versionen-zeile { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rf-fam .versionen-menue, .rf-fam .versionen-menue.zu, .rf-fam .versionen-menue .versionen-zeile { animation: none; } }
 .rf-fam .card:has(.versionen-menue) .karte-pfeil { opacity: 0 !important; }
 
 /* =====================================================================
@@ -563,3 +579,24 @@
 /* Probe: die feine Linie ueber "Current Reel" im selben Grau wie das Raster,
    sonst stehen in einer Spalte zwei verschiedene Linien uebereinander. */
 .rf-fam .raster-probe .border-t.border-white\/\[0\.05\] { border-top-color: var(--line); }
+
+/* ---- Fortschritt in Etappen (Collection, 04.12.2026, Variante C) ----
+   Unused > Sent > In Production > Submitted. Unused grau, ab Sent Gold. */
+.rf-fam .etappen { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 28px; }
+.rf-fam .etappe { position: relative; min-width: 0; }
+.rf-fam .etappe-wert { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 12px; }
+.rf-fam .etappe-wert .kpi-value { margin-top: 0; }
+.rf-fam .etappe-spur { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.07); }
+.rf-fam .etappe-spur i { display: block; height: 100%; border-radius: 999px; transition: width 0.7s cubic-bezier(.2,.8,.2,1); }
+.rf-fam .etappe-spur i.offen { background: rgba(255,255,255,0.3); }
+/* Ab "Sent" liegt es bei ReelForge: alle drei im ReelForge-Gold (Emre, 04.12.2026). */
+.rf-fam .etappe-spur i.gesendet, .rf-fam .etappe-spur i.laeuft, .rf-fam .etappe-spur i.fertig { background: linear-gradient(90deg, #EAC088, #D39448); box-shadow: 0 0 10px rgba(211,148,72,0.3); }
+.rf-fam .etappe-pfeil { position: absolute; right: -18px; bottom: -2px; width: 7px; height: 7px; border-top: 1.5px solid rgba(255,255,255,0.18); border-right: 1.5px solid rgba(255,255,255,0.18); transform: rotate(45deg); }
+.rf-fam .etappen-abgelehnt { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: #f2a08f; }
+.rf-fam .etappen-abgelehnt svg { width: 13px; height: 13px; color: #e0664f; }
+.rf-fam .etappen-abgelehnt button { margin-left: 4px; font-size: 11px; color: var(--t3); text-decoration: underline; text-decoration-color: rgba(255,255,255,0.2); text-underline-offset: 3px; transition: color 0.15s; }
+.rf-fam .etappen-abgelehnt button:hover { color: var(--t1); text-decoration-color: rgba(255,255,255,0.5); }
+@media (max-width: 760px) {
+  .rf-fam .etappen { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px 28px; }
+  .rf-fam .etappe:nth-child(2) .etappe-pfeil { display: none; }
+}

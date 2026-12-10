@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Loader2, Heart, ChevronDown, Check, AlertTriangle, Smile, NotebookPen, Bold, Italic, Underline, List, ListOrdered, CheckSquare, Quote, Minus, Maximize2, Minimize2 } from "lucide-react";
+import { MessageCircle, Loader2, Heart, ChevronDown, Check, AlertTriangle, Smile, NotebookPen, Bold, Italic, Underline, List, ListOrdered, CheckSquare, Quote, Minus, Maximize2, Minimize2, Lock } from "../../lib/icons";
 import type { ReelVideo } from "../../types";
 import type { LiveComment, KommentarSortierung } from "../../state/useLiveResearchSession";
 import { supabase } from "../../lib/supabase";
@@ -239,6 +239,7 @@ export function ReelNotiz({
   workspaceId,
   gross = false,
   onGross,
+  nurLesen = false,
 }: {
   /** Woran die Notiz haengt -- siehe reelSchluessel: das Reel, nicht die
    *  Stelle, an der es gerade steht. */
@@ -253,6 +254,9 @@ export function ReelNotiz({
    *  Collections). Ohne onGross gibt es den Knopf nicht. */
   gross?: boolean;
   onGross?: () => void;
+  /** Production (06.12.2026): das Briefing wird nur gezeigt, grau und fest.
+   *  Keine Werkzeugleiste, kein Schreiben, kein Speichern. */
+  nurLesen?: boolean;
 }) {
   const feldRef = useRef<HTMLDivElement>(null);
   const [geladen, setGeladen] = useState(false);
@@ -289,14 +293,14 @@ export function ReelNotiz({
       // aufgebaut (siehe key weiter unten). Vorher wurde innerHTML von Hand
       // gesetzt -- und war beim naechsten Zeichnen wieder weg, weshalb die
       // Vorlage nie zu sehen war.
-      setStart(notiz ? notiz : NOTIZ_VORLAGE);
+      setStart(notiz ? notiz : nurLesen ? "" : NOTIZ_VORLAGE);
       setGeladen(true);
     })();
     return () => { weg = true; };
-  }, [reelId, frueherSchluessel]);
+  }, [reelId, frueherSchluessel, nurLesen]);
 
   function sichern() {
-    if (!reelId || !geladen) return;
+    if (nurLesen || !reelId || !geladen) return;
     if (uhrRef.current !== null) window.clearTimeout(uhrRef.current);
     setStand("speichert");
     uhrRef.current = window.setTimeout(() => {
@@ -356,6 +360,12 @@ export function ReelNotiz({
             </span>
             <span className="text-[13.5px] font-semibold tracking-[-0.1px] text-[#f5f5f5]">Briefing</span>
           </span>
+          {nurLesen ? (
+            <span className="flex items-center gap-1.5 shrink-0 text-[11px] text-neutral-500">
+              <Lock size={11} />
+              Read only
+            </span>
+          ) : (
           <span className="flex items-center gap-1.5 shrink-0">
             <span
               className="w-[5px] h-[5px] rounded-full"
@@ -379,9 +389,11 @@ export function ReelNotiz({
               </button>
             )}
           </span>
+          )}
         </div>
 
         {/* Werkzeugleiste. */}
+        {!nurLesen && (
         <div className="mx-3 mb-2.5 shrink-0 rounded-[9px] border border-white/[0.07] bg-[#121214] px-2 h-[36px] flex items-center gap-0.5 relative">
           <Werkzeug titel="Bold" onAktion={() => befehl("bold")}>
             <Bold size={13} />
@@ -430,20 +442,24 @@ export function ReelNotiz({
             </span>
           )}
         </div>
+        )}
 
         {/* Die Schreibflaeche. */}
         <div className="rf-notiz-scroll flex-1 min-h-0 mx-3 mb-3 rounded-[10px] border border-white/[0.06] bg-[#0a0a0c] overflow-y-auto">
-          {start !== null && (
+          {start !== null && nurLesen && start === "" && (
+            <p className="px-3.5 py-3 text-[12px] text-neutral-500">No briefing for this reel.</p>
+          )}
+          {start !== null && !(nurLesen && start === "") && (
             <div
               key={reelId}
               ref={feldRef}
-              contentEditable
+              contentEditable={!nurLesen}
               suppressContentEditableWarning
               spellCheck={false}
               onInput={sichern}
               onBlur={sichern}
               dangerouslySetInnerHTML={{ __html: start }}
-              className={`rf-notiz min-h-full text-neutral-200 outline-none ${gross ? "px-6 py-5 text-[13.5px] leading-[1.65]" : "px-3.5 py-2.5 text-[12px] leading-[1.5]"}`}
+              className={`rf-notiz min-h-full ${nurLesen ? "fest text-neutral-400 cursor-default" : "text-neutral-200"} outline-none ${gross ? "px-6 py-5 text-[13.5px] leading-[1.65]" : "px-3.5 py-2.5 text-[12px] leading-[1.5]"}`}
             />
           )}
         </div>

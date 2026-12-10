@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "../../lib/icons";
 
 // Kleiner Monatskalender fuer die Deadline einer Collection (13.11.2026).
 // Woche beginnt am Montag. Wert ist ein reines Datum "YYYY-MM-DD" -- ohne

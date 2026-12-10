@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis, Eye, Heart, MessageSquare, ChevronRight, Play, Plus, Send, Trash2, UserRoundCog } from "lucide-react";
+import { Ellipsis, Eye, Heart, MessageSquare, ChevronRight, Play, Send, Trash2, UserRoundCog } from "../../lib/icons";
 import type { Collection, CollectionConcept, ConceptStatus, Creator } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { formatCompactNumber, zahlOderStrich } from "../../lib/formatCount";
 import { PlatformIcon } from "../hub/PlatformIcon";
-import { AssignCreatorPopover } from "./AssignCreatorPopover";
+import { AssignCreatorDialog } from "./AssignCreatorDialog";
 
 // Die Konzeptkarte der Collection-Detailseite (Neubau 12.11.2026 nach Emres
 // Screenshot): liegende Karte -- Vorschaubild links, rechts Status, Titel,
@@ -19,25 +19,39 @@ import { AssignCreatorPopover } from "./AssignCreatorPopover";
 // (sie werden beim Speichern nicht mitgenommen) -- dort steht deshalb ein
 // Strich, keine Null (Regel vom 28.10.2026).
 
-export type ConceptBadge = ConceptStatus | "Sent";
+export type ConceptBadge = ConceptStatus | "Sent" | "In Production";
 
 // Familie (01.12.2026): Status als Punkt in der Stufenfarbe des Dashboards
 // (styles/familie.css, .tag) statt farbiger Pillen.
 const BADGE_STYLES: Record<ConceptBadge, string> = {
   Unused: "",
   Sent: " review",
-  Used: " delivered",
+  "In Production": " production",
+  Used: " delivered erledigt",
   Rejected: " cancelled",
 };
 
-const STATUS_OPTIONS: ConceptStatus[] = ["Unused", "Used", "Rejected"];
+// Angezeigter Name je Stand. "Used" heisst fuer Nutzer "Done" (Emre,
+// 04.12.2026); gespeichert bleibt "Used".
+export const STATUS_NAME: Record<ConceptBadge, string> = {
+  Unused: "Unused",
+  Sent: "Sent",
+  "In Production": "In Production",
+  Used: "Done",
+  Rejected: "Rejected",
+};
 
-// Ein Konzept, das in einer Uebergabe steckt und noch nicht als Used markiert
-// ist, traegt "Sent" -- das ist sein tatsaechlicher Stand. Used und Rejected
-// bleiben, was sie sind.
-export function conceptBadge(concept: CollectionConcept, submitted: boolean): ConceptBadge {
-  if (concept.status === "Unused" && submitted) return "Sent";
-  return concept.status;
+// Der Stand eines Reels ergibt sich allein aus seinen Uebergaben (Emre,
+// 05.12.2026: man setzt ihn nicht mehr selbst). `uebergabe` ist der Stand
+// der juengsten gueltigen Uebergabe (lib/gesendet): "Sent" = wartet,
+// "Finished" = geliefert, alles andere = wird gerade gemacht. Frueher von
+// Hand gesetzte "Done"/"Rejected" bleiben stehen.
+export function conceptBadge(concept: CollectionConcept, uebergabe: string | undefined): ConceptBadge {
+  if (concept.status === "Rejected" || concept.status === "Used") return concept.status;
+  if (!uebergabe) return "Unused";
+  if (uebergabe === "Finished") return "Used";
+  if (uebergabe === "Sent") return "Sent";
+  return "In Production";
 }
 
 function Vorschau({ concept, breite, radius, anteil = "50%" }: { concept: CollectionConcept; breite: number; radius: number; anteil?: string }) {
@@ -92,12 +106,11 @@ function Vorschau({ concept, breite, radius, anteil = "50%" }: { concept: Collec
 
 export function ConceptCard({
   concept,
-  submitted,
+  uebergabe,
   creators,
   collections,
   currentCreatorId,
   ansicht = "raster",
-  onStatusChange,
   onRemove,
   onNotesChange,
   onOpen,
@@ -105,13 +118,12 @@ export function ConceptCard({
   onAssignToAnother,
 }: {
   concept: CollectionConcept;
-  submitted: boolean;
+  uebergabe: string | undefined;
   creators: Creator[];
   collections: Collection[];
   currentCreatorId: string | undefined;
   /** "raster" = liegende Karte im Vierer-Raster, "liste" = eine Zeile. */
   ansicht?: "raster" | "liste";
-  onStatusChange: (status: ConceptStatus) => void;
   onRemove: () => void;
   onNotesChange: (notes: string) => void;
   onOpen: () => void;
@@ -132,7 +144,9 @@ export function ConceptCard({
   // Menue sonst zu (12.11.2026, in der Vorschau gesehen).
   const [menuLage, setMenuLage] = useState<{ top: number; left: number } | null>(null);
   const { video } = concept;
-  const badge = conceptBadge(concept, submitted);
+  const badge = conceptBadge(concept, uebergabe);
+  // In einer gueltigen Uebergabe (ReelForge oder Sydney).
+  const submitted = !!uebergabe;
 
   useEffect(() => {
     if (editingNote) noteInputRef.current?.focus();
@@ -191,20 +205,25 @@ export function ConceptCard({
     if (noteDraft !== concept.notes) onNotesChange(noteDraft);
   }
 
+  // Das Fenster bleibt bei einem Fehler offen und zeigt ihn; klappt es,
+  // geht es zu und die Karte bestaetigt kurz (05.12.2026).
   async function handleAssignConfirm(action: "copy" | "move", targetCreatorId: string, targetCollectionId?: string) {
-    setAssignMenuOpen(false);
     const targetName = creators.find((c) => c.id === targetCreatorId)?.name ?? "another creator";
     const res =
       action === "move"
         ? await onReassign(targetCreatorId, targetCollectionId)
         : await onAssignToAnother(targetCreatorId, targetCollectionId);
-    setAssignFeedback(res.error ?? (action === "move" ? `Moved to ${targetName}` : `Also assigned to ${targetName}`));
+    if (!res.error) {
+      setAssignMenuOpen(false);
+      setAssignFeedback(action === "move" ? `Moved to ${targetName}` : `Copied to ${targetName}`);
+    }
+    return res;
   }
 
   const statusBadge = (
     <span className={`tag${BADGE_STYLES[badge]}`}>
       <i />
-      {badge}
+      {STATUS_NAME[badge]}
     </span>
   );
 
@@ -230,36 +249,10 @@ export function ConceptCard({
           className="fixed z-50 w-[196px] rounded-[10px] bg-[#151517] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_18px_40px_-12px_rgba(0,0,0,0.9)] p-1 animate-fade-in"
           style={{ top: menuLage.top, left: menuLage.left }}
         >
-          <p className="px-2 pt-1 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#8b8984]">Status</p>
-          {STATUS_OPTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => {
-                onStatusChange(s);
-                setMenuOpen(false);
-              }}
-              className={[
-                "w-full text-left px-2 py-1.5 rounded-md text-[11.5px] transition-colors",
-                s === concept.status
-                  ? "text-[#f5f5f5] bg-white/[0.06]"
-                  : "text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5]",
-              ].join(" ")}
-            >
-              {s}
-            </button>
-          ))}
-          <div className="my-1 border-t border-white/[0.06]" />
-          <button
-            onClick={() => {
-              setMenuOpen(false);
-              setNoteDraft(concept.notes);
-              setEditingNote(true);
-            }}
-            className="w-full flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-[11.5px] text-[#cfd3d9] hover:bg-white/[0.06] hover:text-[#f5f5f5] transition-colors"
-          >
-            <MessageSquare size={12} />
-            {concept.notes ? "Edit briefing" : "Add briefing"}
-          </button>
+          {/* Status von Hand setzen entfernt (Emre, 05.12.2026): der Stand
+              kommt allein aus den Uebergaben. */}
+          {/* "Add/Edit briefing" hier entfernt (Emre, 05.12.2026): das
+              Briefing schreibt man im geoeffneten Reel. */}
           <button
             onClick={() => {
               setMenuOpen(false);
@@ -285,16 +278,14 @@ export function ConceptCard({
       )}
 
       {assignMenuOpen && (
-        <AssignCreatorPopover
-          anchorRef={menuButtonRef}
+        <AssignCreatorDialog
+          concept={concept}
           creators={creators}
           collections={collections}
           currentCreatorId={currentCreatorId}
           canMove={!submitted}
           onClose={() => setAssignMenuOpen(false)}
-          onConfirm={(action, targetCreatorId, targetCollectionId) =>
-            void handleAssignConfirm(action, targetCreatorId, targetCollectionId)
-          }
+          onConfirm={handleAssignConfirm}
         />
       )}
     </div>
@@ -319,7 +310,7 @@ export function ConceptCard({
       }}
       rows={2}
       placeholder='e.g. "black dress", "German talking version"'
-      className="w-full resize-none rounded-[8px] bg-black/40 shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45)] px-2 py-1.5 text-[11.5px] leading-[15px] text-[#f2f1ee] placeholder:text-[#6b6964] outline-none"
+      className="w-full resize-none rounded-[8px] bg-black/40 shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45)] px-2 py-1.5 text-[11.5px] leading-[15px] text-[#f6f5f2] placeholder:text-[#767470] outline-none"
     />
   ) : (
     <button
@@ -335,7 +326,7 @@ export function ConceptCard({
         <MessageSquare size={12} className="shrink-0 text-[#afb7c3]" />
         <span className="truncate">{concept.notes ? "Briefing (1)" : "Briefing"}</span>
       </span>
-      <ChevronRight size={13} className="shrink-0 text-[#8b8984]" />
+      <ChevronRight size={13} className="shrink-0 text-[#95938e]" />
     </button>
   );
 
@@ -343,16 +334,16 @@ export function ConceptCard({
   // daneben leiser. Untereinander gestapelt wirkten sie wie eine Liste.
   const kennzahlen = (
     <div className="flex items-center gap-3 text-[12.5px] tabular-nums whitespace-nowrap min-w-0">
-      <span className="flex items-center gap-1.5 text-[#f2f1ee] font-medium" title="Views">
+      <span className="flex items-center gap-1.5 text-[#f6f5f2] font-medium" title="Views">
         <Eye size={13} className="text-[#d9a863] shrink-0" />
         {zahlOderStrich(video.viewsRaw, formatCompactNumber)}
       </span>
-      <span className="flex items-center gap-1.5 text-[#a9a7a2]" title={video.likesVerborgen ? "The creator hides likes on this reel" : video.likes === undefined ? "Likes unknown for this reel" : "Likes"}>
-        <Heart size={12} className="text-[#8b8984] shrink-0" />
+      <span className="flex items-center gap-1.5 text-[#b7b5b0]" title={video.likesVerborgen ? "The creator hides likes on this reel" : video.likes === undefined ? "Likes unknown for this reel" : "Likes"}>
+        <Heart size={12} className="text-[#95938e] shrink-0" />
         {zahlOderStrich(video.likes, formatCompactNumber)}
       </span>
       {submitted && badge !== "Sent" && (
-        <span title="Included in a submission to ReelForge" className="flex items-center text-[#D39448]">
+        <span title="Included in a handover" className="flex items-center text-[#D39448]">
           <Send size={11} />
         </span>
       )}
@@ -374,7 +365,7 @@ export function ConceptCard({
         <Vorschau concept={concept} breite={40} radius={6} />
         <div className="min-w-0 flex-1">
           <p className="card-title !text-[13.5px] leading-[17px]">@{video.username}</p>
-          <p className="mt-0.5 text-[11px] text-[#8b8984] truncate" title={quelleVoll}>{quelle}</p>
+          <p className="mt-0.5 text-[11px] text-[#95938e] truncate" title={quelleVoll}>{quelle}</p>
         </div>
         <div className="shrink-0 w-[130px]">{kennzahlen}</div>
         <div className="shrink-0 w-[84px] flex justify-start">{statusBadge}</div>
@@ -407,7 +398,7 @@ export function ConceptCard({
         <p className="card-title mt-2.5 !text-[13.5px] leading-[18px]" title={`@${video.username}`}>
           @{video.username}
         </p>
-        <p className="mt-0.5 text-[11.5px] text-[#8b8984] truncate" title={quelleVoll}>
+        <p className="mt-0.5 text-[11.5px] text-[#95938e] truncate" title={quelleVoll}>
           {quelle}
         </p>
 
@@ -428,20 +419,9 @@ export function ConceptCard({
               <MessageSquare size={11} className="mt-[2px] shrink-0 text-[#d9a863]" />
               <span className="text-[11.5px] leading-[15px] text-[#e7dccb] line-clamp-2">{concept.notes}</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setNoteDraft("");
-                setEditingNote(true);
-              }}
-              className="flex items-center gap-1 text-[11.5px] text-[#8b8984] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[#EAC088] transition-[opacity,color] duration-150"
-            >
-              <Plus size={12} />
-              Add briefing
-            </button>
-          )}
+          ) : null}
+          {/* "Add briefing" beim Drueberfahren entfernt (Emre, 05.12.2026);
+              ein Briefing laesst sich weiter ueber das Menue "..." anlegen. */}
           <div className="pt-2.5 border-t border-white/[0.06]">{kennzahlen}</div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLeiseAktualisieren } from "./useLeiseAktualisieren";
 import { supabase } from "../lib/supabase";
 import { creatorFromRow, type CreatorRow } from "../lib/creatorMapping";
 import type { Creator, ContentStyle, Setting } from "../types";
@@ -27,7 +28,14 @@ const FIELD_COLUMNS: Partial<Record<keyof Creator, string>> = {
  * plain confirmed write (simpler, and it's a rarer action).
  */
 export function useCreatorsStore(workspaceId: string | undefined) {
-  const [creators, setCreators] = useState<Creator[]>([]);
+  const [creators, setCreatorsRoh] = useState<Creator[]>([]);
+  // Eigene Aenderungen mitzaehlen, damit ein Hintergrundabruf sie nicht
+  // ueberschreibt (siehe useCollectionsStore, 05.12.2026).
+  const lokaleAenderungRef = useRef({ n: 0, zuletzt: 0 });
+  const setCreators: typeof setCreatorsRoh = (u) => {
+    lokaleAenderungRef.current = { n: lokaleAenderungRef.current.n + 1, zuletzt: Date.now() };
+    setCreatorsRoh(u);
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -71,7 +79,25 @@ export function useCreatorsStore(workspaceId: string | undefined) {
     return () => {
       active = false;
     };
-  }, [workspaceId]);
+  }, [workspaceId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leise im Hintergrund neu holen (Aenderungen von anderen Geraeten oder
+  // aus dem Team), ohne Nachladen der Seite.
+  useLeiseAktualisieren(async () => {
+    if (!workspaceId || loading) return;
+    if (Date.now() - lokaleAenderungRef.current.zuletzt < 5000) return;
+    const vorher = lokaleAenderungRef.current.n;
+    const { data, error: e } = await supabase
+      .schema("client_os")
+      .from("creators")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .order("sort_order", { ascending: true, nullsFirst: false })
+      .order("name", { ascending: true });
+    if (e || !data || lokaleAenderungRef.current.n !== vorher) return;
+    const neu = (data as CreatorRow[]).map(creatorFromRow);
+    if (JSON.stringify(neu) !== JSON.stringify(creatorsRef.current)) setCreatorsRoh(neu);
+  }, !!workspaceId);
 
   async function applyUpdate(
     creatorId: string,

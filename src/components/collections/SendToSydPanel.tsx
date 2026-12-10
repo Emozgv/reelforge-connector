@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Check, AlertTriangle } from "lucide-react";
+import { X, Check, AlertTriangle } from "../../lib/icons";
 
 // Deliberately separate from SendToReelForgePanel — different action
 // (create_syd_submission), different destination, different visibility

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLeiseAktualisieren } from "./useLeiseAktualisieren";
 import { supabase } from "../lib/supabase";
 import { formatRelativeTime } from "../lib/relativeTime";
 import type { ActivityEventType } from "../lib/activityMapping";
@@ -24,6 +25,10 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
   // Ob das Laden scheiterte. Vorher wurde ein Fehler still als "nichts
   // passiert" angezeigt.
   const [error, setError] = useState<string | null>(null);
+  // Leises Aktualisieren (05.12.2026): jeder Schlag holt die Liste neu,
+  // ohne Ladeanzeige.
+  const [schlag, setSchlag] = useState(0);
+  useLeiseAktualisieren(() => setSchlag((n) => n + 1), !!workspaceId);
 
   useEffect(() => {
     if (!workspaceId) {
@@ -33,7 +38,7 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
     }
 
     let active = true;
-    setLoading(true);
+    if (schlag === 0) setLoading(true);
 
     (async () => {
       const { data, error: e } = await supabase
@@ -45,8 +50,9 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
         .limit(limit);
 
       if (!active) return;
+      if (e && schlag > 0) return;
       setError(e ? e.message : null);
-      setItems(
+      const neu: ActivityFeedItem[] =
         (data ?? []).map((row) => ({
           id: row.id as string,
           message: row.message as string,
@@ -54,15 +60,15 @@ export function useActivityFeed(workspaceId: string | undefined, limit = 12) {
           eventType: row.event_type as ActivityEventType,
           createdAtRaw: row.created_at as string,
           relativeTime: formatRelativeTime(row.created_at as string),
-        }))
-      );
+        }));
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(neu) ? prev : neu));
       setLoading(false);
     })();
 
     return () => {
       active = false;
     };
-  }, [workspaceId, limit]);
+  }, [workspaceId, limit, schlag]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { items, loading, error };
 }

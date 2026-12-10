@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clapperboard, Inbox, Smartphone, X } from "lucide-react";
+import { Clapperboard, Inbox, Smartphone, X } from "../../lib/icons";
 import type { CollectionConcept, Creator } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 

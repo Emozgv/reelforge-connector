@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Send, Clock } from "lucide-react";
+import { Send, Clock } from "../../lib/icons";
 import { supabase } from "../../lib/supabase";
 
 type QueueRow = {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ChevronRight, ChevronDown, Bookmark, Plus } from "lucide-react";
+import { X, ChevronRight, ChevronDown, Bookmark, Plus } from "../../lib/icons";
 import type { Collection, CollectionConcept, Creator } from "../../types";
 import { formatRelativeTime } from "../../lib/relativeTime";
 import { effectiveCollectionStatus } from "../collections/CollectionRow";
@@ -60,6 +60,7 @@ export function SavedCollectionsPopover({
   onClose,
   onOpenCollection,
   onCreateNextVersion,
+  onCreateCollection,
 }: {
   open: boolean;
   creator: Creator | null;
@@ -71,6 +72,9 @@ export function SavedCollectionsPopover({
   // Collections page sees, never a Saved-only copy. Resolves to the new
   // version's id so this popover can switch its own row to show it.
   onCreateNextVersion: (collectionId: string) => Promise<string | null>;
+  // Neue, leere Collection fuer diese Creatorin (Emre, 05.12.2026: Plus-Knopf
+  // im Fenster). Derselbe Weg wie "New collection" beim Speichern.
+  onCreateCollection: (name: string) => Promise<{ id: string | null; error: string | null }>;
 }) {
   // Which version of each family is currently showing in this popover —
   // defaults to the newest version (same default as CollectionRow), keyed by
@@ -80,8 +84,36 @@ export function SavedCollectionsPopover({
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   // Welche Collection gerade ihre Versionen aufgeklappt zeigt.
   const [versionenOffen, setVersionenOffen] = useState<string | null>(null);
+  // Neue Collection: Namensfeld oben in der Liste.
+  const [neuOffen, setNeuOffen] = useState(false);
+  const [neuName, setNeuName] = useState("");
+  const [neuLaeuft, setNeuLaeuft] = useState(false);
+  const [neuFehler, setNeuFehler] = useState<string | null>(null);
+  // Die gerade angelegte Collection leuchtet kurz auf, damit man sie findet.
+  const [frisch, setFrisch] = useState<string | null>(null);
 
   if (!open || !creator) return null;
+
+  const neuAbbrechen = () => {
+    setNeuOffen(false);
+    setNeuName("");
+    setNeuFehler(null);
+  };
+  const neuAnlegen = async () => {
+    const name = neuName.trim();
+    if (!name || neuLaeuft) return;
+    setNeuLaeuft(true);
+    setNeuFehler(null);
+    const r = await onCreateCollection(name);
+    setNeuLaeuft(false);
+    if (!r.id) {
+      setNeuFehler(r.error ?? "Couldn't create the collection. Please try again.");
+      return;
+    }
+    neuAbbrechen();
+    setFrisch(r.id);
+    window.setTimeout(() => setFrisch((f) => (f === r.id ? null : f)), 2400);
+  };
 
   const ownCollections = collections.filter((c) => c.creatorId === creator.id);
   const totalConcepts = ownCollections.reduce((sum, c) => sum + c.concepts.length, 0);
@@ -137,24 +169,76 @@ export function SavedCollectionsPopover({
                 )}
               </div>
               <div className="min-w-0">
-                <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#f2f1ee] truncate">
+                <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#f6f5f2] truncate">
                   {creator.name}'s collections
                 </h2>
-                <p className="mt-0.5 text-[12.5px] text-[#8b8984]">{untertitel}</p>
+                <p className="mt-0.5 text-[12.5px] text-[#95938e]">{untertitel}</p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              aria-label="Close"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#8b8984] hover:text-[#f2f1ee] hover:bg-white/[0.06] transition-colors duration-150 shrink-0"
-            >
-              <X size={16} />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => (neuOffen ? neuAbbrechen() : setNeuOffen(true))}
+                aria-label="New collection"
+                title="New collection"
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-150 ${
+                  neuOffen
+                    ? "text-[#EAC088] bg-[rgba(234,192,136,0.12)]"
+                    : "text-[#95938e] hover:text-[#EAC088] hover:bg-white/[0.06]"
+                }`}
+              >
+                <Plus size={16} />
+              </button>
+              <button
+                onClick={onClose}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#95938e] hover:text-[#f6f5f2] hover:bg-white/[0.06] transition-colors duration-150"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
           {/* Collections */}
           <div className="flex flex-col gap-2 px-5 pb-5">
-            {families.length === 0 && (
+            {neuOffen && (
+              <div className="rounded-[14px] bg-[#151517] p-2 shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)] animate-rise-in">
+                <div className="flex items-center gap-2">
+                  <input
+                    autoFocus
+                    value={neuName}
+                    onChange={(e) => setNeuName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void neuAnlegen();
+                      if (e.key === "Escape") {
+                        e.stopPropagation();
+                        neuAbbrechen();
+                      }
+                    }}
+                    placeholder="New collection name"
+                    className="flex-1 min-w-0 h-9 rounded-[9px] bg-black/30 px-3 text-[13px] text-[#f6f5f2] placeholder:text-[#767470] outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.5)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={neuAbbrechen}
+                    className="h-9 px-3 rounded-[9px] text-[12.5px] text-[#95938e] hover:text-[#f6f5f2] hover:bg-white/[0.05] transition-colors duration-150"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!neuName.trim() || neuLaeuft}
+                    onClick={() => void neuAnlegen()}
+                    className="h-9 px-3.5 rounded-[9px] bg-[#D39448] text-[#020508] text-[12.5px] font-medium disabled:opacity-40 hover:bg-[#e2b57c] transition-colors duration-150"
+                  >
+                    {neuLaeuft ? "Creating…" : "Create"}
+                  </button>
+                </div>
+                {neuFehler && <p className="mt-2 px-1 text-[12px] text-[#e0664f]">{neuFehler}</p>}
+              </div>
+            )}
+
+            {families.length === 0 && !neuOffen && (
               <div className="flex flex-col items-center justify-center text-center py-10">
                 <div className="flex items-end gap-1.5 mb-4" aria-hidden>
                   {[-8, 0, 8].map((r, i) => (
@@ -165,8 +249,8 @@ export function SavedCollectionsPopover({
                     />
                   ))}
                 </div>
-                <p className="text-[13.5px] font-medium text-[#f2f1ee]">Nothing saved for {creator.name} yet.</p>
-                <p className="mt-1 text-[12px] text-[#8b8984]">Hit Quicksave on any reel and it lands here.</p>
+                <p className="text-[13.5px] font-medium text-[#f6f5f2]">Nothing saved for {creator.name} yet.</p>
+                <p className="mt-1 text-[12px] text-[#95938e]">Hit Quicksave on any reel and it lands here.</p>
               </div>
             )}
 
@@ -188,6 +272,7 @@ export function SavedCollectionsPopover({
 
               const versionierbar = isVersionableCollection(current.name);
               const offen = versionenOffen === familyKey;
+              const leuchtet = family.some((f) => f.id === frisch);
 
               return (
                 <div
@@ -195,7 +280,7 @@ export function SavedCollectionsPopover({
                   onClick={() => oeffnen(current.id)}
                   className={`group cursor-pointer rounded-[14px] py-3 pl-4 pr-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] hover:bg-[#18181b] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.35)] transition-[background-color,box-shadow] duration-200 animate-rise-in ${
                     offen ? "bg-[#18181b]" : "bg-[#151517]"
-                  }`}
+                  }${leuchtet ? " !shadow-[inset_0_0_0_1px_rgba(234,192,136,0.6)]" : ""}`}
                   style={{ animationDelay: `${fi * 40}ms` }}
                 >
                   <div className="flex items-center gap-4">
@@ -207,7 +292,7 @@ export function SavedCollectionsPopover({
                             <Bookmark size={11} className="text-[#EAC088] fill-[#EAC088]" />
                           </span>
                         )}
-                        <p className="text-[14.5px] font-medium text-[#f2f1ee] truncate">{current.name}</p>
+                        <p className="text-[14.5px] font-medium text-[#f6f5f2] truncate">{current.name}</p>
                         {versionierbar && (
                           <button
                             type="button"
@@ -223,7 +308,7 @@ export function SavedCollectionsPopover({
                             } ${
                               offen
                                 ? "text-[#EAC088] bg-[rgba(234,192,136,0.12)]"
-                                : "text-[#a9a7a2] bg-white/[0.06] hover:text-[#f2f1ee] hover:bg-white/[0.1]"
+                                : "text-[#b7b5b0] bg-white/[0.06] hover:text-[#f6f5f2] hover:bg-white/[0.1]"
                             }`}
                           >
                             {family.length} {family.length === 1 ? "version" : "versions"}
@@ -231,7 +316,7 @@ export function SavedCollectionsPopover({
                           </button>
                         )}
                       </div>
-                      <p className="mt-1 text-[12px] text-[#8b8984] truncate">
+                      <p className="mt-1 text-[12px] text-[#95938e] truncate">
                         {n} {n === 1 ? "concept" : "concepts"}
                         <span className="mx-1.5 text-[#4a4946]">·</span>
                         updated {zeit}
@@ -247,7 +332,7 @@ export function SavedCollectionsPopover({
 
                     {/* Inhalt der Collection, neueste zuerst */}
                     {n === 0 ? (
-                      <span className="shrink-0 text-[12px] text-[#6b6964]">Empty for now</span>
+                      <span className="shrink-0 text-[12px] text-[#767470]">Empty for now</span>
                     ) : (
                       <div className="flex shrink-0 items-center gap-1">
                         {sichtbar.map((k, i) => {
@@ -267,7 +352,7 @@ export function SavedCollectionsPopover({
                           );
                         })}
                         {mehr > 0 && (
-                          <div className="flex h-[60px] w-[34px] items-center justify-center rounded-[6px] bg-white/[0.04] text-[11.5px] font-medium tabular-nums text-[#a9a7a2] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+                          <div className="flex h-[60px] w-[34px] items-center justify-center rounded-[6px] bg-white/[0.04] text-[11.5px] font-medium tabular-nums text-[#b7b5b0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
                             +{mehr}
                           </div>
                         )}
@@ -303,12 +388,12 @@ export function SavedCollectionsPopover({
                               title={`${f.name} · ${f.concepts.length} ${f.concepts.length === 1 ? "concept" : "concepts"}`}
                               className={`inline-flex shrink-0 items-center gap-2 h-8 px-3 rounded-[8px] text-[12.5px] transition-colors duration-150 ${
                                 gewaehlt
-                                  ? "text-[#f2f1ee] bg-[#222226] shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45),0_1px_2px_rgba(0,0,0,0.5)]"
-                                  : "text-[#8b8984] hover:text-[#f2f1ee] hover:bg-white/[0.04]"
+                                  ? "text-[#f6f5f2] bg-[#222226] shadow-[inset_0_0_0_1px_rgba(234,192,136,0.45),0_1px_2px_rgba(0,0,0,0.5)]"
+                                  : "text-[#95938e] hover:text-[#f6f5f2] hover:bg-white/[0.04]"
                               }`}
                             >
                               V{nummer}
-                              <span className={`tabular-nums text-[11px] ${gewaehlt ? "text-[#EAC088]" : "text-[#6b6964]"}`}>
+                              <span className={`tabular-nums text-[11px] ${gewaehlt ? "text-[#EAC088]" : "text-[#767470]"}`}>
                                 {f.concepts.length}
                               </span>
                             </button>

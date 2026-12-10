@@ -26,7 +26,7 @@ import {
   UsersRound,
   X,
   Zap,
-} from "lucide-react";
+} from "../../lib/icons";
 import { KOPF_KUERZEL, KOPF_RAHMEN, KOPF_TITEL, KOPF_UNTERZEILE } from "../../lib/pageHeader";
 import {
   Auftritt,
@@ -96,10 +96,13 @@ export function TeamPage({
   userId,
   role,
   creators,
+  zeigeSydney = false,
 }: {
   workspaceId: string;
   userId: string;
   role?: string;
+  /** Sydney gibt es nur fuer Emre (06.12.2026): Haekchen und Schild sonst unsichtbar. */
+  zeigeSydney?: boolean;
   /** Die echten Creator des Arbeitsbereichs. Jedes Mitglied arbeitet auf
    *  dem ganzen Bestand -- der Avatar-Stapel in der Tabelle zeigt also
    *  wirklich, worauf jemand Zugriff hat, und ist keine Attrappe. */
@@ -485,6 +488,7 @@ export function TeamPage({
       {reiter === "invites" && (
         <EinladungenReiter
           invites={invites}
+          zeigeSydney={zeigeSydney}
           darfVerwalten={darfVerwalten}
           atMax={atMax}
           onZuruecknehmen={(id) => void cancelInvite(id)}
@@ -1142,12 +1146,14 @@ function RollenUndRechte({ members }: { members: TeamMember[] }) {
 
 function EinladungenReiter({
   invites,
+  zeigeSydney,
   darfVerwalten,
   atMax,
   onZuruecknehmen,
   onEinladen,
 }: {
   invites: { id: string; email: string; role: "manager" | "va"; createdAt: string; sydAccess: boolean }[];
+  zeigeSydney: boolean;
   darfVerwalten: boolean;
   atMax: boolean;
   onZuruecknehmen: (id: string) => void;
@@ -1191,7 +1197,7 @@ function EinladungenReiter({
                 <p className="text-[11.5px] text-[#8b93a0]">Invited {vorZeit(e.createdAt)}</p>
               </div>
               <RollenPlakette rolle={e.role} />
-              {e.sydAccess && (
+              {zeigeSydney && e.sydAccess && (
                 <Plakette ton="lila" icon={Building2}>
                   Sydney access
                 </Plakette>
@@ -1247,7 +1253,6 @@ function EinladenFenster({
 }) {
   const [email, setEmail] = useState("");
   const [rolle, setRolle] = useState<"manager" | "va">("va");
-  const [syd, setSyd] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
 
@@ -1258,7 +1263,7 @@ function EinladenFenster({
     }
     setLaeuft(true);
     setFehler(null);
-    const { error } = await onSenden(email.trim(), rolle, syd);
+    const { error } = await onSenden(email.trim(), rolle, false);
     setLaeuft(false);
     if (error) setFehler(error);
     else onSchliessen();
@@ -1319,13 +1324,7 @@ function EinladenFenster({
               </select>
               <p className="mt-[5px] text-[11px] leading-[15px] text-[#8b93a0]">{ROLLE_WAS_DARF[rolle]}</p>
             </Feld>
-            <label className="flex cursor-pointer items-start gap-[10px] rounded-[8px] border border-[#26262b] bg-[#0e0e11] px-[11px] py-[10px]">
-              <input type="checkbox" checked={syd} onChange={(e) => setSyd(e.target.checked)} className="mt-[2px]" />
-              <span>
-                <span className="block text-[12.5px] text-[#f5f5f5]">Sydney Studio access</span>
-                <span className="block text-[11px] text-[#8b93a0]">Lets them open Sydney Studio from the sidebar.</span>
-              </span>
-            </label>
+            {/* Kein Sydney ueber Einladungen, fuer niemanden (Emre 06.12.2026). */}
 
             {fehler && <p className="text-[11.5px] text-[#ff8a8a]">{fehler}</p>}
 

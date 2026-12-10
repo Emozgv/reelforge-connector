@@ -17,7 +17,7 @@ import {
   Send,
   Sparkles,
   X,
-} from "lucide-react";
+} from "../../lib/icons";
 import type { Collection, Creator, CreatorPackage, Language, Setting, SubmissionStatus } from "../../types";
 import type { CreatorsStore } from "../../state/useCreatorsStore";
 import { CONTENT_STYLES } from "../../data/mockData";

@@ -1,0 +1,163 @@
+/* =====================================================================
+   Dashboard im Apple-Stil (Emre 05.12.2026: "Uebernimm alles ins echte
+   Dashboard"). Schicht ueber entwurf18.css; greift, weil die Wurzel des
+   Dashboards zusaetzlich die Klasse "apfel" traegt.
+   Unveraendert und gesperrt: Gold #D39448/#EAC088 samt Knopf-Verlauf,
+   schwarze Flaechen, Rasterlinien #262626, runde Ecken, Phosphor-Symbole.
+   Leitlinie: weniger Deko, Gold nur wo es etwas bedeutet, Hierarchie ueber
+   Schrift statt ueber Rahmen, Glanz und Etiketten.
+   ===================================================================== */
+
+/* ---------- 1. Schrift: die Systemschrift des Macs (SF Pro) ---------- */
+.e18.apfel {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  font-feature-settings: normal;
+  letter-spacing: 0;
+}
+.e18.apfel .num { font-feature-settings: "tnum"; }
+
+/* ---------- 2. Kopf: ruhig statt "Command Center" ---------- */
+.e18.apfel .sheet { background: var(--sheet); }
+/* "REELFORGE COMMAND CENTER" bleibt (Emre 05.12.2026: "das auch wieder back"). */
+.e18.apfel .greet { margin-top: 4px; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.012em; }
+.e18.apfel .greet em { background: none; color: inherit; -webkit-background-clip: border-box; background-clip: border-box; }
+.e18.apfel .hero { padding-top: 34px; padding-bottom: 28px; }
+
+.e18.apfel .btn { height: 34px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; }
+.e18.apfel .btn-gold { border-color: transparent; box-shadow: none; }
+.e18.apfel .btn-gold svg.lucide:last-child { display: none; }
+.e18.apfel .btn-dark { background: rgba(255,255,255,0.09); border: 0; box-shadow: none; }
+.e18.apfel .btn-dark:hover { background: rgba(255,255,255,0.13); }
+.e18.apfel .btn-dark svg.lucide { color: var(--t2); }
+.e18.apfel .btn:active { transform: scale(0.98); }
+.e18.apfel .avatar-me { background: #3a3a3e; color: var(--t1); }
+
+/* ---------- 3. Ueberschriften und "Show all" ---------- */
+.e18.apfel .area-head h2,
+.e18.apfel .wo-kopf b { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.e18.apfel .area-head .sub,
+.e18.apfel .wo-kopf span { font-size: 13px; color: var(--t3); }
+.e18.apfel .more { color: var(--t2); font-size: 13px; font-weight: 500; }
+.e18.apfel .more svg.lucide { display: none; }
+.e18.apfel .more:hover { background: none; color: var(--gold-light); }
+.e18.apfel .wo-kopf .more { color: var(--t2); }
+
+/* ---------- 4. Flaechen: keine Kaesten in Kaesten ---------- */
+.e18.apfel .wo-panel { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.055); border-radius: 16px; }
+
+.e18.apfel .wo-panel { display: flex; flex-direction: column; padding: 20px 22px; }
+.e18.apfel .wo-tage { flex: 1; gap: 0; }
+.e18.apfel .wo-tag { min-height: 0; padding: 4px 12px 0; border-radius: 0; background: none; box-shadow: none; }
+.e18.apfel .wo-tag + .wo-tag,
+.e18.apfel .wo-tag.heute + .wo-tag,
+.e18.apfel .wo-tag + .wo-tag.heute { box-shadow: inset 1px 0 0 rgba(255,255,255,0.06); }
+.e18.apfel .wo-tag.heute { background: none; }
+.e18.apfel .wo-tag:first-child { padding-left: 0; }
+.e18.apfel .wo-tag.vorbei { opacity: 1; }
+.e18.apfel .wo-tag.vorbei .wo-zahl { color: var(--t3); }
+.e18.apfel .wo-tn { align-items: center; font-size: 12px; font-weight: 500; color: var(--t3); }
+.e18.apfel .wo-tn .num { min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 600; color: var(--t2); }
+.e18.apfel .wo-tag.heute .wo-tn { color: var(--gold-light); }
+.e18.apfel .wo-tag.heute .wo-tn .num { background: var(--gold); color: var(--gold-ink); }
+.e18.apfel .wo-zahl { margin-top: 14px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.e18.apfel .wo-zl { font-size: 12px; margin-bottom: 0; }
+.e18.apfel .wo-stapel { margin-top: 12px; }
+.e18.apfel .wo-tage { margin-bottom: 18px; }
+.e18.apfel .wo-fuss { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+
+.e18.apfel .dl-prio { display: none; }
+.e18.apfel .dl-zeile { height: 48px; border-top-color: rgba(255,255,255,0.06); }
+.e18.apfel .dl-was b { font-size: 13.5px; }
+.e18.apfel .dl-was small { font-size: 12px; }
+.e18.apfel .dl-wann { font-size: 13px; color: var(--t3); }
+.e18.apfel .dl-wann.heute { color: var(--gold-light); font-weight: 600; }
+.e18.apfel .dl-wann.ueber { color: #ff8a75; font-weight: 600; }
+
+/* ---------- 5. Creator-Karten ---------- */
+.e18.apfel .crew-row { gap: 16px; }
+.e18.apfel .ck { border-radius: 16px; }
+.e18.apfel .ck-cover { border-radius: 15px 15px 0 0; height: 120px; }
+.e18.apfel .ck-av { box-shadow: 0 0 0 3px #111114; }
+.e18.apfel .ck-kopf b { font-size: 15px; font-weight: 600; }
+.e18.apfel .ck-zeile { font-size: 12.5px; color: var(--t3); }
+.e18.apfel .ck-naechste { border-top-color: rgba(255,255,255,0.06); font-size: 13px; }
+.e18.apfel .ck-naechste .nm { color: var(--t1); font-weight: 500; }
+.e18.apfel .meter { gap: 0; width: 56px; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.1); }
+.e18.apfel .meter i { flex: 1; width: auto; height: 4px; border-radius: 0; background: transparent; }
+.e18.apfel .meter i.an { background: var(--gold); }
+.e18.apfel .ck:hover, .e18.apfel .ck:focus-visible { --ck-rand: rgba(255,255,255,0.22); box-shadow: none; }
+
+/* ---------- 6. Recent Concepts ---------- */
+.e18.apfel .reels { gap: 14px; }
+.e18.apfel .reel .frame { border-radius: 12px; box-shadow: none; }
+.e18.apfel .frame::after { background: linear-gradient(180deg, rgba(0,0,0,0.28), transparent 22%); }
+.e18.apfel .r-top .tag { height: auto; padding: 0; background: none; box-shadow: none; font-size: 11.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.e18.apfel .r-av { box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+.e18.apfel .cap { padding-top: 9px; }
+.e18.apfel .cap b { font-size: 13px; font-weight: 600; }
+.e18.apfel .cap small { font-size: 12px; color: var(--t3); }
+.e18.apfel .cap small.wo { margin-top: 2px; color: var(--t2); }
+.e18.apfel .cap small.wo svg.lucide { display: none; }
+.e18.apfel .reel:hover .frame { box-shadow: none; transform: none; filter: brightness(1.06); }
+.e18.apfel .reel:hover .cap b { color: var(--t1); }
+
+/* ---------- 7. Up next ---------- */
+.e18.apfel .ag { padding: 10px; border-radius: 10px; }
+.e18.apfel .ag-text b { font-size: 13.5px; font-weight: 600; }
+.e18.apfel .ag-text small { font-size: 12.5px; }
+.e18.apfel .ag-rechts { font-size: 13px; color: var(--t3); }
+.e18.apfel .ag:hover .ag-text b { color: var(--t1); }
+.e18.apfel .ag:hover { background: rgba(255,255,255,0.05); }
+.e18.apfel .actions-area { background: none; }
+.e18.apfel .woche .sublabel { font-size: 13px; }
+.e18.apfel .woche .sublabel svg.lucide { color: var(--t3); }
+.e18.apfel .woche-reel .bild { border-radius: 8px; box-shadow: none; }
+
+/* ---------- 8. Collections-Tabelle wie eine Mac-Liste ---------- */
+.e18.apfel .tabelle { border-radius: 0; box-shadow: none; overflow: visible; }
+.e18.apfel .tb-kopf { height: 32px; padding: 0 12px; background: none; font-size: 12px; font-weight: 500; letter-spacing: 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.e18.apfel .tb-zeile { padding-left: 12px; padding-right: 12px; border-radius: 10px; }
+.e18.apfel .tb-zeile + .tb-zeile { border-top: 0; box-shadow: 0 -1px 0 rgba(255,255,255,0.06); }
+.e18.apfel .tb-zeile:hover { background: rgba(255,255,255,0.04); box-shadow: none; }
+.e18.apfel .tb-zeile:hover + .tb-zeile { box-shadow: none; }
+.e18.apfel .tb-zeile:hover .sz-text b { color: var(--t1); }
+.e18.apfel .sz-text b { font-weight: 600; }
+.e18.apfel .st-summe { font-size: 13px; }
+.e18.apfel .cwahl-knopf { background: rgba(255,255,255,0.07); box-shadow: none; }
+
+/* ---------- 9. Zeitraum-Schalter wie bei macOS ---------- */
+.e18.apfel .seg { padding: 2px; border-radius: 9px; background: rgba(255,255,255,0.07); box-shadow: none; }
+.e18.apfel .seg button { border-radius: 7px; color: var(--t2); font-weight: 500; }
+.e18.apfel .seg button.on { background: rgba(255,255,255,0.16); color: var(--t1); box-shadow: 0 1px 2px rgba(0,0,0,0.4); font-weight: 600; }
+
+/* ---------- Hoehen This week / Deadlines (05.12.2026, Emre: "Hoehen
+   anpassen und verfeinern") ----------
+   Die Tagesspalten sind Kalenderzellen: Tag oben, Zahl, Gesichter unten
+   an der Zelle. So fuellt die Woche die Hoehe der Deadlines ohne leeres
+   Band. Die Deadline-Zeilen etwas dichter, damit beide Kaesten nah
+   beieinander liegen. Leere Tage leise ("No reels" statt grosser Null),
+   kein abgeschnittener Text mehr. */
+.e18.apfel .oben { align-items: stretch; }
+.e18.apfel .wo-tag { padding-bottom: 2px; }
+.e18.apfel .wo-zahl { margin-top: 16px; font-size: 30px; line-height: 34px; }
+.e18.apfel .wo-zl { margin-top: 2px; }
+.e18.apfel .wo-stapel { margin-top: auto; padding-top: 14px; }
+.e18.apfel .wo-tag .wo-zahl.null { font-weight: 500; color: rgba(255,255,255,0.2); }
+.e18.apfel .wo-tag .wo-zahl.null + .wo-zl { color: rgba(255,255,255,0.32); }
+.e18.apfel .wo-tage { margin-bottom: 16px; }
+.e18.apfel .wo-fuss { padding-top: 14px; }
+.e18.apfel .dl-zeile { height: 44px; }
+.e18.apfel .dl-zeile .tb-av { width: 24px; height: 24px; }
+.e18.apfel .dl-was b { line-height: 18px; }
+.e18.apfel .dl-was small { line-height: 16px; }
+.e18.apfel .wo-panel:has(.dl-leer) .dl-leer { flex: 1; display: grid; place-items: center; padding: 12px 0; }
+
+/* Woche etwas hoeher (Emre 05.12.2026: "bisschen mit der Hoehe breiter"):
+   mehr Luft ueber und unter der Zahl, Spalten mindestens 150 px. */
+.e18.apfel .wo-panel { padding-top: 22px; padding-bottom: 22px; }
+.e18.apfel .wo-kopf { margin-bottom: 20px; }
+.e18.apfel .wo-tag { min-height: 150px; padding-top: 6px; padding-bottom: 6px; }
+.e18.apfel .wo-zahl { margin-top: 24px; }
+.e18.apfel .wo-zl { margin-top: 4px; }
+.e18.apfel .wo-tage { margin-bottom: 20px; }
+.e18.apfel .wo-fuss { padding-top: 16px; }

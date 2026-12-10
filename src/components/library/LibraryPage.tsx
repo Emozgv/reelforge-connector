@@ -1,67 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Auftritt } from "../shared/v3";
-import { KOPF_ABSTAND, KOPF_KUERZEL, KOPF_TITEL, KOPF_UNTERZEILE } from "../../lib/pageHeader";
 import {
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
-  Clapperboard,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
   Download,
+  Film,
   FolderOpen,
   Heart,
-  Image as ImageIcon,
-  Library as LibraryIcon,
-  MonitorSmartphone,
   MoreVertical,
   Play,
   Search,
-  Sparkles,
-} from "lucide-react";
-import type { Collection, Creator, RegenerationReason } from "../../types";
+  Smartphone,
+  X,
+} from "../../lib/icons";
+import type { Collection, Creator, RegenerationReason, Submission } from "../../types";
 import { DriveGlyph } from "../collections/DriveGlyph";
-import { FinishedBatchView } from "./FinishedBatchView";
+import { LieferOrdner } from "./LieferOrdner";
+import type { Art, Baum } from "../../lib/lieferOrdner";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
-import { GOLD_AUSWAHL_RAND, GOLD_AUSWAHL_SCHATTEN } from "../../lib/goldRing";
-import { panelStil, KARTE_FUELLUNG, PANEL_RAND } from "../../lib/panelLook";
+import "../../styles/familie.css";
+import "../production/production.css";
+import "./library.css";
 
-// Umsetzung des Referenzbildes (Figma 3378:3 traegt nur dieses Bild, keine
-// Ebenen -- die Masse sind also am Bild abgelesen und auf den Massstab der
-// uebrigen Seiten gebracht, nicht aus Figma ausgelesen). Flaechen, Rahmen,
-// Schatten und der Sternenhimmel kommen aus der bestehenden DNA
-// (Dashboard -> Research Accounts -> Collections -> Production), damit die
-// Seite nicht aus der App faellt.
-//
-// Wo das Bild etwas zeigt, das es im Bestand nicht gibt, steht es an Ort
-// und Stelle dabei. Nichts davon wurde erfunden.
+// Library im Familien-Stil (06.12.2026, Emres Wahl): Entwurf A -- Liste der
+// Lieferungen links, die gewaehlte Lieferung rechts in einer Karte. Ein Griff
+// an der linken Kante der Karte klappt sie gross auf (Entwurf C): die Liste
+// wird schmal, die Karte zeigt alle Reels. Die Seite merkt sich, ob zuletzt
+// auf- oder zugeklappt war. Was die Seite tut, ist unveraendert geblieben.
 
-// MASSSTAB: Der Entwurf ist fuer 1672 Punkte Fensterbreite gezeichnet,
-// gearbeitet wird bei rund 1509 -- aus Emres Screenshot zurueckgerechnet
-// (die Seitenleiste ist 215 Punkte breit und misst dort 285 von 2000).
-// Sein Inhaltsbereich hat damit 1294 statt 1434 Punkte. Feste Masse aus dem
-// Entwurf fuellen dort 10 Prozent mehr Flaeche und wirken herangezoomt;
-// deshalb sind Schriften, Zeilenhoehen, Kaesten und Panelbreite hier mit
-// 0,9 auf diese Breite gebracht. Die Verhaeltnisse des Entwurfs bleiben.
-//
-// Alle Flaechen- und Randwerte hier sind am Referenzbild gemessen (1672x941,
-// also fast Bildpunkt fuer Bildpunkt dieselbe Breite wie die App bei 1671):
-//
-//   Seitenhintergrund      #010304
-//   Filterleiste           Fuellung #060606, Rand #16120c (warm), 76 hoch
-//   Zeile                  Fuellung #040608, Rand #0f1112
-//   Zeile ausgewaehlt      Rand #77582f, Fuellung #080809
-//   rechtes Panel          Fuellung #060809, Rand #0f1112, 510 breit
-//
-// Der Punkt, den das Bild macht und den die erste Fassung verfehlt hat: die
-// Tiefe kommt aus duennen Linien auf fast schwarzem Grund, nicht aus grauen
-// Flaechen. Vorher lagen die Zeilen auf #111114 und schwammen als graue
-// Bloecke; jetzt traegt sie der Rand.
-const PANEL = "rounded-xl border border-[#1a130b]";
-const PANEL_STYLE = panelStil(true);
+const MERKEN = "rf-library-gross";
 
-const GOLD_CTA = {
-  backgroundImage: "linear-gradient(90deg, #D39448, #EAC088)",
-  boxShadow: "0 6px 20px -6px rgba(211,148,72,0.55)",
-} as const;
+// Emre 07.12.2026: je Creatorin stehen hoechstens so viele Lieferungen in
+// der Liste, die neueste oben. Der Rest steckt im Fenster ("Show all").
+const JE_CREATORIN = 5;
 
 type Sortierung = "newest" | "oldest" | "assets";
 
@@ -92,31 +67,18 @@ interface Lieferung {
   creator?: Creator;
   favorited: boolean;
   approvedAt?: string;
-  // Woher der Stapel stammt. Der Entwurf zeigt hier drei Quellen; im
-  // Bestand gibt es nur die Herkunft, die beim Speichern eines Konzepts
-  // mitgeschrieben wurde (sourceLabel). Steht dort nichts, bleibt es bei
-  // "ReelForge" -- das stimmt fuer jede ausgelieferte Charge.
-  quelle: string;
   // Ging an Sydney statt an ReelForge -- siehe das SYD-Schild in der Zeile.
   syd?: boolean;
-}
-
-function quelleVonStapel(label?: string): string {
-  if (!label) return "ReelForge";
-  if (label.toLowerCase().includes("drive")) return "Drive";
-  return label;
-}
-
-function QuellenZeichen({ quelle, size = 12 }: { quelle: string; size?: number }) {
-  if (quelle === "Drive") return <DriveGlyph size={size} />;
-  if (quelle === "ReelForge") return <Sparkles size={size} />;
-  return <MonitorSmartphone size={size} />;
+  // Wer die Lieferung geschickt hat (Spalte "From" in der Liste). Heute
+  // gibt es nur ReelForge und Sydney; "app" ist fuer die Creator-App
+  // vorbereitet (die Creatorin schickt selbst), die es noch nicht gibt.
+  von: "reelforge" | "sydney" | "app";
 }
 
 // Kachel mit echtem Bild, sonst dem gespeicherten Verlauf.
 function Kachel({ v, klasse }: { v?: Vorschau; klasse: string }) {
   const [fehlt, setFehlt] = useState(false);
-  if (!v) return <span className={`${klasse} block bg-white/[0.03]`} />;
+  if (!v) return <span className={klasse} />;
   if (v.thumbnailUrl && !fehlt) {
     return (
       <img
@@ -124,70 +86,102 @@ function Kachel({ v, klasse }: { v?: Vorschau; klasse: string }) {
         alt=""
         loading="lazy"
         onError={() => setFehlt(true)}
-        className={`${klasse} block object-cover`}
+        className={klasse}
       />
     );
   }
-  return <span className={`${klasse} block`} style={{ background: v.thumbGradient ?? DEFAULT_THUMB_GRADIENT }} />;
+  return <span className={klasse} style={{ background: v.thumbGradient ?? DEFAULT_THUMB_GRADIENT }} />;
 }
 
-// Auswahlfeld im Stil des Bildes: kleine Beschriftung oben, Wert darunter.
-function Filterfeld({
-  label,
-  wert,
-  breite,
-  aktiv = true,
-  titel,
-  children,
-  offen,
-  setOffen,
-}: {
-  label: string;
-  wert: string;
-  breite: string;
-  aktiv?: boolean;
-  titel?: string;
-  children?: React.ReactNode;
-  offen?: boolean;
-  setOffen?: (v: boolean) => void;
-}) {
+// Datum aus "6 Nov 2026 · 15:40" (so schreibt die App es) oder aus einem
+// Zeitstempel der Datenbank -- angezeigt wird nur der Tag.
+function nurTag(wert?: string): string {
+  if (!wert) return "";
+  if (wert.includes(" · ")) return wert.split(" · ")[0];
+  const d = new Date(wert);
+  return isNaN(d.getTime()) ? wert : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// Zeitpunkt aus "6 Nov 2026 · 15:40" fuer die Sortierung. Vorher wurde
+// dieser Text wie ein Wort verglichen, dadurch stand z. B. der 13. Oktober
+// unter dem 23. August.
+const MONATE = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function zeitpunkt(wert: string): number {
+  const m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})(?: · (\d{1,2}):(\d{2}))?/.exec(wert.trim());
+  if (m) {
+    const monat = MONATE.indexOf(m[2].toLowerCase());
+    if (monat >= 0) return new Date(+m[3], monat, +m[1], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime();
+  }
+  const d = new Date(wert).getTime();
+  return isNaN(d) ? 0 : d;
+}
+
+function Bild({ v, klasse = "lib-cv" }: { v?: Vorschau; klasse?: string }) {
   return (
-    <div className={`relative shrink-0 ${breite}`}>
-      <button
-        onClick={() => aktiv && setOffen?.(!offen)}
-        title={titel}
-        className={[
-          "w-full h-[44px] px-3 rounded-lg border border-[#1b1d1f] bg-[#08090a] flex items-center gap-2 text-left transition-colors duration-150",
-          aktiv ? "hover:border-[#D39448]/35" : "opacity-70 cursor-default",
-        ].join(" ")}
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-[9.5px] text-[#77787d] leading-none">{label}</span>
-          <span className="block mt-[3px] text-[12px] text-neutral-100 leading-none truncate">{wert}</span>
-        </span>
-        <ChevronDown size={13} className="shrink-0 text-[#939398]" />
-      </button>
-      {offen && children && (
-        <div className="absolute left-0 top-[50px] z-30 w-full min-w-[170px] rounded-lg surface-panel-strong p-1 animate-fade-in">
-          {children}
-        </div>
-      )}
-    </div>
+    <span className={klasse}>
+      <Kachel v={v} klasse="" />
+    </span>
   );
 }
 
-function Menuepunkt({ label, gewaehlt, onClick }: { label: string; gewaehlt: boolean; onClick: () => void }) {
+function Avatar({ c, g = 20 }: { c?: Creator; g?: number }) {
+  if (!c) return null;
   return (
-    <button
-      onClick={onClick}
-      className={[
-        "w-full text-left px-2.5 py-1.5 rounded-md text-[12px] transition-colors",
-        gewaehlt ? "text-neutral-100 bg-white/[0.06]" : "text-neutral-300 hover:bg-white/[0.06]",
-      ].join(" ")}
-    >
-      {label}
-    </button>
+    <span className="av" style={{ width: g, height: g, ...(c.profileImage ? {} : { background: c.avatarColor }) }}>
+      {c.profileImage ? <img src={c.profileImage} alt="" /> : c.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+    </span>
   );
+}
+
+// "ruhig" (Emre 07.12.2026, Stil A): in der Liste nur Punkt und Text, ohne Schild.
+function Status({ b, ruhig }: { b: { approvedAt?: string }; ruhig?: boolean }) {
+  return (
+    <span className={`${ruhig ? "lib-st-ruhig" : "lib-st"} ${b.approvedAt ? "ok" : "lief"}`}>
+      <i />
+      {b.approvedAt ? "Approved" : "To review"}
+    </span>
+  );
+}
+
+// Spalte "From": wer geschickt hat, nur der Name (Emre 07.12.2026: "edited for" weg). Sydney sieht nur der Sydney-Owner; fuer
+// alle anderen steht dort neutral "Editing team". Im Block der Creatorin
+// steht ihr Name schon oben, deshalb bei ihrer eigenen App-Lieferung nur
+// "Her app".
+function Absender({ b, zeigeSydney }: { b: Lieferung; zeigeSydney: boolean }) {
+  if (b.von === "app") {
+    return (
+      <span className="lib-von" title="Her app">
+        <span className="z app"><Smartphone size={13} /></span>
+        <span><b>Her app</b></span>
+      </span>
+    );
+  }
+  if (b.von === "sydney") {
+    return zeigeSydney ? (
+      <span className="lib-von" title="Sydney">
+        <span className="z syd">S</span>
+        <span><b>Sydney</b></span>
+      </span>
+    ) : (
+      <span className="lib-von" title="Editing team">
+        <span className="z rf"><Film size={12} /></span>
+        <span><b>Editing team</b></span>
+      </span>
+    );
+  }
+  return (
+    <span className="lib-von" title="ReelForge">
+      <span className="z rf"><img src="/rf-mark.png" alt="" /></span>
+      <span><b>ReelForge</b></span>
+    </span>
+  );
+}
+
+// Derselbe Absender als reiner Name, fuer die Kennzahlen der Karte.
+function vonName(b: Lieferung, zeigeSydney: boolean): string {
+  if (b.von === "app") return "Her app";
+  if (b.von === "sydney") return zeigeSydney ? "Sydney" : "Editing team";
+  return "ReelForge";
 }
 
 export function LibraryPage({
@@ -197,6 +191,8 @@ export function LibraryPage({
   onToggleFavorite,
   onApprove,
   onUploadFinishedVideo,
+  zeigeSydney = false,
+  ladeBaum,
 }: {
   creators: Creator[];
   collections: Collection[];
@@ -210,6 +206,10 @@ export function LibraryPage({
   onToggleFavorite: (collectionId: string, submissionId: string, favorited: boolean) => void;
   onApprove: (collectionId: string, submissionId: string) => void;
   onUploadFinishedVideo: (collectionId: string, conceptId: string, file: File) => Promise<{ error: string | null }>;
+  // Das Sydney-Schild sieht nur der Sydney-Owner (Emre, 06.12.2026).
+  zeigeSydney?: boolean;
+  // Nur fuer die lokale Vorschau mit Beispieldaten.
+  ladeBaum?: (art: Art, submissionId: string) => Promise<Baum>;
 }) {
   const [openSubmissionId, setOpenSubmissionId] = useState<string | null>(null);
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
@@ -219,6 +219,20 @@ export function LibraryPage({
   const [sortierung, setSortierung] = useState<Sortierung>("newest");
   const [offen, setOffen] = useState<string | null>(null);
   const [menueId, setMenueId] = useState<string | null>(null);
+  // Ist unter dem Knopf zu wenig Platz, klappt das Menue nach oben auf.
+  const [menueHoch, setMenueHoch] = useState(false);
+  // Fenster "alle Lieferungen" (wie bei Production), mit der Creatorin vorgewaehlt.
+  const [fenster, setFenster] = useState<{ creatorId: string | "all" } | null>(null);
+  const [gross, setGross] = useState(() => {
+    try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; }
+  });
+  function umklappen() {
+    setMenueId(null);
+    setGross((v) => {
+      try { localStorage.setItem(MERKEN, v ? "0" : "1"); } catch { /* ohne Speicher eben nicht gemerkt */ }
+      return !v;
+    });
+  }
 
   // Ein Druck irgendwo sonst schliesst die offenen Menues.
   useEffect(() => {
@@ -229,8 +243,15 @@ export function LibraryPage({
         setMenueId(null);
       }
     }
+    function beiTaste(e: KeyboardEvent) {
+      if (e.key === "Escape") { setOffen(null); setMenueId(null); }
+    }
     document.addEventListener("pointerdown", beiDruck);
-    return () => document.removeEventListener("pointerdown", beiDruck);
+    document.addEventListener("keydown", beiTaste);
+    return () => {
+      document.removeEventListener("pointerdown", beiDruck);
+      document.removeEventListener("keydown", beiTaste);
+    };
   }, [offen, menueId]);
 
   const alle: Lieferung[] = useMemo(
@@ -238,7 +259,7 @@ export function LibraryPage({
       collections.flatMap((c) =>
         c.submissions
           .filter((s) => s.status === "Finished")
-          .map((s) => {
+          .map((s): Lieferung => {
             const konzepte = c.concepts.filter((k) => s.conceptIds.includes(k.video.id));
             const [datum, uhrzeit] = s.sentAt.split(" · ");
             return {
@@ -260,7 +281,7 @@ export function LibraryPage({
               creator: creators.find((cr) => cr.id === c.creatorId),
               favorited: s.favorited,
               approvedAt: s.approvedAt,
-              quelle: quelleVonStapel(konzepte.find((k) => k.sourceLabel)?.sourceLabel),
+              von: "reelforge",
             };
           })
           .concat(
@@ -268,7 +289,7 @@ export function LibraryPage({
             // in derselben Liste stehen koennen -- nur mit SYD-Schild.
             (c.sydSubmissions ?? [])
               .filter((s) => s.status === "Finished")
-              .map((s, i) => {
+              .map((s, i): Lieferung => {
                 const konzepte = c.concepts.filter((k) => k.status !== "Rejected");
                 const [datum, uhrzeit] = s.sentAt.split(" · ");
                 return {
@@ -288,10 +309,10 @@ export function LibraryPage({
                     duration: k.video.duration,
                   })),
                   creator: creators.find((cr) => cr.id === c.creatorId),
-                  favorited: false,
-                  approvedAt: undefined,
-                  quelle: quelleVonStapel(konzepte.find((k) => k.sourceLabel)?.sourceLabel),
+                  favorited: !!s.favorited,
+                  approvedAt: s.approvedAt,
                   syd: true,
+                  von: "sydney",
                 };
               })
           )
@@ -313,12 +334,29 @@ export function LibraryPage({
     });
     return [...gefiltert].sort((a, b) => {
       if (sortierung === "assets") return b.conceptCount - a.conceptCount;
-      const richtung = a.sentAt.localeCompare(b.sentAt);
+      const richtung = zeitpunkt(a.sentAt) - zeitpunkt(b.sentAt);
       return sortierung === "oldest" ? richtung : -richtung;
     });
   }, [alle, creatorId, status, suche, sortierung]);
 
-  const aktiv = sichtbar.find((b) => b.submissionId === gewaehlt) ?? sichtbar[0];
+  // Emre 07.12.2026: die Liste nach Creatorin geordnet, innerhalb der
+  // Creatorin in der gewaehlten Sortierung (Newest: das Neueste oben, alles
+  // andere rutscht nach unten). Die Creatorinnen selbst folgen der
+  // Sortierung (wer die neueste Lieferung hat, steht oben). Sichtbar sind je
+  // Creatorin hoechstens JE_CREATORIN, alle stehen im Fenster.
+  const gruppen = useMemo(() => {
+    const reihe: { schluessel: string; creator?: Creator; lieferungen: Lieferung[] }[] = [];
+    for (const b of sichtbar) {
+      const schluessel = b.creator?.id ?? "ohne";
+      let g = reihe.find((x) => x.schluessel === schluessel);
+      if (!g) { g = { schluessel, creator: b.creator, lieferungen: [] }; reihe.push(g); }
+      g.lieferungen.push(b);
+    }
+    return reihe;
+  }, [sichtbar]);
+  const inReihe = gruppen.flatMap((g) => g.lieferungen.slice(0, JE_CREATORIN));
+
+  const aktiv = sichtbar.find((b) => b.submissionId === gewaehlt) ?? inReihe[0];
 
   // Der Finished-View bleibt unveraendert die schreibgeschuetzte Ansicht
   // einer Charge -- nie der Collection-Editor.
@@ -327,7 +365,8 @@ export function LibraryPage({
     const submission = collection?.submissions.find((s) => s.id === openSubmissionId);
     if (collection && submission) {
       return (
-        <FinishedBatchView
+        <LieferOrdner
+          art="reelforge"
           collection={collection}
           submission={submission}
           creator={creators.find((cr) => cr.id === collection.creatorId)}
@@ -338,6 +377,37 @@ export function LibraryPage({
           onUploadFinishedVideo={(conceptId, file) => onUploadFinishedVideo(collection.id, conceptId, file)}
           onToggleFavorite={() => onToggleFavorite(collection.id, submission.id, !submission.favorited)}
           onApprove={() => onApprove(collection.id, submission.id)}
+          ladeBaum={ladeBaum}
+        />
+      );
+    }
+    // Emre 07.12.2026: Lieferungen von Sydney liegen nicht bei den
+    // ReelForge-Uebergaben, deshalb ging "Open" bei ihnen ins Leere. Jetzt
+    // oeffnen sie in derselben Ansicht. Favorit und Freigabe speichern in der
+    // Sydney-Tabelle; Nachbesserung und Hochladen gibt es fuer Sydney nicht.
+    const sydLieferung = alle.find((b) => b.von === "sydney" && b.submissionId === openSubmissionId);
+    const sydCollection = sydLieferung && collections.find((c) => c.id === sydLieferung.collectionId);
+    if (sydLieferung && sydCollection) {
+      const nurAnsehen: Submission = {
+        id: sydLieferung.submissionId,
+        index: sydLieferung.index,
+        conceptIds: sydCollection.concepts.filter((k) => k.status !== "Rejected").map((k) => k.video.id),
+        sentAt: sydLieferung.sentAt,
+        status: "Finished",
+        deliveryUrl: sydLieferung.deliveryUrl,
+        favorited: sydLieferung.favorited,
+        approvedAt: sydLieferung.approvedAt,
+      };
+      return (
+        <LieferOrdner
+          art="syd"
+          collection={sydCollection}
+          submission={nurAnsehen}
+          creator={sydLieferung.creator}
+          onBack={() => setOpenSubmissionId(null)}
+          ladeBaum={ladeBaum}
+          onToggleFavorite={() => onToggleFavorite(sydCollection.id, sydLieferung.submissionId, !sydLieferung.favorited)}
+          onApprove={() => onApprove(sydCollection.id, sydLieferung.submissionId)}
         />
       );
     }
@@ -345,471 +415,539 @@ export function LibraryPage({
   }
 
   const aktiverCreator = creators.find((c) => c.id === creatorId);
+  const statusText = status === "all" ? "All" : status === "approved" ? "Approved" : "To review";
+  const sortText = SORTIERUNGEN.find((x) => x.wert === sortierung)?.label ?? "Newest";
+  const neuesteDrive = sichtbar.find((b) => b.deliveryUrl)?.deliveryUrl;
+
+  // Drei-Punkte-Menue einer Lieferung -- dieselben drei Eintraege wie bisher.
+  function menue(b: Lieferung, ort: string) {
+    const id = `${ort}:${b.submissionId}`;
+    const auf = menueId === id;
+    return (
+      <span className="lib-drei-ort" data-menue onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className={`lib-drei${auf ? " offen" : ""}`}
+          aria-label="Delivery actions"
+          aria-haspopup="menu"
+          aria-expanded={auf}
+          onClick={(e) => {
+            setMenueHoch(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 170);
+            setMenueId(auf ? null : id);
+          }}
+        >
+          <MoreVertical size={16} />
+        </button>
+        {auf && (
+          <div className={`menue${menueHoch ? " hoch" : ""}`} role="menu">
+            <button type="button" onClick={() => { setMenueId(null); onToggleFavorite(b.collectionId, b.submissionId, !b.favorited); }}>
+              <Heart size={14} fill={b.favorited ? "currentColor" : "none"} className={b.favorited ? "herz" : ""} />
+              {b.favorited ? "Remove favorite" : "Favorite"}
+            </button>
+            {!b.approvedAt && (
+              <button type="button" onClick={() => { setMenueId(null); onApprove(b.collectionId, b.submissionId); }}>
+                <CheckCircle2 size={14} />
+                Approve delivery
+              </button>
+            )}
+            <button type="button" onClick={() => { setMenueId(null); setOpenSubmissionId(b.submissionId); }}>
+              <Play size={14} />
+              Open delivery
+            </button>
+          </div>
+        )}
+      </span>
+    );
+  }
+
+  function driveLink(b: Lieferung, klasse: string, children: React.ReactNode) {
+    return (
+      <a
+        href={b.deliveryUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => { e.stopPropagation(); if (!b.deliveryUrl) e.preventDefault(); }}
+        title={b.deliveryUrl ? "Open in Drive" : "No Drive folder for this delivery"}
+        className={`${klasse}${b.deliveryUrl ? " da" : " aus"}`}
+      >
+        {children}
+      </a>
+    );
+  }
+
+  const syd = (b: Lieferung) => (zeigeSydney && b.syd ? <span className="lib-syd">SYD</span> : null);
+
+  const waehle = (b: Lieferung) => { setGewaehlt(b.submissionId); setMenueId(null); };
+  const perTaste = (b: Lieferung) => (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); waehle(b); }
+  };
 
   return (
-    <div className="relative h-full overflow-y-auto" style={{ background: "#020203" }}>
-
-      {/* Im Entwurf laeuft der Inhalt von 252 bis 1648, also mit rund 14
-          Punkten Abstand zur Seitenleiste statt der 40, die Collections und
-          Production benutzen. Mit dem engeren Container blieb fuer die Titel
-          zu wenig Platz und sie wurden abgeschnitten -- gemessen: 127 statt
-          der noetigen 165. Deshalb hier die Geometrie des Entwurfs. Die
-          Seite steht damit etwas weiter links als ihre Nachbarn. */}
-      {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen
-          Schlag dazustehen -- derselbe Auftritt wie auf Billing
-          (Emre, 11.10.2026). */}
-      <Auftritt className="relative max-w-[1900px] mx-auto px-6 xl:px-8 pt-8 pb-8">
-
-        {/* Kopf — wie Collections und Production: 34px Ueberschrift,
-            13px Unterzeile, Hauptknopf rechts im festgelegten Gold. */}
-        <div className="relative flex items-start justify-between gap-6">
-          <div className="min-w-0">
-            <span className={KOPF_KUERZEL}>Library</span>
-            <h1 className={KOPF_TITEL}>
-              Your content, organized.
-            </h1>
-            <p className={`${KOPF_UNTERZEILE} text-[#bdbdc1]`}>
-              Every delivered batch, searchable, grouped, and ready to review.
-            </p>
+    <div className="rf-fam rf-prod rf-lib">
+      <Auftritt className="sheet">
+        <section className="hero">
+          <div>
+            <div className="kicker"><b>Library</b></div>
+            <h1 className="title">Your content, organized.</h1>
+            <p className="lede">Every delivered batch, searchable, grouped, and ready to review.</p>
           </div>
-
-          {/* Oeffnet den Drive-Ordner der neuesten Lieferung -- das ist die
-              einzige Drive-Adresse, die es im Bestand gibt. Ohne Lieferung
-              bleibt der Knopf sichtbar, aber ohne Ziel. */}
+          {/* Oeffnet den Drive-Ordner der neuesten Lieferung -- die einzige
+              Drive-Adresse, die es im Bestand gibt. */}
           <a
-            href={sichtbar.find((b) => b.deliveryUrl)?.deliveryUrl ?? undefined}
+            href={neuesteDrive ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
-            title={sichtbar.some((b) => b.deliveryUrl) ? "Open the newest delivery folder in Drive" : "No delivery folder yet"}
-            className="shrink-0 h-9 px-4 rounded-lg flex items-center gap-2 text-[12.5px] font-medium text-[#020508] hover:brightness-110 transition-[filter] duration-150 press-feedback"
-            style={GOLD_CTA}
+            onClick={(e) => { if (!neuesteDrive) e.preventDefault(); }}
+            title={neuesteDrive ? "Open the newest delivery folder in Drive" : "No delivery folder yet"}
+            className={`btn btn-gold${neuesteDrive ? "" : " aus"}`}
+            style={{ textDecoration: "none" }}
           >
-            <FolderOpen size={14} strokeWidth={2.2} />
+            <FolderOpen size={15} />
             Open Drive
           </a>
-        </div>
+        </section>
 
-        {/* Steuerleiste — Umschalter, Suche, Filter, Sortierung. */}
-        {/* Leiste 76 hoch, innen 13 Luft, Kaesten 49 -- am Bild abgelesen. */}
-        <div className={`relative ${KOPF_ABSTAND} ${PANEL} px-3 py-[11px] flex items-center gap-2.5`} style={PANEL_STYLE}>
-          {/* Der Entwurf zeigt einen zweiten Reiter "Assets". Eine
-              Einzelbild-Ansicht gibt es im Bestand nicht; sie zu erfinden
-              waere eine neue Seite. Der Umschalter bleibt deshalb sichtbar
-              und sagt das beim Darueberfahren. */}
-          <div className="shrink-0 h-[44px] p-1 rounded-lg border border-[#1b1d1f] bg-[#08090a] flex items-center gap-1">
-            <span
-              className="h-[34px] px-4 rounded-md flex items-center text-[12.5px] text-[#D39448] border border-[#D39448]/60 bg-[#D39448]/[0.16]"
-            >
-              Deliveries
-            </span>
-            <span
-              title="Single-asset view isn't built yet"
-              className="h-[34px] px-4 rounded-md flex items-center text-[12.5px] text-neutral-500 cursor-default select-none"
-            >
-              Assets
-            </span>
+        <div className="lib-leiste">
+          {/* "Assets" (Einzelbild-Ansicht) gibt es noch nicht -- sichtbar,
+              aber ohne Wirkung, wie bisher. */}
+          <div className="seg">
+            <button type="button" className="on">Deliveries</button>
+            <button type="button" className="aus" title="Single-asset view isn't built yet">Assets</button>
           </div>
 
-          <div className="relative flex-1 min-w-[120px]">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8a9ad]" />
-            <input
-              value={suche}
-              onChange={(e) => setSuche(e.target.value)}
-              placeholder="Search deliveries, creators, or content..."
-              className="w-full h-[44px] pl-10 pr-3 rounded-lg border border-[#1b1d1f] bg-[#08090a] text-[12.5px] text-neutral-100 placeholder:text-neutral-600 outline-none focus-glow"
-            />
+          <label className="such">
+            <Search size={14} />
+            <input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Search deliveries, creators" />
+          </label>
+
+          <div className="wahl-ort" data-menue>
+            <button type="button" className="wahl" onClick={() => setOffen(offen === "creator" ? null : "creator")} aria-haspopup="listbox" aria-expanded={offen === "creator"}>
+              Creator <b>{aktiverCreator?.name ?? "All"}</b>
+              <ChevronDown size={12} />
+            </button>
+            {offen === "creator" && (
+              <div className="menue" role="listbox">
+                <button type="button" className={creatorId === "all" ? "an" : ""} onClick={() => { setCreatorId("all"); setOffen(null); }}>All</button>
+                {creators.map((c) => (
+                  <button type="button" key={c.id} className={creatorId === c.id ? "an" : ""} onClick={() => { setCreatorId(c.id); setOffen(null); }}>
+                    <Avatar c={c} g={18} />
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div data-menue>
-            <Filterfeld
-              label="Creator"
-              wert={aktiverCreator?.name ?? "All"}
-              breite="w-[114px]"
-              offen={offen === "creator"}
-              setOffen={(v) => setOffen(v ? "creator" : null)}
-            >
-              <Menuepunkt label="All" gewaehlt={creatorId === "all"} onClick={() => { setCreatorId("all"); setOffen(null); }} />
-              {creators.map((c) => (
-                <Menuepunkt
-                  key={c.id}
-                  label={c.name}
-                  gewaehlt={creatorId === c.id}
-                  onClick={() => { setCreatorId(c.id); setOffen(null); }}
-                />
-              ))}
-            </Filterfeld>
-          </div>
-
-          {/* Content Type und Source: im Bestand gibt es weder Asset-Typen
+          {/* Content type und Source: im Bestand gibt es weder Asset-Typen
               noch eine gespeicherte Quelle je Charge, nach der sich filtern
               liesse. Beide bleiben sichtbar, ohne etwas vorzutaeuschen. */}
-          <Filterfeld label="Content Type" wert="All" breite="w-[114px]" aktiv={false} titel="Asset types aren't tracked yet" />
-          <Filterfeld label="Source" wert="All" breite="w-[115px]" aktiv={false} titel="Per-delivery source isn't tracked yet" />
+          <span className="wahl aus" title="Asset types aren't tracked yet">Content type <b>All</b><ChevronDown size={12} /></span>
+          <span className="wahl aus" title="Per-delivery source isn't tracked yet">Source <b>All</b><ChevronDown size={12} /></span>
 
-          <div data-menue>
-            <Filterfeld
-              label="Status"
-              wert={status === "all" ? "All" : status === "approved" ? "Approved" : "Delivered"}
-              breite="w-[115px]"
-              offen={offen === "status"}
-              setOffen={(v) => setOffen(v ? "status" : null)}
-            >
-              <Menuepunkt label="All" gewaehlt={status === "all"} onClick={() => { setStatus("all"); setOffen(null); }} />
-              <Menuepunkt label="Approved" gewaehlt={status === "approved"} onClick={() => { setStatus("approved"); setOffen(null); }} />
-              <Menuepunkt label="Delivered" gewaehlt={status === "delivered"} onClick={() => { setStatus("delivered"); setOffen(null); }} />
-            </Filterfeld>
+          <div className="wahl-ort" data-menue>
+            <button type="button" className="wahl" onClick={() => setOffen(offen === "status" ? null : "status")} aria-haspopup="listbox" aria-expanded={offen === "status"}>
+              Status <b>{statusText}</b>
+              <ChevronDown size={12} />
+            </button>
+            {offen === "status" && (
+              <div className="menue" role="listbox" style={{ width: 170 }}>
+                {(["all", "approved", "delivered"] as const).map((w) => (
+                  <button type="button" key={w} className={status === w ? "an" : ""} onClick={() => { setStatus(w); setOffen(null); }}>
+                    {w === "all" ? "All" : w === "approved" ? "Approved" : "To review"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div data-menue>
-            <Filterfeld
-              label="Sort by"
-              wert={SORTIERUNGEN.find((s) => s.wert === sortierung)?.label ?? "Newest"}
-              breite="w-[175px]"
-              offen={offen === "sort"}
-              setOffen={(v) => setOffen(v ? "sort" : null)}
-            >
-              {SORTIERUNGEN.map((s) => (
-                <Menuepunkt
-                  key={s.wert}
-                  label={s.label}
-                  gewaehlt={sortierung === s.wert}
-                  onClick={() => { setSortierung(s.wert); setOffen(null); }}
-                />
-              ))}
-            </Filterfeld>
+          <div className="wahl-ort" data-menue>
+            <button type="button" className="wahl" onClick={() => setOffen(offen === "sort" ? null : "sort")} aria-haspopup="listbox" aria-expanded={offen === "sort"}>
+              Sort <b>{sortText}</b>
+              <ChevronDown size={12} />
+            </button>
+            {offen === "sort" && (
+              <div className="menue" role="listbox" style={{ width: 170 }}>
+                {SORTIERUNGEN.map((x) => (
+                  <button type="button" key={x.wert} className={sortierung === x.wert ? "an" : ""} onClick={() => { setSortierung(x.wert); setOffen(null); }}>
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          <span className="lib-anzahl">
+            {sichtbar.length} deliver{sichtbar.length === 1 ? "y" : "ies"}
+          </span>
         </div>
 
-        <p className="relative mt-5 text-[12.5px] text-[#9a9ba0]">
-          {sichtbar.length} deliver{sichtbar.length === 1 ? "y" : "ies"}
-        </p>
-
         {sichtbar.length === 0 ? (
-          <div className={`relative mt-3 ${PANEL} py-16 text-center`} style={PANEL_STYLE}>
-            <LibraryIcon size={20} className="mx-auto text-neutral-700 mb-2" />
-            <p className="text-[13px] text-neutral-400">Nothing delivered yet.</p>
-            <p className="text-[12px] text-neutral-600 mt-1">Finished submissions show up here automatically.</p>
+          <div className="nichts">
+            <b>{alle.length === 0 ? "Nothing delivered yet" : "No deliveries match these filters"}</b>
+            <p>{alle.length === 0 ? "Finished submissions show up here automatically." : "Try another creator, status or search."}</p>
           </div>
         ) : (
-          <div className="relative mt-3 flex flex-col min-[1440px]:flex-row items-stretch min-[1440px]:items-start gap-4">
-            {/* Linke Spalte: die Lieferungen */}
-            {/* Im Bild gibt es KEINEN Kasten um die Liste -- die Zeilen stehen
-                einzeln auf dem Seitenhintergrund, jede mit eigenem Rand.
-                Abstand von Zeilenoberkante zu Zeilenoberkante: 106. */}
-            <div className="flex-1 min-w-0 flex flex-col gap-2">
-              {sichtbar.map((b) => {
-                const ausgewaehlt = aktiv?.submissionId === b.submissionId;
+          <div className={`lib-raum${gross ? " gross" : ""}`}>
+            {/* Links: die Lieferungen */}
+            <div className="lib-liste">
+              {gruppen.map((g) => {
+                const zuPruefen = g.lieferungen.filter((b) => !b.approvedAt).length;
                 return (
-                  <div
-                    key={b.submissionId}
-                    onClick={() => setGewaehlt(b.submissionId)}
-                    className={[
-                      "relative flex items-center gap-2 h-[88px] pl-3 pr-2 rounded-xl border transition-colors duration-150 cursor-pointer",
-                      ausgewaehlt ? "" : "hover:border-[#2b2419]",
-                    ].join(" ")}
-                    // Die Zeile ist hier die eigentliche Flaeche der Seite, also
-                    // spricht sie dieselbe Sprache wie die Panels und folgt dem
-                    // Schalter. Nur die ausgewaehlte Zeile behaelt ihr Gold.
-                    style={
-                      ausgewaehlt
-                        ? { background: KARTE_FUELLUNG, borderColor: GOLD_AUSWAHL_RAND, boxShadow: GOLD_AUSWAHL_SCHATTEN }
-                        : { background: KARTE_FUELLUNG, borderColor: PANEL_RAND }
-                    }
-                  >
-                    <span className="shrink-0 mr-2 flex gap-[2px] rounded-[7px] overflow-hidden bg-black/30">
-                      <Kachel v={b.previews[0]} klasse="w-[71px] h-[69px]" />
-                      <Kachel v={b.previews[1]} klasse="w-[71px] h-[69px]" />
-                    </span>
-
-                    <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                      <span className="flex items-baseline gap-1.5 min-w-0">
-                        <span className="font-semibold text-[15.5px] tracking-[-0.1px] text-[#f5f5f5] truncate">
-                          {b.collectionName}
-                        </span>
-                        <span className="text-[12.5px] text-[#6d6e73] shrink-0">·</span>
-                        <span className="text-[12.5px] text-[#a9aaae] shrink-0">Batch #{b.index}</span>
-                        {b.syd && (
-                          // Ging an Sydney, nicht an ReelForge.
-                          <span className="shrink-0 h-[17px] px-1.5 rounded-[5px] bg-[#D39448]/14 text-[#D39448] text-[9.5px] font-semibold tracking-wide flex items-center self-center">
-                            SYD
-                          </span>
-                        )}
+                  <div key={g.schluessel} className="lib-gruppe">
+                    {/* Kopf der Creatorin */}
+                    {/* Klick auf den Kopf: alle Lieferungen dieser Creatorin im Fenster. */}
+                    <button type="button" className={`lib-ckopf${gross ? " klein" : ""}`} title={`All deliveries from ${g.creator?.name ?? "this creator"}`} onClick={() => setFenster({ creatorId: g.creator?.id ?? "all" })}>
+                      <Avatar c={g.creator} g={gross ? 22 : 28} />
+                      <span style={{ minWidth: 0 }}>
+                        <b>{g.creator?.name ?? "Unknown creator"}</b>
+                        {!gross && g.creator?.handle && <small>{g.creator.handle}</small>}
                       </span>
-
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        {b.creator && (
-                          <span
-                            className="w-[18px] h-[18px] rounded-full shrink-0 overflow-hidden ring-1 ring-white/10"
-                            style={b.creator.profileImage ? undefined : { background: b.creator.avatarColor }}
-                          >
-                            {b.creator.profileImage && (
-                              <img src={b.creator.profileImage} alt={b.creator.name} className="w-full h-full object-cover" />
-                            )}
-                          </span>
-                        )}
-                        <span className="text-[11.5px] text-[#a9aaae] truncate">{b.creator?.name ?? "Unknown creator"}</span>
+                      <span className="lib-zaehl">
+                        {zuPruefen > 0 && <span className="lib-st-ruhig lief"><i />{zuPruefen} to review</span>}
+                        {!gross && <span className="lib-zahl">{g.lieferungen.length} deliver{g.lieferungen.length === 1 ? "y" : "ies"}</span>}
                       </span>
-
-                      <span className="text-[11px] text-[#8c8d91] truncate">
-                        {b.conceptCount} asset{b.conceptCount === 1 ? "" : "s"}
-                        <span className="px-1.5 text-[#4f5054]">·</span>
-                        {b.sentAt}
-                      </span>
-                    </span>
-
-                    <span className="shrink-0 h-[26px] px-2 rounded-[13px] flex items-center gap-1.5 border border-[#1e2023] bg-[#0b0c0e] text-[10.5px] text-[#c8c9ce]">
-                      <QuellenZeichen quelle={b.quelle} />
-                      {b.quelle}
-                    </span>
-
-                    <span
-                      className="shrink-0 h-[26px] min-w-[76px] px-2 rounded-[13px] flex items-center justify-center gap-1.5 text-[10.5px]"
-                      style={
-                        b.approvedAt
-                          ? { background: "radial-gradient(circle at 50% 50%, rgba(18,56,42,1) 0%, rgba(11,28,22,1) 100%)", color: "#3fd096", filter: "drop-shadow(0 0 8px rgba(35,208,150,0.14))" }
-                          : { background: "radial-gradient(circle at 50% 50%, rgba(20,40,63,1) 0%, rgba(13,23,33,1) 100%)", color: "#5eb1ff", filter: "drop-shadow(0 0 8px rgba(35,132,231,0.14))" }
+                    </button>
+                    {g.lieferungen.slice(0, JE_CREATORIN).map((b) => {
+                      const an = aktiv?.submissionId === b.submissionId;
+                      if (gross) {
+                        return (
+                          <div key={b.submissionId} className={`lib-k${an ? " an" : ""}`} role="button" tabIndex={0} aria-pressed={an} onClick={() => waehle(b)} onKeyDown={perTaste(b)}>
+                            <Bild v={b.previews[0]} />
+                            <span style={{ minWidth: 0 }}>
+                              <b><span>{b.collectionName}</span>{syd(b)}</b>
+                              <small>Batch {b.index}, {b.conceptCount} reel{b.conceptCount === 1 ? "" : "s"}</small>
+                            </span>
+                            <span className="r">
+                              <Status b={b} ruhig />
+                              <small>{b.datum}</small>
+                            </span>
+                          </div>
+                        );
                       }
-                    >
-                      <span className="w-[6px] h-[6px] rounded-full" style={{ background: b.approvedAt ? "#3fd096" : "#5eb1ff" }} />
-                      {b.approvedAt ? "Approved" : "Delivered"}
-                    </span>
-
-                    <span aria-hidden className="shrink-0 self-stretch w-px my-3.5 bg-[#161819]" />
-                    <span className="shrink-0 flex items-center gap-0.5">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setOpenSubmissionId(b.submissionId); }}
-                        title="Open this delivery"
-                        className="w-[48px] h-[46px] rounded-lg flex flex-col items-center justify-center gap-1 text-[#c8c9ce] hover:text-neutral-50 hover:bg-white/[0.05] transition-colors duration-150"
-                      >
-                        <Play size={14} />
-                        <span className="text-[9.5px]">Open</span>
-                      </button>
-                      <a
-                        href={b.deliveryUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => { e.stopPropagation(); if (!b.deliveryUrl) e.preventDefault(); }}
-                        title={b.deliveryUrl ? "Open in Drive" : "No Drive folder for this delivery"}
-                        className={[
-                          "w-[48px] h-[46px] rounded-lg flex flex-col items-center justify-center gap-1 transition-colors duration-150",
-                          b.deliveryUrl ? "text-[#c8c9ce] hover:text-neutral-50 hover:bg-white/[0.05]" : "text-[#5a5b60] cursor-default",
-                        ].join(" ")}
-                      >
-                        <DriveGlyph size={14} />
-                        <span className="text-[9.5px]">Drive</span>
-                      </a>
-                      {/* Ein eigener Download aus dem Client OS heraus gibt
-                          es noch nicht -- die Dateien liegen in Drive. */}
-                      <span
-                        title="Download runs through the Drive folder for now"
-                        className="w-[48px] h-[46px] rounded-lg flex flex-col items-center justify-center gap-1 text-[#5a5b60] cursor-default select-none"
-                      >
-                        <Download size={14} />
-                        <span className="text-[9.5px]">Download</span>
-                      </span>
-                    </span>
-
-                    <span aria-hidden className="shrink-0 self-stretch w-px my-3.5 bg-[#161819]" />
-                    <span className="relative shrink-0" data-menue onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={() => setMenueId(menueId === b.submissionId ? null : b.submissionId)}
-                        aria-label="Delivery actions"
-                        className="w-6 h-7 rounded-md flex items-center justify-center text-[#6d6e73] hover:text-neutral-100 transition-colors duration-150"
-                      >
-                        <MoreVertical size={15} />
-                      </button>
-                      {menueId === b.submissionId && (
-                        <span className="absolute right-0 top-8 z-30 w-44 block rounded-lg surface-panel-strong p-1 animate-fade-in">
-                          <button
-                            onClick={() => { setMenueId(null); onToggleFavorite(b.collectionId, b.submissionId, !b.favorited); }}
-                            className="w-full flex items-center gap-2 text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
-                          >
-                            <Heart size={12} fill={b.favorited ? "currentColor" : "none"} className={b.favorited ? "text-rose-400" : ""} />
-                            {b.favorited ? "Remove favorite" : "Favorite"}
-                          </button>
-                          {!b.approvedAt && (
-                            <button
-                              onClick={() => { setMenueId(null); onApprove(b.collectionId, b.submissionId); }}
-                              className="w-full flex items-center gap-2 text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
-                            >
-                              <CheckCircle2 size={12} />
-                              Approve delivery
+                      return (
+                        <div key={b.submissionId} className={`lib-z${an ? " an" : ""}`} role="button" tabIndex={0} aria-pressed={an} onClick={() => waehle(b)} onKeyDown={perTaste(b)}>
+                          <span className="lib-duo">
+                            <Bild v={b.previews[0]} />
+                            <Bild v={b.previews[1]} />
+                          </span>
+                          <span style={{ minWidth: 0 }}>
+                            <span className="lib-tt">
+                              <span>{b.collectionName}</span>
+                              <small>Batch {b.index}</small>
+                              {/* Heute liefert nur das Schnitt-Team, also immer fertige Reels.
+                                  Mit der Creator-App kommt "Raw takes" dazu. */}
+                              <span className="lib-art">Ready to post</span>
+                            </span>
+                            <span className="lib-wer">
+                              <span className="grau">{b.conceptCount} reel{b.conceptCount === 1 ? "" : "s"}, {b.datum}</span>
+                            </span>
+                          </span>
+                          <Absender b={b} zeigeSydney={zeigeSydney} />
+                          <span className="lib-st-ort"><Status b={b} ruhig /></span>
+                          <span className="lib-akt">
+                            <button type="button" title="Open this delivery" onClick={(e) => { e.stopPropagation(); setOpenSubmissionId(b.submissionId); }}>
+                              <Play size={15} />
+                              Open
                             </button>
-                          )}
-                          <button
-                            onClick={() => { setMenueId(null); setOpenSubmissionId(b.submissionId); }}
-                            className="w-full flex items-center gap-2 text-left px-2.5 py-1.5 rounded-md text-[12px] text-neutral-300 hover:bg-white/[0.06] transition-colors"
-                          >
-                            <Play size={12} />
-                            Open delivery
-                          </button>
-                        </span>
-                      )}
-                    </span>
+                            {driveLink(b, "", <><DriveGlyph size={15} />Drive</>)}
+                            {/* Ein eigener Download aus dem Client OS heraus gibt es
+                                noch nicht -- die Dateien liegen in Drive. */}
+                            <span className="aus" title="Download runs through the Drive folder for now">
+                              <Download size={15} />
+                              Download
+                            </span>
+                          </span>
+                          {menue(b, "zeile")}
+                        </div>
+                      );
+                    })}
+                    {g.lieferungen.length > JE_CREATORIN && (
+                      <button type="button" className="lib-mehr" onClick={() => setFenster({ creatorId: g.creator?.id ?? "all" })}>
+                        Show all {g.lieferungen.length}
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
 
-            {/* Rechte Spalte: die gewaehlte Lieferung im Detail */}
-            {aktiv && (
-              <div
-                className="w-full min-[1440px]:w-[460px] shrink-0 rounded-xl border p-3"
-                style={PANEL_STYLE}
-              >
-                <div className="grid grid-cols-2 gap-[3px] rounded-[10px] overflow-hidden bg-black/30">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Kachel key={i} v={aktiv.previews[i]} klasse="w-full h-[104px]" />
+            {/* Rechts: die gewaehlte Lieferung */}
+            {aktiv && !gross && (
+              <aside className={`lib-karte ${aktiv.approvedAt ? "ok" : "lief"}`} key={`k-${aktiv.submissionId}`}>
+                <button type="button" className="lib-griff" onClick={umklappen} aria-label="Expand delivery" title="Expand">
+                  <ChevronLeft size={13} strokeWidth={1.2} />
+                </button>
+                <div className="lib-vor">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <Bild key={i} v={aktiv.previews[i]} />
                   ))}
                 </div>
-
-                <div className="mt-3.5 flex items-center gap-2">
-                  <h2 className="min-w-0 flex items-baseline gap-1.5">
-                    <span className="font-semibold text-[15.5px] tracking-[-0.1px] text-[#f5f5f5] truncate">{aktiv.collectionName}</span>
-                    <span className="text-[14px] text-[#6d6e73] shrink-0">·</span>
-                    <span className="text-[14px] text-[#a9aaae] shrink-0">Batch #{aktiv.index}</span>
-                  </h2>
-                  <span
-                    className="ml-auto shrink-0 h-[24px] px-2.5 rounded-[12px] flex items-center gap-1.5 text-[10.5px]"
-                    style={
-                      aktiv.approvedAt
-                        ? { background: "radial-gradient(circle at 50% 50%, rgba(18,56,42,1) 0%, rgba(11,28,22,1) 100%)", color: "#3fd096" }
-                        : { background: "radial-gradient(circle at 50% 50%, rgba(20,40,63,1) 0%, rgba(13,23,33,1) 100%)", color: "#5eb1ff" }
-                    }
-                  >
-                    <span className="w-[6px] h-[6px] rounded-full" style={{ background: aktiv.approvedAt ? "#3fd096" : "#5eb1ff" }} />
-                    {aktiv.approvedAt ? "Approved" : "Delivered"}
-                  </span>
-                </div>
-
-                <div className="mt-2.5 flex items-center gap-2">
-                  {aktiv.creator && (
-                    <span
-                      className="w-[26px] h-[26px] rounded-full shrink-0 overflow-hidden ring-1 ring-white/10"
-                      style={aktiv.creator.profileImage ? undefined : { background: aktiv.creator.avatarColor }}
-                    >
-                      {aktiv.creator.profileImage && (
-                        <img src={aktiv.creator.profileImage} alt={aktiv.creator.name} className="w-full h-full object-cover" />
-                      )}
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block text-[12.5px] text-[#efeff2] truncate">{aktiv.creator?.name ?? "Unknown creator"}</span>
-                    {aktiv.creator?.handle && (
-                      <span className="block text-[11px] text-[#8c8d91] truncate">{aktiv.creator.handle}</span>
-                    )}
-                  </span>
-                </div>
-
-                {/* Kennzahlen — vier Felder mit Trennlinien, wie im Bild. */}
-                <div className="mt-3.5 pt-3.5 border-t border-[#131516] flex items-center">
-                  {[
-                    { Zeichen: Clapperboard, wert: String(aktiv.conceptCount), label: "Assets" },
-                    { Zeichen: CalendarDays, wert: aktiv.datum, label: aktiv.uhrzeit || "Delivered" },
-                    { Zeichen: () => <QuellenZeichen quelle={aktiv.quelle} size={13} />, wert: aktiv.quelle, label: "Source" },
-                    { Zeichen: CheckCircle2, wert: aktiv.approvedAt ? "Approved" : "Delivered", label: "Status" },
-                  ].map((z, i) => (
-                    <div key={i} className={`flex items-center gap-2 min-w-0 ${i > 0 ? "pl-3 ml-3 border-l border-[#1a1d1e]" : ""}`}>
-                      <span className="shrink-0 text-[#8c8d91]">
-                        <z.Zeichen size={13} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[11.5px] text-[#efeff2] truncate">{z.wert}</span>
-                        <span className="block text-[10px] text-[#818287] truncate">{z.label}</span>
-                      </span>
+                <div className="lib-kk">
+                  <div style={{ minWidth: 0 }}>
+                    <h2>{aktiv.collectionName}<small>Batch {aktiv.index}</small>{syd(aktiv)}</h2>
+                    <div className="lib-person">
+                      <Avatar c={aktiv.creator} g={22} />
+                      {aktiv.creator?.name ?? "Unknown creator"}
+                      {aktiv.creator?.handle && <span className="h">{aktiv.creator.handle}</span>}
                     </div>
-                  ))}
+                  </div>
+                  <Status b={aktiv} />
                 </div>
-
-                <div className="mt-3.5 flex items-center gap-2">
-                  <button
-                    onClick={() => setOpenSubmissionId(aktiv.submissionId)}
-                    className="flex-1 h-9 rounded-lg flex items-center justify-center gap-2 text-[12.5px] font-medium text-[#020508] hover:brightness-110 transition-[filter] duration-150 press-feedback"
-                    style={GOLD_CTA}
-                  >
-                    <Play size={13} strokeWidth={2.4} />
-                    Open Delivery
+                <div className="lib-zahlen">
+                  <div><small>Reels</small><b>{aktiv.conceptCount}</b></div>
+                  <div><small>Delivered</small><b>{aktiv.datum}</b>{aktiv.uhrzeit && <i>{aktiv.uhrzeit}</i>}</div>
+                  <div><small>From</small><b>{vonName(aktiv, zeigeSydney)}</b></div>
+                  <div><small>Status</small><b>{aktiv.approvedAt ? "Approved" : "Delivered"}</b></div>
+                </div>
+                <div className="lib-knoepfe">
+                  <button type="button" className="btn btn-gold voll" onClick={() => setOpenSubmissionId(aktiv.submissionId)}>
+                    <Play size={15} />
+                    Open delivery
                   </button>
-                  <a
-                    href={aktiv.deliveryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => { if (!aktiv.deliveryUrl) e.preventDefault(); }}
-                    title={aktiv.deliveryUrl ? "Open in Drive" : "No Drive folder for this delivery"}
-                    className={[
-                      "flex-1 h-9 rounded-lg flex items-center justify-center gap-2 border border-white/[0.08] bg-[#111114] text-[12.5px] transition-colors duration-150",
-                      aktiv.deliveryUrl ? "text-neutral-50 hover:border-[#D39448]/35 hover:bg-[#D39448]/[0.05] press-feedback" : "text-[#5a5b60] cursor-default",
-                    ].join(" ")}
-                  >
-                    <DriveGlyph size={13} />
-                    Open in Drive
-                  </a>
-                  <span
-                    title="Download runs through the Drive folder for now"
-                    className="flex-1 h-9 rounded-lg flex items-center justify-center gap-2 border border-white/[0.08] bg-[#111114] text-[12.5px] text-[#5a5b60] cursor-default select-none"
-                  >
-                    <Download size={13} />
+                  {driveLink(aktiv, "btn btn-dark", <><DriveGlyph size={14} />Open in Drive</>)}
+                  <span className="btn btn-dark aus" title="Download runs through the Drive folder for now">
+                    <Download size={15} />
                     Download ZIP
                   </span>
                 </div>
-
-                <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center">
-                  <h3 className="text-[11px] tracking-[1.6px] uppercase text-[#a9aaae]">Included Assets</h3>
-                  <button
-                    onClick={() => setOpenSubmissionId(aktiv.submissionId)}
-                    className="ml-auto text-[11px] text-[#9a9ba0] hover:text-neutral-100 transition-colors duration-150"
-                  >
-                    View all {aktiv.conceptCount} ›
-                  </button>
-                </div>
-
-                {/* Der Entwurf teilt in Reels und Stills. Im Bestand ist jede
-                    Lieferung ein Reel -- Standbilder gibt es als Typ nicht,
-                    deshalb steht dort ehrlich 0 statt einer erfundenen Zahl. */}
-                <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-                  <div className="h-[52px] px-3 rounded-lg border border-white/[0.07] bg-[#111114] flex items-center gap-2.5">
-                    <Clapperboard size={15} className="shrink-0 text-[#8c8d91]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] text-[#efeff2]">Reels</span>
-                      <span className="block text-[10px] text-[#818287] truncate">Vertical videos (9:16)</span>
-                    </span>
-                    <span className="shrink-0 text-[13px] text-[#efeff2]">{aktiv.conceptCount}</span>
-                  </div>
-                  <div className="h-[52px] px-3 rounded-lg border border-white/[0.07] bg-[#111114] flex items-center gap-2.5">
-                    <ImageIcon size={15} className="shrink-0 text-[#8c8d91]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] text-[#efeff2]">Stills</span>
-                      <span className="block text-[10px] text-[#818287] truncate">Images &amp; thumbnails</span>
-                    </span>
-                    <span className="shrink-0 text-[13px] text-[#efeff2]">0</span>
+                <div className="lib-ab">
+                  <div className="lib-ab-k">Recent assets</div>
+                  <div className="lib-neu">
+                    {aktiv.previews.slice(0, 5).map((v) => (
+                      <button type="button" key={v.id} onClick={() => setOpenSubmissionId(aktiv.submissionId)} title="Open this delivery">
+                        <Bild v={v} />
+                        {v.duration && <span className="lib-dauer">{v.duration}</span>}
+                      </button>
+                    ))}
                   </div>
                 </div>
+              </aside>
+            )}
 
-                <h3 className="mt-4 text-[11px] tracking-[1.6px] uppercase text-[#a9aaae]">Recent Assets</h3>
-                <div className="mt-2.5 grid grid-cols-5 gap-2">
-                  {aktiv.previews.slice(0, 5).map((v) => (
-                    <button
-                      key={v.id}
-                      onClick={() => setOpenSubmissionId(aktiv.submissionId)}
-                      className="relative h-[68px] rounded-[7px] overflow-hidden border border-white/[0.07] hover:border-[#D39448]/35 transition-colors duration-150"
-                    >
-                      <Kachel v={v} klasse="w-full h-full" />
-                      {/* Im Entwurf sitzt rechts oben ein kleines Zeichen und
-                          die Laufzeit unten links -- nicht umgekehrt. */}
-                      <span className="absolute right-1 top-1 w-[15px] h-[15px] rounded-[4px] bg-black/60 flex items-center justify-center text-[#dcdde1]">
-                        <Clapperboard size={9} />
-                      </span>
-                      <span className="absolute left-1 bottom-1 px-1 rounded-[3px] bg-black/70 text-[9px] text-neutral-200">
-                        {v.duration}
-                      </span>
+            {aktiv && gross && (
+              <section className={`lib-gk ${aktiv.approvedAt ? "ok" : "lief"}`} key={`g-${aktiv.submissionId}`}>
+                <button type="button" className="lib-griff" onClick={umklappen} aria-label="Collapse delivery" title="Collapse">
+                  <ChevronRight size={13} strokeWidth={1.2} />
+                </button>
+                <div className="lib-gk-kopf">
+                  <div style={{ minWidth: 0 }}>
+                    <h2>{aktiv.collectionName}<small>Batch {aktiv.index}</small><Status b={aktiv} />{syd(aktiv)}</h2>
+                    <div className="lib-person">
+                      <span><Avatar c={aktiv.creator} />{aktiv.creator?.name ?? "Unknown creator"}</span>
+                      {aktiv.creator?.handle && <span className="h">{aktiv.creator.handle}</span>}
+                      <Absender b={aktiv} zeigeSydney={zeigeSydney} />
+                    </div>
+                  </div>
+                  <div className="lib-gk-kn">
+                    <button type="button" className="btn btn-gold" onClick={() => setOpenSubmissionId(aktiv.submissionId)}>
+                      <Play size={15} />
+                      Open delivery
+                    </button>
+                    {driveLink(aktiv, "btn btn-dark", <><DriveGlyph size={14} />Drive</>)}
+                    <span className="btn btn-dark aus" title="Download runs through the Drive folder for now">
+                      <Download size={15} />
+                      Download
+                    </span>
+                    {menue(aktiv, "karte")}
+                  </div>
+                </div>
+                <div className="lib-zahlen">
+                  <div><small>Reels</small><b>{aktiv.conceptCount}</b><i>in this delivery</i></div>
+                  <div><small>Delivered</small><b>{aktiv.datum}</b>{aktiv.uhrzeit && <i>{aktiv.uhrzeit}</i>}</div>
+                  <div><small>From</small><b>{vonName(aktiv, zeigeSydney)}</b></div>
+                  <div>
+                    <small>Status</small>
+                    <b>{aktiv.approvedAt ? "Approved" : "Delivered"}</b>
+                    <i>{aktiv.approvedAt ? `approved ${nurTag(aktiv.approvedAt)}` : "waiting for your approval"}</i>
+                  </div>
+                </div>
+                <div className="lib-reels">
+                  {aktiv.previews.map((v) => (
+                    <button type="button" key={v.id} onClick={() => setOpenSubmissionId(aktiv.submissionId)} title="Open this delivery">
+                      <Bild v={v} />
+                      {v.duration && <span className="lib-dauer">{v.duration}</span>}
                     </button>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
           </div>
         )}
       </Auftritt>
+      {fenster && (
+        <LieferFenster
+          alle={alle}
+          creators={creators}
+          creatorStart={fenster.creatorId}
+          zeigeSydney={zeigeSydney}
+          onWaehlen={(b) => { setGewaehlt(b.submissionId); setFenster(null); }}
+          onSchliessen={() => setFenster(null)}
+        />
+      )}
     </div>
+  );
+}
+
+// Fenster mit allen Lieferungen (Emre 07.12.2026), gebaut wie das Fenster
+// "Productions" in Production: Reiter, Suche, Creatorin, sortierbare Tabelle.
+// Ein Klick auf eine Zeile waehlt die Lieferung in der Library.
+type FReiter = "alle" | "offen" | "frei";
+const F_REITER: { k: FReiter; name: string; ton: string }[] = [
+  { k: "alle", name: "All", ton: "grau" },
+  { k: "offen", name: "To review", ton: "blau" },
+  { k: "frei", name: "Approved", ton: "gruen" },
+];
+type FSpalte = { k: string; name: string; rechts?: boolean; wert: (b: Lieferung) => string | number };
+
+function LieferFenster({
+  alle,
+  creators,
+  creatorStart,
+  zeigeSydney,
+  onWaehlen,
+  onSchliessen,
+}: {
+  alle: Lieferung[];
+  creators: Creator[];
+  creatorStart: string | "all";
+  zeigeSydney: boolean;
+  onWaehlen: (b: Lieferung) => void;
+  onSchliessen: () => void;
+}) {
+  const [reiter, setReiter] = useState<FReiter>("alle");
+  const [suche, setSuche] = useState("");
+  const [creatorId, setCreatorId] = useState<string | "all">(creatorStart);
+  const [menue, setMenue] = useState(false);
+  const [sortierung, setSortierung] = useState({ k: "datum", ab: true });
+  const werkRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (menue) setMenue(false);
+      else onSchliessen();
+    };
+    const zu = (e: MouseEvent) => { if (menue && !werkRef.current?.contains(e.target as Node)) setMenue(false); };
+    document.addEventListener("keydown", esc);
+    document.addEventListener("mousedown", zu);
+    return () => { document.removeEventListener("keydown", esc); document.removeEventListener("mousedown", zu); };
+  }, [menue, onSchliessen]);
+
+  const spalten: FSpalte[] = [
+    { k: "titel", name: "Delivery", wert: (b) => b.collectionName.toLowerCase() },
+    { k: "batch", name: "Batch", wert: (b) => b.index },
+    { k: "reels", name: "Reels", rechts: true, wert: (b) => b.conceptCount },
+    { k: "von", name: "From", wert: (b) => vonName(b, zeigeSydney) },
+    { k: "datum", name: "Delivered", wert: (b) => zeitpunkt(b.sentAt) },
+    { k: "status", name: "Status", wert: (b) => (b.approvedAt ? 1 : 0) },
+  ];
+
+  const gefiltert = useMemo(() => {
+    const begriff = suche.trim().toLowerCase();
+    return alle.filter((b) => {
+      if (creatorId !== "all" && b.creator?.id !== creatorId) return false;
+      if (!begriff) return true;
+      return b.collectionName.toLowerCase().includes(begriff) || (b.creator?.name ?? "").toLowerCase().includes(begriff);
+    });
+  }, [alle, suche, creatorId]);
+
+  const passt = (b: Lieferung, r: FReiter) => r === "alle" || (r === "frei" ? !!b.approvedAt : !b.approvedAt);
+  const zeilen = useMemo(() => {
+    const sp = spalten.find((s) => s.k === sortierung.k) ?? spalten[0];
+    return gefiltert
+      .filter((b) => passt(b, reiter))
+      .sort((a, b) => {
+        const x = sp.wert(a);
+        const y = sp.wert(b);
+        const v = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return sortierung.ab ? -v : v;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gefiltert, reiter, sortierung, zeigeSydney]);
+
+  const aktiverCreator = creators.find((c) => c.id === creatorId);
+  const titel = aktiverCreator ? `Deliveries from ${aktiverCreator.name}` : "All deliveries";
+
+  return createPortal(
+    <div className="rf-fam rf-prod rf-lib fenster-ebene" onMouseDown={(e) => { if (e.target === e.currentTarget) onSchliessen(); }}>
+      <div className="fenster" role="dialog" aria-modal="true" aria-label={titel}>
+        <div className="fk">
+          <h2>{titel}</h2>
+          <button type="button" className="zu" onClick={onSchliessen} aria-label="Close"><X size={16} /></button>
+        </div>
+        <div className="reiter" role="tablist">
+          {F_REITER.map((r) => (
+            <button key={r.k} type="button" role="tab" aria-selected={reiter === r.k} className={`ton-${r.ton}${reiter === r.k ? " an" : ""}`} onClick={() => setReiter(r.k)}>
+              <span className="pk" />{r.name}<em>{gefiltert.filter((b) => passt(b, r.k)).length}</em>
+            </button>
+          ))}
+        </div>
+        <div className="werk" ref={werkRef}>
+          <label className="such">
+            <Search size={14} />
+            <input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Search deliveries" autoFocus />
+          </label>
+          <div className="wahl-ort">
+            <button type="button" className="wahl" onClick={() => setMenue((m) => !m)} aria-expanded={menue}>
+              {aktiverCreator && <Avatar c={aktiverCreator} g={20} />}
+              {aktiverCreator?.name ?? "All creators"}
+              <ChevronDown size={13} />
+            </button>
+            {menue && (
+              <div className="menue">
+                <button type="button" className={creatorId === "all" ? "an" : ""} onClick={() => { setCreatorId("all"); setMenue(false); }}>All creators</button>
+                {creators.map((c) => (
+                  <button type="button" key={c.id} className={creatorId === c.id ? "an" : ""} onClick={() => { setCreatorId(c.id); setMenue(false); }}>
+                    <Avatar c={c} g={18} />{c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="tab">
+          {zeilen.length === 0 ? (
+            <div className="tab-leer">{suche.trim() ? "No deliveries match this search." : reiter === "offen" ? "Nothing is waiting for your review." : reiter === "frei" ? "Nothing approved yet." : "Nothing delivered yet."}</div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  {spalten.map((s) => {
+                    const an = sortierung.k === s.k;
+                    return (
+                      <th key={s.k} className={`${s.rechts ? "r" : ""}${an ? " sort" : ""}`} aria-sort={an ? (sortierung.ab ? "descending" : "ascending") : undefined}>
+                        <button type="button" onClick={() => setSortierung(an ? { k: s.k, ab: !sortierung.ab } : { k: s.k, ab: s.k === "datum" || s.k === "reels" })}>
+                          {s.name}
+                          {an && (sortierung.ab ? <ChevronDown size={12} /> : <ChevronUp size={12} />)}
+                        </button>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {zeilen.map((b) => (
+                  <tr key={b.submissionId} onClick={() => onWaehlen(b)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onWaehlen(b); }}>
+                    <td className="titel">
+                      <span className="t">
+                        <Bild v={b.previews[0]} klasse="lib-cv cover" />
+                        {b.collectionName}
+                        {!aktiverCreator && b.creator && <span className="grau" style={{ fontWeight: 400 }}>{b.creator.name}</span>}
+                      </span>
+                    </td>
+                    <td>Batch {b.index}</td>
+                    <td className="r">{b.conceptCount}</td>
+                    <td><Absender b={b} zeigeSydney={zeigeSydney} /></td>
+                    <td>{b.datum}</td>
+                    <td><Status b={b} ruhig /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

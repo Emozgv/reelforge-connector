@@ -29,8 +29,8 @@ import {
   Timer,
   CalendarDays,
   Clock,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "../../lib/icons";
+import type { LucideIcon } from "../../lib/icons";
 import { formatViews, formatDuration } from "../../lib/researchFeedMapping";
 import { supabase } from "../../lib/supabase";
 import { researchFeedItemToVideo, type ResearchFeedItemRow } from "../../lib/researchFeedMapping";
@@ -114,8 +114,8 @@ function SessionRow({ label, value, muted, genau, icon: Icon }: { label: string;
           shrink-0, damit die Beschriftung beim Umbrechen nicht ins Zeichen
           laeuft. */}
       <span className="flex items-center gap-2 min-w-0">
-        {Icon && <Icon size={13} strokeWidth={1.75} className="shrink-0 text-[#6b6964]" />}
-        <span className="text-[12px] text-[#8b8984] truncate">{label}</span>
+        {Icon && <Icon size={13} strokeWidth={1.75} className="shrink-0 text-[#767470]" />}
+        <span className="text-[12px] text-[#95938e] truncate">{label}</span>
       </span>
       {/* genau: die ungerundete Zahl beim Darueberfahren -- "250.8K" sagt
           nicht, ob 250.798 oder 250.850 gemeint ist.
@@ -128,7 +128,7 @@ function SessionRow({ label, value, muted, genau, icon: Icon }: { label: string;
         <span
           className={[
             "text-[12.5px] font-medium text-right cursor-default select-none tabular-nums",
-            muted ? "text-[#6b6964]" : "text-[#f2f1ee]",
+            muted ? "text-[#767470]" : "text-[#f6f5f2]",
           ].join(" ")}
         >
           {value}
@@ -174,10 +174,10 @@ function QuickActionButton({
       className={[
         "group flex flex-col items-start justify-between gap-3 min-h-[84px] p-3 rounded-[11px] text-left text-[12px] leading-[1.3] transition-[background-color,box-shadow,color] duration-150",
         inactive
-          ? "text-[#6b6964] bg-white/[0.02] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] cursor-not-allowed"
+          ? "text-[#767470] bg-white/[0.02] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] cursor-not-allowed"
           : danger
             ? "text-[#f2a08f] bg-[rgba(224,102,79,0.07)] shadow-[inset_0_0_0_1px_rgba(224,102,79,0.28)] hover:bg-[rgba(224,102,79,0.13)]"
-            : "text-[#f2f1ee] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)]",
+            : "text-[#f6f5f2] bg-[#17171a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:shadow-[inset_0_0_0_1px_rgba(234,192,136,0.4)]",
       ].join(" ")}
     >
       <span
@@ -190,7 +190,7 @@ function QuickActionButton({
           size={14}
           className={[
             spinning ? "animate-spin" : "",
-            inactive ? "text-[#6b6964]" : danger ? "text-[#e0664f]" : "text-[#EAC088]",
+            inactive ? "text-[#767470]" : danger ? "text-[#e0664f]" : "text-[#EAC088]",
           ].join(" ")}
         />
       </span>
@@ -229,7 +229,7 @@ function ResearchInfoPopover() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="About Research training signals"
-        className="w-6 h-6 rounded-full flex items-center justify-center text-[#6b6964] hover:text-[#EAC088] transition-colors duration-150"
+        className="w-6 h-6 rounded-full flex items-center justify-center text-[#767470] hover:text-[#EAC088] transition-colors duration-150"
       >
         <Info size={14} />
       </button>
@@ -991,7 +991,7 @@ export function ResearchAccountsPage({
       <main className="sheet">
       {/* Die Seite blendet beim Oeffnen weich auf, statt auf einen Schlag
           dazustehen -- derselbe Auftritt wie auf Billing (11.10.2026). */}
-      <Auftritt className="relative max-w-[1560px] xl:max-w-[1820px] 2xl:max-w-[2100px] mx-auto px-7 xl:px-9 2xl:px-12 pt-[30px] pb-8">
+      <Auftritt className="relative max-w-[1560px] xl:max-w-[1820px] 2xl:max-w-[2100px] mx-auto px-6 pt-[30px] pb-8">
         <div className="relative flex items-end justify-between gap-6">
           <div>
             <div className="kicker">
@@ -1022,8 +1022,8 @@ export function ResearchAccountsPage({
                     className={["w-1.5 h-1.5 rounded-full", reachability.dotClass].join(" ")}
                     style={{ ["--pulse-live-color" as string]: reachability.pulseColor }}
                   />
-                  <span className="text-[#8b8984]">Connector</span>
-                  <span className="text-[#f2f1ee] font-medium">{reachability.label}</span>
+                  <span className="text-[#95938e]">Connector</span>
+                  <span className="text-[#f6f5f2] font-medium">{reachability.label}</span>
                 </div>
               );
             })()}
@@ -1065,7 +1065,7 @@ export function ResearchAccountsPage({
                   <PlatformIcon platform={p} size={12} />
                   {p === "instagram" ? "Instagram" : "TikTok"}
                   {disabled && (
-                    <span className="ml-0.5 text-[9px] tracking-wide uppercase text-[#6b6964] font-medium">
+                    <span className="ml-0.5 text-[9px] tracking-wide uppercase text-[#767470] font-medium">
                       Beta
                     </span>
                   )}
@@ -1074,7 +1074,7 @@ export function ResearchAccountsPage({
             })}
           </div>
 
-          <span className="ml-1 shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6b6964]">Accounts</span>
+          <span className="ml-1 shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#767470]">Accounts</span>
           {currentAccounts.map((a) => (
             <button
               key={a.id}
@@ -1082,7 +1082,7 @@ export function ResearchAccountsPage({
               // Gewaehltes Konto: heller Grund mit Goldrand statt Vollgold --
               // sonst standen zwei goldene Flaechen (Plattform + Konto)
               // nebeneinander und stritten um den Blick (03.12.2026).
-              className={`chip group !pl-2.5${a.id === currentAccount?.id ? " !text-[#f2f1ee] !bg-[rgba(234,192,136,0.10)] !shadow-[inset_0_0_0_1px_rgba(234,192,136,0.5)]" : ""}`}
+              className={`chip group !pl-2.5${a.id === currentAccount?.id ? " !text-[#f6f5f2] !bg-[rgba(234,192,136,0.10)] !shadow-[inset_0_0_0_1px_rgba(234,192,136,0.5)]" : ""}`}
             >
               <PlatformIcon platform={a.platform} size={12} />
               <span className="text-[12.5px]">{a.label}</span>
@@ -1172,11 +1172,11 @@ export function ResearchAccountsPage({
 
         {!currentAccount ? (
           <div className="panel mt-6 flex flex-col items-center justify-center text-center py-24">
-            <Users size={20} className="text-[#8b8984] mb-2.5" />
-            <p className="text-[14px] text-[#a9a7a2]">
+            <Users size={20} className="text-[#95938e] mb-2.5" />
+            <p className="text-[14px] text-[#b7b5b0]">
               No {platform === "instagram" ? "Instagram" : "TikTok"} research accounts for {selectedCreator.name} yet.
             </p>
-            <p className="text-[12px] text-[#8b8984] mt-1.5">Connect one above to start researching from its trained feed.</p>
+            <p className="text-[12px] text-[#95938e] mt-1.5">Connect one above to start researching from its trained feed.</p>
           </div>
         ) : mode === "swipe" ? (
           <div className="raster-probe relative mt-5 grid gap-7 items-stretch grid-cols-1 min-[1000px]:grid-cols-[minmax(0,1fr)_464px] min-[1280px]:grid-cols-[minmax(0,1fr)_464px_minmax(0,1.05fr)]">
@@ -1288,11 +1288,13 @@ export function ResearchAccountsPage({
                   gleichen Linie wie Player und Kommentare -- sonst endete
                   die linke Spalte frueher und die drei Panels standen
                   unten versetzt (10.10.2026 von Emre bemerkt). */}
-              <div className={PANEL + " p-5 flex-1"}>
+              {/* Die vier Kacheln fuellen das Panel bis unten aus, statt
+                  oben zu kleben und unten Leere zu lassen (Emre, 04.12.2026). */}
+              <div className={PANEL + " p-5 flex-1 flex flex-col"}>
                 <p className="panel-label mb-3.5">
                   Quick Actions
                 </p>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 auto-rows-fr gap-2.5 flex-1">
                   <QuickActionButton
                     icon={RefreshCw}
                     label="Refresh Feed"
@@ -1355,7 +1357,7 @@ export function ResearchAccountsPage({
                   />
                 </div>
                 {schliessMeldung && (
-                  <p role="status" className="mt-2.5 text-[11.5px] leading-[1.4] text-[#8b8984]">
+                  <p role="status" className="mt-2.5 text-[11.5px] leading-[1.4] text-[#95938e]">
                     {schliessMeldung}
                   </p>
                 )}
@@ -1382,7 +1384,7 @@ export function ResearchAccountsPage({
             <div className="w-[464px] justify-self-center self-stretch flex">
               <div className={PANEL + " p-4 w-[382px] shrink-0 flex flex-col items-center"}>
                 <div className="w-full max-w-[345px] flex items-center justify-between mb-3">
-                  <span className="flex items-center gap-1.5 text-[12px] text-[#a9a7a2]">
+                  <span className="flex items-center gap-1.5 text-[12px] text-[#b7b5b0]">
                     <span className="panel-label">Now Viewing</span>
                     {currentSwipeVideo && (
                       <>
@@ -1394,7 +1396,7 @@ export function ResearchAccountsPage({
                             (Emre, 15.10.2026). Bei Following dauert das
                             gemessen zehn bis zwanzig Sekunden; die Anzeige
                             traegt den Namen danach von selbst nach. */}
-                        <span className="text-[#f2f1ee] font-medium">
+                        <span className="text-[#f6f5f2] font-medium">
                           {currentSwipeVideo.username === "unknown" ? "Lädt…" : `@${currentSwipeVideo.username}`}
                         </span>
                       </>
@@ -1411,10 +1413,10 @@ export function ResearchAccountsPage({
                 {/* The logged-in research account itself — already shown in
                     Session Context on the left, repeated here so this panel
                     is self-explanatory on its own too. */}
-                <div className="w-full max-w-[345px] flex items-center justify-between gap-2 mb-4 text-[11.5px] text-[#8b8984]">
+                <div className="w-full max-w-[345px] flex items-center justify-between gap-2 mb-4 text-[11.5px] text-[#95938e]">
                   <span className="flex items-center gap-1.5 min-w-0">
                     <PlatformIcon platform={currentAccount.platform} size={11} />
-                    Logged in as <span className="text-[#f2f1ee] font-medium truncate">@{currentAccount.username || currentAccount.label}</span>
+                    Logged in as <span className="text-[#f6f5f2] font-medium truncate">@{currentAccount.username || currentAccount.label}</span>
                   </span>
                   {/* Instagrams eigener Umschalter der Quelle. Vor dem Start
                       der Research gibt es keine Seite, auf der man ihn
@@ -1536,9 +1538,9 @@ export function ResearchAccountsPage({
         ) : (
           <>
             <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 text-[12.5px] text-[#8b8984]">
+              <div className="flex items-center gap-2 text-[12.5px] text-[#95938e]">
                 <PlatformIcon platform={currentAccount.platform} size={12} />
-                <span className="text-[#f2f1ee] font-medium">{currentAccount.label}</span>
+                <span className="text-[#f6f5f2] font-medium">{currentAccount.label}</span>
                 {currentAccount.username && <span>@{currentAccount.username}</span>}
               </div>
 
@@ -1557,7 +1559,7 @@ export function ResearchAccountsPage({
             <div className="mt-5">
               {feedError ? (
                 <div className="panel flex flex-col items-center justify-center text-center py-24">
-                  <p className="text-[13px] text-[#a9a7a2]">Couldn't load this account's archive.</p>
+                  <p className="text-[13px] text-[#b7b5b0]">Couldn't load this account's archive.</p>
                 </div>
               ) : (
                 <VideoGrid
@@ -1650,6 +1652,11 @@ export function ResearchAccountsPage({
         onCreateNextVersion={async (collectionId) => {
           const result = await collectionsStore.createNextVersion(collectionId);
           return result.id;
+        }}
+        onCreateCollection={async (name) => {
+          const ziel = creators.find((c) => c.id === selectedCreator?.id) ?? selectedCreator;
+          if (!ziel) return { id: null, error: "Pick a creator first." };
+          return collectionsStore.createCollection(name, ziel.id, "");
         }}
       />
 

@@ -10,6 +10,7 @@ const PAGE_LABELS: Record<Page, string> = {
   team: "Team",
   production: "Production",
   library: "Library",
+  calendar: "Calendar",
   billing: "Billing",
   settings: "Settings",
   admin: "Admin Dashboard",
@@ -21,6 +22,7 @@ import { CollectionsPage } from "./components/collections/CollectionsPage";
 import { CreatorsPage } from "./components/creators/CreatorsPage";
 import { ProductionPage } from "./components/production/ProductionPage";
 import { LibraryPage } from "./components/library/LibraryPage";
+import { CalendarPage } from "./components/calendar/CalendarPage";
 import { BillingPage } from "./components/billing/BillingPage";
 import { ResearchAccountsPage } from "./components/research/ResearchAccountsPage";
 import { SettingsPage } from "./components/settings/SettingsPage";
@@ -117,7 +119,9 @@ function App() {
     updateDisplayName,
   } = useWorkspace(user?.id);
   const { isAdmin: isPlatformAdmin } = useAdminAccess(user?.id);
-  const { isSydOwner, hasSydAccess } = useSydAccess(user?.id);
+  // Sydney gibt es in Client OS nur fuer Emre, den Sydney-Owner (06.12.2026):
+  // auch Sydney-Mitglieder sehen hier keinen Sydney-Eintrag mehr.
+  const { isSydOwner } = useSydAccess(user?.id);
   const displayName = workspace?.displayName || user?.email;
   const creatorsStore = useCreatorsStore(workspace?.id);
   const collectionsStore = useCollectionsStore(workspace?.id);
@@ -143,7 +147,7 @@ function App() {
     // not to belong to one itself.
     if (isPlatformAdmin) {
       return (
-        <div className="relative flex h-screen w-screen bg-[#020508] text-neutral-200 font-sans overflow-hidden">
+        <div className="relative flex h-screen w-screen bg-[#0c0c0e] text-neutral-200 font-sans overflow-hidden">
           <div className="grain-overlay" />
           <Sidebar
             page="admin"
@@ -189,7 +193,7 @@ function App() {
   }
 
   return (
-    <div className="relative flex h-screen w-screen bg-[#020508] text-neutral-200 font-sans overflow-hidden">
+    <div className="relative flex h-screen w-screen bg-[#0c0c0e] text-neutral-200 font-sans overflow-hidden">
       <div
         className="pointer-events-none fixed inset-0 z-0"
         style={{
@@ -208,7 +212,7 @@ function App() {
         workspaceId={workspace.id}
         role={workspace.role}
         isPlatformAdmin={isPlatformAdmin}
-        hasSydAccess={hasSydAccess}
+        hasSydAccess={isSydOwner}
         onSignOut={signOut}
         creators={creatorsStore.creators}
         creatorPackages={creatorPackages}
@@ -256,7 +260,7 @@ function App() {
         {page !== "hub" && page !== "research" && (
           <div key={page} className="h-full animate-fade-in">
             {page === "admin" && isPlatformAdmin && <AdminDashboardPage />}
-            {page === "syd" && hasSydAccess && <SydOwnerPage isOwner={isSydOwner} />}
+            {page === "syd" && isSydOwner && <SydOwnerPage isOwner={isSydOwner} />}
             {page === "dashboard" && (
               <DashboardPage
                 userName={displayName}
@@ -273,6 +277,7 @@ function App() {
                 onOpenCreator={navigateToCreator}
                 onOpenProduction={() => setPage("production")}
                 onOpenLibrary={() => setPage("library")}
+                onOpenCalendar={() => setPage("calendar")}
                 onOpenBilling={() => setPage("billing")}
                 onOpenSettings={() => setPage("settings")}
                 onApprove={collectionsStore.approveSubmission}
@@ -309,9 +314,11 @@ function App() {
             )}
             {page === "production" && (
               <ProductionPage
+                zeigeSydney={isSydOwner}
                 creators={creatorsStore.creators}
                 collections={collectionsStore.alleCollections}
                 onOpenCollection={navigateToCollection}
+                onOpenLibrary={() => setPage("library")}
               />
             )}
             {page === "library" && (
@@ -322,6 +329,18 @@ function App() {
                 onToggleFavorite={collectionsStore.toggleFavoriteSubmission}
                 onApprove={collectionsStore.approveSubmission}
                 onUploadFinishedVideo={collectionsStore.uploadFinishedVideo}
+                zeigeSydney={isSydOwner}
+              />
+            )}
+            {page === "calendar" && (
+              <CalendarPage
+                creators={creatorsStore.creators}
+                collections={collectionsStore.alleCollections}
+                saveError={collectionsStore.saveError}
+                onPlanConcept={collectionsStore.planConcept}
+                onMarkPosted={collectionsStore.markPosted}
+                onSetDeadline={(id: string, tag: string) => collectionsStore.setPlanning(id, { deadline: tag })}
+                onOpenCollection={navigateToCollection}
               />
             )}
             {page === "billing" && (
@@ -332,10 +351,11 @@ function App() {
               />
             )}
             {page === "team" && (
-              <TeamPage workspaceId={workspace.id} userId={user.id} role={workspace.role} creators={creatorsStore.creators} />
+              <TeamPage workspaceId={workspace.id} userId={user.id} role={workspace.role} creators={creatorsStore.creators} zeigeSydney={isSydOwner} />
             )}
             {page === "settings" && (
               <SettingsPage
+                zeigeSydney={isSydOwner}
                 userId={user.id}
                 userEmail={user.email}
                 workspaceId={workspace.id}

@@ -46,8 +46,8 @@ html, body, #root {
 body {
   margin: 0;
   font-feature-settings: "cv11", "ss01";
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: auto; /* kraeftigere Schrift, Kontrast-Wahl 04.12.2026 */
+  -moz-osx-font-smoothing: auto;
 }
 
 * {
@@ -503,6 +503,11 @@ html[data-tab-hidden="true"] .hero-photo-layer {
   margin: 12px 0;
 }
 .rf-notiz b, .rf-notiz strong { color: #fafafa; font-weight: 650; }
+/* Production (06.12.2026): das Briefing nur zum Lesen -- ganz in Grau,
+   damit sofort klar ist, dass man hier nichts aendert. */
+.rf-notiz.fest .rf-notiz-titel { color: #85858a; }
+.rf-notiz.fest .rf-notiz-feld, .rf-notiz.fest b, .rf-notiz.fest strong { color: #b4b4b8; }
+.rf-notiz.fest p[data-hinweis]:empty::before { content: none; }
 
 /* Die goldene Kante am linken Rand der Seitenleiste (Emre, 12.10.2026).
    Gedacht als AMBIENTE: eine warme Lichtquelle, die an der Kante sitzt

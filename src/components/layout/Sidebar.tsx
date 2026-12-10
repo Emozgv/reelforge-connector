@@ -5,6 +5,7 @@ import {
   Users,
   Clapperboard,
   Library,
+  CalendarDays,
   Settings,
   CreditCard,
   LogOut,
@@ -12,7 +13,7 @@ import {
   ShieldCheck,
   Building2,
   UserCog,
-} from "lucide-react";
+} from "../../lib/icons";
 import type { Creator, CreatorPackage } from "../../types";
 import { canViewBilling } from "../../lib/permissions";
 import { TestAccountButton } from "./TestAccountButton";
@@ -27,6 +28,7 @@ export type Page =
   | "team"
   | "production"
   | "library"
+  | "calendar"
   | "billing"
   | "settings"
   | "admin"
@@ -66,6 +68,8 @@ const NAV_GRUPPEN: { label: string; items: NavEintrag[] }[] = [
       { id: "collections", label: "Collections", icon: <FolderHeart {...ICON} /> },
       { id: "production", label: "Production", icon: <Clapperboard {...ICON} /> },
       { id: "library", label: "Library", icon: <Library {...ICON} /> },
+      // Kalender (05.12.2026): Posting-Tage der Reels und Fristen der Collections.
+      { id: "calendar", label: "Calendar", icon: <CalendarDays {...ICON} /> },
     ],
   },
   {

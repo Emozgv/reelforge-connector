@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FlaskConical, X, Trash2 } from "lucide-react";
+import { FlaskConical, X, Trash2 } from "../../lib/icons";
 import { supabase } from "../../lib/supabase";
 
 // Throwaway workspace members for previewing the live app as a non-owner

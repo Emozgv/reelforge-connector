@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { CircleCheck, CircleSlash2, Crown, Shield, Eye } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { CircleCheck, CircleSlash2, Crown, Shield, Eye } from "../../lib/icons";
+import type { LucideIcon } from "../../lib/icons";
 import type { WorkspaceRole } from "../../lib/permissions";
 import {
   V3_BESCHRIFTUNG,

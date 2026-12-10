@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Users as UsersIcon, X, Loader2, Mail } from "lucide-react";
+import { Users as UsersIcon, X, Loader2, Mail } from "../../lib/icons";
 import { useTeamMembers, MAX_ADDITIONAL_MEMBERS, type TeamMember } from "../../state/useTeamMembers";
 import { ASSIGNABLE_ROLES, ROLE_LABEL, canChangeTeamRoles, canManageTeam, type WorkspaceRole } from "../../lib/permissions";
 
@@ -26,10 +26,13 @@ export function TeamSection({
   workspaceId,
   currentUserId,
   callerRole,
+  zeigeSydney = false,
 }: {
   workspaceId: string;
   currentUserId: string;
   callerRole: string | undefined;
+  /** Sydney gibt es nur fuer Emre (06.12.2026). */
+  zeigeSydney?: boolean;
 }) {
   const {
     members,
@@ -50,7 +53,6 @@ export function TeamSection({
   const [inviting, setInviting] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Extract<WorkspaceRole, "manager" | "va">>("va");
-  const [inviteSydAccess, setInviteSydAccess] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function TeamSection({
     if (!email) return;
     setInviteSubmitting(true);
     setInviteError(null);
-    const { error: err } = await inviteMember(email, inviteRole, inviteSydAccess);
+    const { error: err } = await inviteMember(email, inviteRole, false);
     setInviteSubmitting(false);
     if (err) {
       setInviteError(err);
@@ -69,7 +71,6 @@ export function TeamSection({
     }
     setInviteEmail("");
     setInviteRole("va");
-    setInviteSydAccess(false);
     setInviting(false);
   }
 
@@ -212,7 +213,7 @@ export function TeamSection({
                     <span className={["shrink-0 text-[10px] font-medium px-1.5 py-[2px] rounded-[4px]", ROLE_BADGE_STYLE[inv.role]].join(" ")}>
                       {ROLE_LABEL[inv.role]}
                     </span>
-                    {inv.sydAccess && (
+                    {zeigeSydney && inv.sydAccess && (
                       <span className="shrink-0 text-[10px] font-medium px-1.5 py-[2px] rounded-[4px] text-[#D39448] bg-[#D39448]/10">
                         + Sydney
                       </span>
@@ -275,15 +276,7 @@ export function TeamSection({
                   Internal; this only decides whether the person has Sydney
                   access at all. Pure Sydney production VAs still get invited
                   exclusively from Sydney Studio Internal, never from here. */}
-              <label className="flex items-center gap-2 text-[11.5px] text-neutral-400 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={inviteSydAccess}
-                  onChange={(e) => setInviteSydAccess(e.target.checked)}
-                  className="accent-[#D39448]"
-                />
-                Sydney access
-              </label>
+              {/* Kein Sydney ueber Einladungen, fuer niemanden (Emre 06.12.2026). */}
               {inviteError && <p className="text-[11px] text-rose-400">{inviteError}</p>}
               <div className="flex items-center gap-2">
                 <button

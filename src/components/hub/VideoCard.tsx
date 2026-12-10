@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, Sparkles, FolderPlus, ExternalLink, Play, Eye, Heart, MessageCircle } from "lucide-react";
+import { Bookmark, Sparkles, FolderPlus, ExternalLink, Play, Eye, Heart, MessageCircle } from "../../lib/icons";
 import type { ReelVideo } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { formatViews } from "../../lib/researchFeedMapping";

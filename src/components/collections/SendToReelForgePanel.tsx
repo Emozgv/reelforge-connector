@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Check, Send, AlertTriangle } from "lucide-react";
+import { X, Check, Send, AlertTriangle } from "../../lib/icons";
 
 type Step = "confirm" | "warn" | "done";
 

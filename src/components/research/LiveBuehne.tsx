@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Play } from "lucide-react";
+import { Play } from "../../lib/icons";
 
 // Die Live-Buehne (V2): zeigt Instagrams eigenes Reel, durchgereicht vom
 // Connector, und schickt jeden Wisch dorthin zurueck.

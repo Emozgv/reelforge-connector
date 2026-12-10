@@ -211,20 +211,27 @@ export function CollectionCard({
           )}
         </div>
 
-        <p className="mt-1 text-[12.5px] text-[#a9a7a2]">
-          {total} concept{total === 1 ? "" : "s"}
+        {/* Texte aufgeraeumt (Emre, 05.12.2026): ein klarer Satz je Zeile
+            statt Zahlenreihen mit Punkten. "Draft" ist der Normalfall und
+            erscheint nicht mehr; andere Staende bleiben als Etikett. */}
+        <p className="mt-1 text-[12.5px] text-[#b7b5b0]">
+          {total === 0 ? "No concepts yet" : `${total} concept${total === 1 ? "" : "s"}`}
         </p>
-        <p className="mt-0.5 text-[12px] text-[#8b8984]">
-          {used} used · {available} available
-        </p>
+        {used > 0 && (
+          <p className="mt-0.5 text-[12px] text-[#95938e]">
+            {used === total ? "All used" : `${used} used, ${available} still open`}
+          </p>
+        )}
 
         <div className="mt-auto flex items-center gap-2">
-          <span className={`tag${STATUS_PUNKT[status] ?? ""}`}>
-            <i />
-            {status}
-          </span>
-          <span className="ml-auto shrink-0 text-[12px] text-[#8b8984] whitespace-nowrap">
-            Edited {formatRelativeTime(current.updatedAt).replace(/^Just now$/, "just now")}
+          {status !== "Draft" && (
+            <span className={`tag${STATUS_PUNKT[status] ?? ""}`}>
+              <i />
+              {status}
+            </span>
+          )}
+          <span className={`${status !== "Draft" ? "ml-auto " : ""}shrink-0 text-[12px] text-[#95938e] whitespace-nowrap`}>
+            Edited {formatRelativeTime(current.updatedAt).replace(/^\w/, (c) => c.toLowerCase())}
           </span>
         </div>
       </div>
@@ -245,7 +252,7 @@ export function CollectionCard({
           <button
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Collection actions"
-            className="w-6 h-5 rounded-[6px] flex items-center justify-center text-[14px] tracking-[1px] leading-[8px] text-[#8b8984] hover:text-[#f2f1ee] hover:bg-white/[0.05] transition-colors duration-150"
+            className="w-6 h-5 rounded-[6px] flex items-center justify-center text-[14px] tracking-[1px] leading-[8px] text-[#95938e] hover:text-[#f6f5f2] hover:bg-white/[0.05] transition-colors duration-150"
           >
             ···
           </button>

@@ -13,7 +13,7 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "../../lib/icons";
 import type { Creator, ReelVideo } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { formatCompactNumber, zahlOderStrich } from "../../lib/formatCount";
@@ -61,6 +61,7 @@ export function ReelDetailModal({
   hasNext = false,
   active = true,
   notizen = false,
+  briefingNurLesen = false,
   workspaceId,
 }: {
   video: ReelVideo | null;
@@ -88,6 +89,8 @@ export function ReelDetailModal({
   // und dort war nie eine Notiz vorgesehen. Woran die Notiz haengt,
   // entscheidet reelSchluessel: am Reel, nicht an der Stelle.
   notizen?: boolean;
+  /** Production: das Briefing nur zeigen, nicht bearbeiten. */
+  briefingNurLesen?: boolean;
   workspaceId?: string;
 }) {
   const [videoError, setVideoError] = useState(false);
@@ -177,6 +180,7 @@ export function ReelDetailModal({
                 workspaceId={workspaceId}
                 gross={briefingGross}
                 onGross={() => setBriefingGross((v) => !v)}
+                nurLesen={briefingNurLesen}
               />
             </div>
           )}

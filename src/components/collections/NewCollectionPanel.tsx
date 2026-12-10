@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FolderPlus, X } from "lucide-react";
+import { FolderPlus, X } from "../../lib/icons";
 import type { Creator } from "../../types";
 import "../../styles/familie.css";
 

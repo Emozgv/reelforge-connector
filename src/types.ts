@@ -213,6 +213,9 @@ export interface CollectionConcept {
   // Wann das Reel gespeichert wurde (Zeitpunkt der Zeile). Fuer "Recent
   // Concepts" auf dem Dashboard, 04.12.2026.
   savedAt?: string;
+  // Im Kalender als gepostet abgehakt (05.12.2026), Tag des Abhakens.
+  // Liegt wie plannedOn in ai_metadata, keine neue Spalte.
+  postedOn?: string;
 }
 
 // Production progress for one real Submission (client_os.submissions). "Check
@@ -234,9 +237,19 @@ export interface SydSubmission {
   id: string;
   collectionId: string;
   sentAt: string;
+  // Genauer Zeitpunkt des Sendens (ISO). Eine Sydney-Uebergabe schickt die
+  // ganze Collection; als gesendet gilt, was zu diesem Zeitpunkt drin lag.
+  sentAtIso?: string;
+  // Kalender (05.12.2026): Sendetag und -- sobald fertig -- der Tag der
+  // letzten Aenderung als Liefertag. Ein eigenes Lieferdatum gibt es nicht.
+  sentOn?: string;
+  finishedOn?: string;
   status: string;
   note?: string;
   deliveryUrl?: string;
+  // 07.12.2026: wie bei normalen Uebergaben -- Favorit und Freigabe aus der Library.
+  favorited?: boolean;
+  approvedAt?: string;
 }
 
 export interface Submission {
@@ -244,12 +257,20 @@ export interface Submission {
   index: number;
   conceptIds: string[];
   sentAt: string;
+  // Kalender (05.12.2026): Sendetag und -- sobald Finished -- der Tag der
+  // letzten Aenderung als Liefertag. Ein eigenes Lieferdatum gibt es nicht.
+  sentOn?: string;
+  finishedOn?: string;
   note?: string;
   status: SubmissionStatus;
   // Free-text turnaround estimate set by the operator in ReelForge Internal
   // when the request is accepted (e.g. "2 Days") — not a structured
   // date/duration, since that's genuinely how Internal captures it today.
   eta?: string;
+  // Production (06.12.2026): der Tag, an dem ReelForge die Schaetzung
+  // eingetragen hat (letztes "delivery_eta_set"-Ereignis). Erst damit wird
+  // aus "2 Days" ein echtes Lieferdatum. Fehlt bei alten Uebergaben.
+  etaSetOn?: string;
   // Present only once this specific submission is Finished — each batch gets its
   // own delivery folder, never one shared link for the whole Collection.
   deliveryUrl?: string;

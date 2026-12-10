@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarCheck, ChevronLeft, ChevronRight, Eye, Flag, GripVertical, X } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight, Eye, Flag, GripVertical, X } from "../../lib/icons";
 import type { CollectionConcept } from "../../types";
 import { DEFAULT_THUMB_GRADIENT } from "../../data/mockData";
 import { formatCompactNumber } from "../../lib/formatCount";

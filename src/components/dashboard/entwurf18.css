@@ -6,16 +6,16 @@
    Seitenleiste ist die echte der App.
    ===================================================================== */
 .e18 {
-  --shell: #050506;
+  --shell: #0c0c0e; /* Variante B (05.12.2026): gleicher Ton wie die Seitenleiste */
   --sheet: #0e0e10;
   --raise: #141416;
   --line: rgba(255,255,255,0.075);
   --line-soft: rgba(255,255,255,0.05);
   --track: rgba(255,255,255,0.06);
-  --t1: #f2f1ee;
-  --t2: #a9a7a2;
-  --t3: #8b8984;
-  --num-quiet: #6b6964;
+  --t1: #f6f5f2;
+  --t2: #b7b5b0;
+  --t3: #95938e;
+  --num-quiet: #767470;
   --gold: #D39448;
   --gold-light: #EAC088;
   --gold-icon: #d9a863;
@@ -25,7 +25,7 @@
   --production: #f1a846;
   --delivered: #63c07f;
   --cancelled: #e0664f;
-  --pad: 36px;
+  --pad: 24px; /* Emre 06.12.2026: etwas weniger Rand, Variante B (vorher 36) */
   --r-sm: 7px; --r-md: 10px; --r-lg: 13px; --r-xl: 16px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
@@ -40,7 +40,7 @@
   line-height: 1.45;
   letter-spacing: -0.004em;
   font-feature-settings: "cv11", "ss01", "ss03";
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: auto; /* kraeftigere Schrift, Kontrast-Wahl 04.12.2026 */
 }
 .e18 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .e18 button:disabled { cursor: default; }
@@ -501,7 +501,7 @@
 /* ---------- Weniger blass ---------- */
 /* Creator-Karten: Fotos nicht mehr abgedunkelt, Initialen-Karten in der
    eigenen Farbe der Creatorin statt grau. */
-.e18 .ck-foto { filter: saturate(1) brightness(0.86); }
+.e18 .ck-foto { filter: none; } /* Fotos nicht mehr abgedunkelt, Kontrast-Wahl 04.12.2026 */
 .e18 .ck-cover { background: radial-gradient(130% 100% at 25% 0%, color-mix(in srgb, var(--ck, #333) 55%, transparent), transparent 72%), #0b0b0d; }
 .e18 .ck-ini { color: #fff; opacity: 0.8; font-size: 38px; text-shadow: 0 2px 18px rgba(0,0,0,0.35); }
 .e18 .ck-zeile { color: var(--t2); }
@@ -727,7 +727,7 @@
 .e18 .st-summe .null i { opacity: 0.45; }
 
 .e18 .tabelle { border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-.e18 .tb-kopf, .e18 .tb-zeile { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,0.8fr) 196px 140px 16px; gap: 16px; align-items: center; padding: 0 16px; }
+.e18 .tb-kopf, .e18 .tb-zeile { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) 196px 140px 16px; gap: 16px; align-items: center; padding: 0 16px; }
 .e18 .tb-kopf { height: 38px; font-size: 11.5px; font-weight: 500; color: var(--t3); letter-spacing: 0.02em; background: rgba(255,255,255,0.022); border-bottom: 1px solid var(--line); }
 .e18 .tb-zeile { width: 100%; min-height: 62px; padding-top: 9px; padding-bottom: 9px; text-align: left; transition: background-color var(--dur-micro); }
 .e18 .tb-zeile + .tb-zeile { border-top: 1px solid var(--line-soft); }
@@ -739,6 +739,14 @@
 .e18 .tb-zeile.stuck { background: rgba(224,102,79,0.06); box-shadow: inset 2px 0 0 var(--cancelled); }
 .e18 .tb-zeile.stuck .tb-zeit { color: #f2a08f; }
 .e18 .tb-wer { min-width: 0; font-size: 13px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Profilbild links neben dem Creator-Namen (Emres Wunsch) */
+.e18 .tb-zeile .tb-wer { display: flex; align-items: center; gap: 9px; }
+.e18 .tb-wer > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.e18 .tb-av { width: 22px; height: 22px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+.e18 .tb-av.ini { display: grid; place-items: center; font-size: 8.5px; font-weight: 600; }
+.e18 .tb-av-stapel { display: flex; flex: none; }
+.e18 .tb-av-stapel .tb-av { box-shadow: 0 0 0 2px #0c0c0e; }
+.e18 .tb-av-stapel .tb-av + .tb-av { margin-left: -7px; }
 .e18 .tb-kopf .tb-wer, .e18 .tb-kopf .tb-zeit { font-size: 11.5px; color: var(--t3); }
 .e18 .tb-zeit { font-size: 12.5px; color: var(--t3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 .e18 .tb-stufe { min-width: 0; }
@@ -756,5 +764,53 @@
 
 @media (max-width: 999px) {
   .e18 .tb-kopf, .e18 .tb-zeile { grid-template-columns: minmax(0,1fr) auto 16px; }
-  .e18 .tb-wer, .e18 .tb-zeit { display: none; }
+  .e18 .tb-wer, .e18 .tb-zeile .tb-wer, .e18 .tb-zeit { display: none; }
+}
+
+/* ---- Oben: This week + Deadlines (05.12.2026, Variante A) ----
+   Ersetzt die drei Produktions-Karten. Je Tag nur Zahl + hoechstens drei
+   Gesichter, damit es bei 20 Creatorn genauso ruhig bleibt. */
+.e18 .oben { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 14px; padding-bottom: 30px; }
+.e18 .wo-panel { min-width: 0; padding: 18px 20px 18px; border-radius: 14px; background: #111114; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+.e18 .wo-kopf { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+.e18 .wo-kopf b { font-size: 15px; font-weight: 600; color: var(--t1); }
+.e18 .wo-kopf span { font-size: 12.5px; color: var(--t3); }
+.e18 .wo-kopf .more { margin-left: auto; color: var(--t2); }
+.e18 .wo-tage { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 8px; }
+.e18 .wo-tag { min-width: 0; min-height: 132px; display: flex; flex-direction: column; padding: 12px; border-radius: 11px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
+.e18 .wo-tag.heute { background: rgba(211,148,72,0.07); box-shadow: inset 0 0 0 1px rgba(211,148,72,0.35); }
+.e18 .wo-tag.vorbei { opacity: 0.55; }
+.e18 .wo-tn { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--t2); }
+.e18 .wo-tag.heute .wo-tn { color: var(--gold-light); }
+.e18 .wo-zahl { margin: 8px 0 2px; font-size: 30px; line-height: normal; font-weight: 600; letter-spacing: -0.03em; color: var(--t1); }
+.e18 .wo-zahl.null { color: var(--num-quiet); font-weight: 500; }
+.e18 .wo-zl { font-size: 11.5px; color: var(--t3); margin-bottom: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .wo-stapel { margin-top: 12px; align-items: center; }
+.e18 .wo-stapel .tb-av { box-shadow: 0 0 0 2px #111114; }
+.e18 .wo-mehr { margin-left: 6px; font-size: 11.5px; color: var(--t3); }
+.e18 .wo-fuss { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 12.5px; color: var(--t2); }
+.e18 .wo-fuss b { font-weight: 600; color: var(--t1); }
+.e18 .wo-fuss .leise, .e18 .wo-fuss .leise b { color: var(--num-quiet); font-weight: 500; }
+
+.e18 .dl-zeile { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 6px; margin: 0 -6px; width: calc(100% + 12px); border-top: 1px solid var(--line); border-radius: 8px; text-align: left; transition: background-color var(--dur-micro); }
+.e18 .dl-zeile:first-of-type { border-top-color: transparent; }
+.e18 .dl-zeile:hover { background: rgba(255,255,255,0.03); }
+.e18 .dl-was { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.e18 .dl-was b { font-size: 13px; font-weight: 500; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .dl-was small { font-size: 11.5px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.e18 .dl-prio { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--saved); }
+.e18 .dl-prio.high { background: var(--cancelled); }
+.e18 .dl-prio.medium { background: var(--production); }
+.e18 .dl-wann { flex: none; font-size: 12px; color: var(--t2); white-space: nowrap; }
+.e18 .dl-wann.heute { color: var(--gold-light); font-weight: 600; }
+.e18 .dl-wann.ueber { color: #f2a08f; font-weight: 600; }
+.e18 .dl-mehr { margin-top: 6px; font-size: 12.5px; color: var(--t2); }
+.e18 .dl-mehr:hover { color: var(--t1); }
+.e18 .dl-leer { padding: 26px 0 12px; text-align: center; font-size: 12.5px; color: var(--t3); }
+
+@media (max-width: 1100px) {
+  .e18 .oben { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 700px) {
+  .e18 .wo-tage { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }

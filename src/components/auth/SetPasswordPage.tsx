@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../../lib/icons";
 
 // Shown exactly once, right after a fresh invite turns into a real
 // membership (see useWorkspace's justJoined) — Supabase's invite link signs

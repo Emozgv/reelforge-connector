@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, ArrowLeft, ArrowRight, AlertTriangle, Volume1, Volume2, VolumeX, Bookmark } from "lucide-react";
+import { Loader2, ArrowLeft, ArrowRight, AlertTriangle, Volume1, Volume2, VolumeX, Bookmark } from "../../lib/icons";
 import type { ReelVideo } from "../../types";
 
 // Gewaehlte Lautstaerke der Profil-Buehne -- je Geraet gemerkt, damit sie

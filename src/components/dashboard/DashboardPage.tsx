@@ -4,8 +4,6 @@ import {
   Check,
   ChevronDown,
   CalendarDays,
-  CircleCheck,
-  Clapperboard,
   CircleHelp,
   ClockAlert,
   FolderOpen,
@@ -19,11 +17,10 @@ import {
   RefreshCw,
   Send,
   Sun,
-  TriangleAlert,
   X,
   Users,
   type LucideIcon,
-} from "lucide-react";
+} from "../../lib/icons";
 import { useActivityFeed, type ActivityFeedItem } from "../../state/useActivityFeed";
 import type { ActivityEventType } from "../../lib/activityMapping";
 import { useCreatorBillingSummaries } from "../../state/useCreatorBillingSummaries";
@@ -32,6 +29,7 @@ import type { Collection, CollectionConcept, Creator, Submission } from "../../t
 import { Benachrichtigungen } from "../shared/Benachrichtigungen";
 import { formatCompactNumber } from "../../lib/formatCount";
 import "./entwurf18.css";
+import "./apfel.css";
 
 // =====================================================================
 // DAS DASHBOARD NACH ENTWURF 18 (29.11.2026)
@@ -326,6 +324,7 @@ export function DashboardPage({
   onOpenResearch,
   onOpenCollection,
   onOpenCollections,
+  onOpenCalendar,
   onOpenCreators,
   onOpenCreator,
   onOpenProduction,
@@ -349,6 +348,7 @@ export function DashboardPage({
   onOpenResearch: () => void;
   onOpenCollection: (collectionId: string) => void;
   onOpenCollections: () => void;
+  onOpenCalendar?: () => void;
   onOpenCreators: () => void;
   onOpenCreator?: (creatorId: string) => void;
   onOpenProduction: () => void;
@@ -378,6 +378,58 @@ export function DashboardPage({
   const collectionById = useMemo(() => new Map(bestand.map((c) => [c.id, c])), [bestand]);
   const offen = useMemo(() => collections.filter((c) => !c.archivedAt), [collections]);
 
+  // ---- Oben: "This week" + "Deadlines" (Emre, 05.12.2026, Variante A) ----
+  // Ersetzt die drei Karten Needs Attention / In Production / Delivered.
+  // Woche = Montag bis Sonntag dieser Kalenderwoche. Gezaehlt wird, was im
+  // Kalender einer Collection auf einen Tag gelegt ist (abgelehnte nicht),
+  // jedes Reel je Tag nur einmal.
+  const wocheOben = useMemo(() => {
+    const heute = tagesBeginn(Date.now());
+    const wochentag = (new Date(heute).getDay() + 6) % 7; // Montag = 0
+    const montag = tagesBeginn(heute - wochentag * TAG_MS + 12 * 3600 * 1000);
+    const tage = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(montag);
+      d.setDate(d.getDate() + i);
+      return { t: tagesBeginn(d.getTime()), anzahl: 0, wer: new Map<string, number>() };
+    });
+    const gesehen = new Set<string>();
+    for (const c of offen) {
+      for (const k of c.concepts) {
+        if (!k.plannedOn || k.status === "Rejected") continue;
+        const t = new Date(`${k.plannedOn}T00:00:00`).getTime();
+        const tag = tage.find((x) => x.t === t);
+        if (!tag) continue;
+        const schluessel = `${k.video.id}|${t}`;
+        if (gesehen.has(schluessel)) continue;
+        gesehen.add(schluessel);
+        const wer = k.creatorId ?? c.creatorId;
+        tag.anzahl += 1;
+        tag.wer.set(wer, (tag.wer.get(wer) ?? 0) + 1);
+      }
+    }
+    const mitPlan = new Set(tage.flatMap((x) => [...x.wer.keys()]));
+    return {
+      heute,
+      tage: tage.map((x) => ({ ...x, wer: [...x.wer.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id) })),
+      summe: tage.reduce((n, x) => n + x.anzahl, 0),
+      ohnePlan: creators.filter((cr) => !mitPlan.has(cr.id)).length,
+      von: tage[0].t,
+      bis: tage[6].t,
+    };
+  }, [offen, creators]);
+
+  // Deadlines: Collections mit gesetzter Frist, die noch nicht fertig oder
+  // abgebrochen sind. Ueberfaellige zuerst, dann nach Datum.
+  const fristen = useMemo(() => {
+    const heute = tagesBeginn(Date.now());
+    return offen
+      .filter((c) => !c.deletedAt && c.deadline)
+      .map((c) => ({ c, stufe: collectionStage(c), t: new Date(`${c.deadline}T00:00:00`).getTime() }))
+      .filter((x) => !Number.isNaN(x.t) && x.stufe !== "Delivered" && x.stufe !== "Cancelled")
+      .map((x) => ({ ...x, tage: Math.round((x.t - heute) / TAG_MS) }))
+      .sort((a, b) => a.t - b.t);
+  }, [offen]);
+
   // ---- Kennzahlen ----
   const z = useMemo(() => {
     const rf = collections.flatMap((c) => c.submissions.map((s) => ({ s, c })));
@@ -390,17 +442,6 @@ export function DashboardPage({
     return { rfLaufend, sydLaufend, achtung, geliefert, gespeichert };
   }, [collections]);
 
-  // Die drei Produktionszahlen (zurueck auf Emres Wunsch, 04.12.2026).
-  const inProduktion = z.rfLaufend.length + z.sydLaufend.length;
-  const produktionFuss =
-    inProduktion === 0
-      ? "Nothing in production right now"
-      : [
-          z.rfLaufend.length > 0 ? `${z.rfLaufend.length} at ReelForge` : null,
-          z.sydLaufend.length > 0 ? `${z.sydLaufend.length} at Sydney` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
 
 
   // ---- Stufen und Liste ----
@@ -702,7 +743,6 @@ export function DashboardPage({
     // Wer gerade Reels gesammelt hat, steht vorne; sonst die gezogene Reihenfolge.
     return karten.sort((a, b) => Number(b.konzepte.length > 0) - Number(a.konzepte.length > 0));
   }, [creators, offen, billing.summaries]);
-  const gespeichert = useMemo(() => new Set(offen.flatMap((c) => c.concepts.map((k) => k.video.id))).size, [offen]);
   // ---- Aktivitaet ----
   const ereignisse = useMemo(() => {
     const grenze = Date.now() - tage * TAG_MS;
@@ -783,17 +823,6 @@ export function DashboardPage({
   const sichtbarGesamt = stufenListe.reduce((n, g) => n + g.anzahl, 0);
   const festgefahrenSichtbar = filterCreator ? pipeline.festgefahren.filter((r) => r.c.creatorId === filterCreator) : pipeline.festgefahren;
 
-  /** Zehn Striche bis zum Senden -- dieselbe Anzeige wie in der Collection. */
-  function bereitMeter(n: number) {
-    return (
-      <span className="meter" aria-hidden="true">
-        {Array.from({ length: MIN_SEND_COUNT }, (_, i) => (
-          <i key={i} className={i < n ? "an" : undefined} />
-        ))}
-      </span>
-    );
-  }
-
   function bildVon(k: CollectionConcept) {
     return k.video.thumbnailUrl ? <img src={k.video.thumbnailUrl} alt="" /> : <span style={{ background: k.video.thumbGradient ?? "var(--raise)" }} />;
   }
@@ -839,7 +868,7 @@ export function DashboardPage({
   const TABELLE_SICHTBAR = 8;
 
   return (
-    <div className="e18">
+    <div className="e18 apfel">
       <main className="sheet">
         {collectionsError && (
           <p role="alert" className="fehler-band">
@@ -866,11 +895,15 @@ export function DashboardPage({
           </div>
           <div className="hero-right">
             <div className="tools">
-              <button type="button" className="status" onClick={onOpenProduction} title="Open Production">
-                <span className={`dot${z.achtung.length ? " warn" : ""}`} />
-                {z.achtung.length ? `${plural(z.achtung.length, "item")} need you` : "All systems operational"}
-                <ChevronDown />
-              </button>
+              {/* "All systems operational" entfernt (Emre 05.12.2026); die Anzeige
+                  erscheint nur noch, wenn wirklich etwas auf dich wartet. */}
+              {z.achtung.length > 0 && (
+                <button type="button" className="status" onClick={onOpenProduction} title="Open Production">
+                  <span className="dot warn" />
+                  {`${plural(z.achtung.length, "item")} need you`}
+                  <ChevronDown />
+                </button>
+              )}
               <button type="button" className="icon-btn" disabled title="Light mode, not available yet" aria-label="Light mode (not available yet)">
                 <Sun />
               </button>
@@ -896,47 +929,106 @@ export function DashboardPage({
           </div>
         </section>
 
-        {/* ============ PULS: braucht mich etwas, was laeuft, was ist fertig ============ */}
-        <section className="sec puls appear d1" aria-label="Production at a glance">
-          {[
-            z.achtung.length > 0
-              ? { k: "a", icon: TriangleAlert, label: "Needs Attention", wert: z.achtung.length, art: "alarm", fuss: `Production is waiting on you`, onClick: onOpenProduction }
-              : { k: "a", icon: CircleCheck, label: "Needs Attention", wert: 0, art: "ruhig", fuss: "All clear, nothing waiting on you", onClick: onOpenProduction },
-            { k: "p", icon: Clapperboard, label: "In Production", wert: inProduktion, art: "prod", fuss: produktionFuss, onClick: onOpenProduction },
-            {
-              k: "d",
-              icon: PackageCheck,
-              label: "Delivered",
-              wert: z.geliefert,
-              art: "fertig",
-              fuss: z.geliefert > 0 ? (warten.freigeben.length > 0 ? `${plural(warten.freigeben.length, "batch")} ready to approve`.replace("batchs", "batches") : "finished batches") : "Finished reels land here",
-              onClick: onOpenLibrary ?? onOpenProduction,
-            },
-          ].map(({ k, icon: Icon, label, wert, art, fuss, onClick }) => (
-            <button key={k} type="button" className={`puls-k ${art}`} onClick={onClick}>
-              <span className="puls-kopf">
-                <span className="puls-ic">
-                  <Icon />
+        {/* ============ DIESE WOCHE + DEADLINES (05.12.2026, Variante A) ============
+            Statt der drei Produktions-Karten: was diese Woche geplant ist und
+            welche Fristen anstehen. Muss bei 20 Creatorn genauso ruhig
+            aussehen -- deshalb je Tag nur Zahl + hoechstens drei Gesichter,
+            und hoechstens fuenf Deadlines. */}
+        <section className="sec oben appear d1" aria-label="This week and deadlines">
+          <div className="wo-panel">
+            <div className="wo-kopf">
+              <b>This week</b>
+              <span>
+                {datumKurz(wocheOben.von)} to {datumKurz(wocheOben.bis)}
+              </span>
+              {/* Der Kalender liegt in jeder Collection (Reiter Timeline);
+                  von hier geht es zur Collections-Seite. */}
+              <button type="button" className="more right" onClick={onOpenCalendar ?? onOpenCollections}>
+                Open calendar
+                <ArrowRight />
+              </button>
+            </div>
+            <div className="wo-tage">
+              {wocheOben.tage.map((tag) => {
+                const istHeute = tag.t === wocheOben.heute;
+                const vorbei = tag.t < wocheOben.heute;
+                const namen = tag.wer.map((id) => creatorById.get(id)?.name).filter(Boolean).join(", ");
+                return (
+                  <div key={tag.t} className={`wo-tag${istHeute ? " heute" : ""}${vorbei ? " vorbei" : ""}`} title={namen || undefined}>
+                    <div className="wo-tn">
+                      <span>{istHeute ? "Today" : new Date(tag.t).toLocaleDateString("en-GB", { weekday: "short" })}</span>
+                      <span className="num">{new Date(tag.t).getDate()}</span>
+                    </div>
+                    <div className={`wo-zahl num${tag.anzahl ? "" : " null"}`}>{tag.anzahl}</div>
+                    <div className="wo-zl">{tag.anzahl === 0 ? "No reels" : tag.anzahl === 1 ? "reel" : "reels"}</div>
+                    {tag.wer.length > 0 && (
+                      <span className="tb-av-stapel wo-stapel">
+                        {tag.wer.slice(0, 3).map((id) => (
+                          <Avatar key={id} creator={creatorById.get(id)} className="tb-av" />
+                        ))}
+                        {tag.wer.length > 3 && <span className="wo-mehr num">+{tag.wer.length - 3}</span>}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="wo-fuss">
+              <span>
+                <b className="num">{wocheOben.summe}</b> {wocheOben.summe === 1 ? "reel" : "reels"} planned
+              </span>
+              {creators.length > 0 && (
+                <span className={wocheOben.ohnePlan ? "" : "leise"}>
+                  <b className="num">{wocheOben.ohnePlan}</b> {wocheOben.ohnePlan === 1 ? "creator" : "creators"} with nothing planned
                 </span>
-                {label}
-                <ArrowRight className="puls-go" />
-              </span>
-              <span className="puls-wert num">
-                {wert}
-                {art === "alarm" && <i className="puls-punkt" />}
-              </span>
-              <span className="puls-fuss">{fuss}</span>
-            </button>
-          ))}
+              )}
+            </div>
+          </div>
+
+          <div className="wo-panel">
+            <div className="wo-kopf">
+              <b>Deadlines</b>
+              <span>{plural(fristen.length, "collection")}</span>
+              {fristen.length > 0 && (
+                <button type="button" className="more right" onClick={onOpenCollections}>
+                  All
+                  <ArrowRight />
+                </button>
+              )}
+            </div>
+            {fristen.length === 0 ? (
+              <p className="dl-leer">No deadlines set</p>
+            ) : (
+              <>
+                {fristen.slice(0, 5).map(({ c, tage }) => (
+                  <button key={c.id} type="button" className="dl-zeile" onClick={() => onOpenCollection(c.id)}>
+                    <Avatar creator={creatorById.get(c.creatorId)} className="tb-av" />
+                    <span className="dl-was">
+                      <b>{c.name}</b>
+                      <small>{creatorById.get(c.creatorId)?.name ?? "—"}</small>
+                    </span>
+                    {c.priority && <i className={`dl-prio ${c.priority.toLowerCase()}`} title={`${c.priority} priority`} />}
+                    <span className={`dl-wann${tage < 0 ? " ueber" : tage === 0 ? " heute" : ""}`}>
+                      {tage < 0 ? `${plural(-tage, "day")} late` : tage === 0 ? "Today" : `in ${plural(tage, "day")}`}
+                    </span>
+                  </button>
+                ))}
+                {fristen.length > 5 && (
+                  <button type="button" className="dl-mehr" onClick={onOpenCollections}>
+                    +{fristen.length - 5} more
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </section>
 
         {/* ============ DEINE CREATOR ============ */}
         <section className="sec crew appear d1">
           <div className="area-head">
             <h2>Your creators</h2>
-            <span className="sub">
-              {plural(creators.length, "creator")} · {plural(gespeichert, "concept")} saved
-            </span>
+            {/* Wie im Entwurf A (05.12.2026): nur die Zahl der Creator. */}
+            <span className="sub">{plural(creators.length, "creator")}</span>
             <button type="button" className="more right" onClick={onOpenCreators}>
               All creators
               <ArrowRight />
@@ -952,7 +1044,7 @@ export function DashboardPage({
             </div>
           ) : (
             <div className="crew-row">
-              {sichtbareKarten.map(({ creator, konzepte, sammlungen, naechste, laeuft, geplant, plan }) => {
+              {sichtbareKarten.map(({ creator, konzepte, sammlungen, plan }) => {
                 const foto = creator.referencePhotos?.[0] ?? creator.profileImage;
                 const blaetter = konzepte.slice(0, 3);
                 return (
@@ -981,42 +1073,14 @@ export function DashboardPage({
                         <b>{creator.name}</b>
                         {plan && <span className="ck-plan">{plan.label}</span>}
                       </span>
+                      {/* Variante E (Emre 06.12.2026): nur noch eine ruhige Zeile,
+                          ohne Trennpunkte. Naechste Collection und Paket-Verbrauch
+                          stehen nicht mehr auf der Karte (Balken wirkten "too much"). */}
                       <span className="ck-zeile">
                         {konzepte.length > 0
-                          ? [plural(konzepte.length, "concept"), plural(sammlungen, "collection"), geplant > 0 ? `${geplant} planned` : null]
-                              .filter(Boolean)
-                              .join(" · ")
+                          ? `${plural(konzepte.length, "concept")} in ${plural(sammlungen, "collection")}`
                           : "No reels saved yet"}
                       </span>
-                      {(laeuft || naechste || konzepte.length > 0) && (
-                      <span className="ck-naechste">
-                        {laeuft ? (
-                          <>
-                            <i className="punkt" style={{ background: STAGE_COLOR[collectionStage(laeuft)] }} />
-                            <span className="nm">{laeuft.name}</span>
-                            <span className="st">{collectionStage(laeuft)}</span>
-                          </>
-                        ) : naechste ? (
-                          <>
-                            <span className="nm">{naechste.name}</span>
-                            {bereitMeter(naechste.concepts.length)}
-                          </>
-                        ) : (
-                          <span className="nm leise">No collection in progress</span>
-                        )}
-                      </span>
-                      )}
-                      {plan && (
-                        <span className="ck-paket" title="Reels used in this billing cycle">
-                          <span className="track">
-                            <span style={{ width: `${plan.gesamt ? Math.min(100, (plan.benutzt / plan.gesamt) * 100) : 0}%` }} />
-                          </span>
-                          <span className="num">
-                            {plan.benutzt}
-                            {plan.gesamt != null ? ` of ${plan.gesamt}` : ""} reels{plan.pausiert ? " · paused" : ""}
-                          </span>
-                        </span>
-                      )}
                     </span>
                   </button>
                 );
@@ -1237,7 +1301,10 @@ export function DashboardPage({
                           <small>{konzeptText(r)}</small>
                         </span>
                       </span>
-                      <span className="tb-wer">{creatorById.get(r.c.creatorId)?.name ?? "—"}</span>
+                      <span className="tb-wer">
+                        <Avatar creator={creatorById.get(r.c.creatorId)} className="tb-av" />
+                        <span>{creatorById.get(r.c.creatorId)?.name ?? "—"}</span>
+                      </span>
                       <span className="tb-stufe">{wegAnzeige(r.stufe)}</span>
                       <span className="tb-zeit">{sammlungZeit(r)}</span>
                       <ArrowRight className="sz-pfeil" aria-hidden="true" />
@@ -1259,7 +1326,14 @@ export function DashboardPage({
                           </small>
                         </span>
                       </span>
-                      <span className="tb-wer">{plural(leereQuickSaves.length, "creator")}</span>
+                      <span className="tb-wer">
+                        <span className="tb-av-stapel">
+                          {leereQuickSaves.slice(0, 3).map((r) => (
+                            <Avatar key={r.c.id} creator={creatorById.get(r.c.creatorId)} className="tb-av" />
+                          ))}
+                        </span>
+                        <span>{plural(leereQuickSaves.length, "creator")}</span>
+                      </span>
                       <span className="tb-stufe">{wegAnzeige("Saved")}</span>
                       <span className="tb-zeit">Fill up as you save</span>
                       <ArrowRight className="sz-pfeil" aria-hidden="true" />

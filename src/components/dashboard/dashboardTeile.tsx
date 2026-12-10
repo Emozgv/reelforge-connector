@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import type { LucideIcon } from "../../lib/icons";
+import { ArrowDownRight, ArrowUpRight } from "../../lib/icons";
 
 // Bausteine des Dashboards (14.10.2026, nach Emres Screenshot).
 //

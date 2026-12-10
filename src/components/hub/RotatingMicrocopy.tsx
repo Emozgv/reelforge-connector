@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkle } from "lucide-react";
+import { Sparkle } from "../../lib/icons";
 
 // Small product-personality detail — funny, motivating, or a light creative
 // fact. Purely decorative copy, cycled slowly with a soft crossfade.
