@@ -372,11 +372,12 @@ async function connectMain(platform, account, token) {
     await cancelAndExit("This took too long. Go back to ReelForge and press Reconnect to try again.");
   }
 
-  let feedItems = [];
-  if (platform === "instagram") {
-    emit("loading_feed");
-    feedItems = await captureInstagramFeed(context, page);
-  }
+  // Nach der Anmeldung wird NUR die Sitzung hinterlegt, dann schliesst
+  // das Fenster. Frueher blaetterte der Connector hier noch bis zu einer
+  // Minute sichtbar durch die Reels, um das Archiv vorzufuellen (Emre,
+  // 10.12.2026: "Account hinterlegen soll nur passieren"). Das Archiv
+  // fuellt sich stattdessen bei der ersten Recherche.
+  const feedItems = [];
 
   const storageState = await context.storageState();
   await browser.close();
